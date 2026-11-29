@@ -53,4 +53,12 @@ public interface UserRepository {
      */
     void updateMobile(@NonNull String uid, @NonNull PhoneNumber mobile,
             @NonNull Callback<Void> callback);
+
+    /**
+     * Removes the mobile number (it is optional for the owner).
+     *
+     * @param uid the user id
+     * @param callback receives success or an error
+     */
+    void clearMobile(@NonNull String uid, @NonNull Callback<Void> callback);
 }

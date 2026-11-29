@@ -2,11 +2,16 @@ package com.h2ok.prannsss.app.ui.owner;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.h2ok.prannsss.app.core.Result;
 import com.h2ok.prannsss.app.data.repo.AuthRepository;
+import com.h2ok.prannsss.app.data.repo.UserRepository;
+import com.h2ok.prannsss.app.domain.model.UserProfile;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
+import com.h2ok.prannsss.app.ui.common.ProfileSummary;
 import com.h2ok.prannsss.app.ui.owner.inventory.LowStockCounter;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
@@ -22,18 +27,46 @@ public class SettingsViewModel extends ViewModel {
     private final AuthRepository authRepository;
     private final LowStockCounter lowStockCounter;
     private final MutableLiveData<ConsumableEvent<Boolean>> signedOut = new MutableLiveData<>();
+    private final MediatorLiveData<ProfileSummary> profile = new MediatorLiveData<>();
 
     /**
      * Creates the view model.
      *
      * @param authRepository the sign-in store
+     * @param userRepository the profile store, for the profile card
      * @param lowStockCounter counts the inventory items under their reorder level
      */
     @Inject
     public SettingsViewModel(@NonNull AuthRepository authRepository,
-            @NonNull LowStockCounter lowStockCounter) {
+            @NonNull UserRepository userRepository, @NonNull LowStockCounter lowStockCounter) {
         this.authRepository = Objects.requireNonNull(authRepository, "authRepository");
         this.lowStockCounter = Objects.requireNonNull(lowStockCounter, "lowStockCounter");
+        Objects.requireNonNull(userRepository, "userRepository");
+        String signInEmail = authRepository.currentEmail();
+        profile.setValue(ProfileSummary.ofEmail(signInEmail));
+        String uid = authRepository.currentUid();
+        if (uid != null) {
+            profile.addSource(userRepository.observeProfile(uid),
+                    result -> profile.setValue(summaryOf(result, signInEmail)));
+        }
+    }
+
+    /**
+     * The owner's name, email and initial for the profile card. It starts with the sign-in email
+     * and keeps showing it when the profile cannot be read.
+     */
+    @NonNull
+    public LiveData<ProfileSummary> getProfile() {
+        return profile;
+    }
+
+    private static ProfileSummary summaryOf(Result<UserProfile> result,
+            String signInEmail) {
+        UserProfile loaded = result.isSuccess() ? result.getValue() : null;
+        if (loaded == null) {
+            return ProfileSummary.ofEmail(signInEmail);
+        }
+        return new ProfileSummary(loaded.initial(), loaded.getFullName(), loaded.getEmail());
     }
 
     /** The live number of inventory items that are low, for the Inventory row. */

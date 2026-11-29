@@ -29,10 +29,16 @@
             android:paddingEnd="@dimen/screen_margin"
             android:paddingBottom="@dimen/space_xxl">
 
+            <com.h2ok.prannsss.app.ui.components.ProfileCardView
+                android:id="@+id/ownerSettingsProfileCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
             <com.h2ok.prannsss.app.ui.components.SettingsRowView
                 android:id="@+id/ownerSettingsStationRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
                 app:rowIcon="@drawable/ic_storefront"
                 app:rowSummary="@string/owner_settings_station_summary"
                 app:rowTitle="@string/owner_settings_station" />

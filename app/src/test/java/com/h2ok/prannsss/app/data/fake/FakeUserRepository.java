@@ -77,6 +77,11 @@ public class FakeUserRepository implements UserRepository {
         update(uid, callback, b -> b.mobile(mobile));
     }
 
+    @Override
+    public void clearMobile(@NonNull String uid, @NonNull Callback<Void> callback) {
+        update(uid, callback, b -> b.mobile(null));
+    }
+
     private void update(String uid, Callback<Void> callback,
             java.util.function.Consumer<UserProfile.Builder> change) {
         if (failure != null) {

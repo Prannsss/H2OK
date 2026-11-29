@@ -18,7 +18,7 @@ import com.h2ok.prannsss.app.ui.LauncherActivity;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
-/** The Settings tab: station details, catalog and prices, inventory, appearance and sign out. */
+/** The Settings tab: profile card, station details, catalog and prices, inventory, appearance and sign out. */
 @AndroidEntryPoint
 public class SettingsFragment extends Fragment {
 
@@ -37,6 +37,10 @@ public class SettingsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(SettingsViewModel.class);
+        binding.ownerSettingsProfileCard.setOnClickListener(v -> NavHostFragment.findNavController(this)
+                .navigate(R.id.actionOwnerSettingsToProfile));
+        viewModel.getProfile().observe(getViewLifecycleOwner(),
+                binding.ownerSettingsProfileCard::setSummary);
         binding.ownerSettingsStationRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
                 .navigate(R.id.actionOwnerSettingsToStationDetails));
         binding.ownerSettingsCatalogRow.setOnClickListener(v -> NavHostFragment.findNavController(this)

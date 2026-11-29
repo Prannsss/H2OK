@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_card_fallback_name">Your profile</string>
+    <string name="profile_card_avatar_description">Profile picture showing the letter %1$s</string>
+    <string name="owner_profile_title">Profile</string>
+    <string name="owner_profile_section_details">Your details</string>
+    <string name="owner_profile_name_label">Full name</string>
+    <string name="owner_profile_mobile_label">Mobile number (optional)</string>
+    <string name="owner_profile_email_label">Email from Google</string>
+    <string name="owner_profile_role_label">Role</string>
+    <string name="owner_profile_role_value">Station owner</string>
+    <string name="owner_profile_saved">Saved</string>
+    <string name="owner_profile_loading">Loading your profile</string>
+    <string name="owner_profile_footer">This account manages the station, so it can\'t be deleted from the app.</string>
+</resources>

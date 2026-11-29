@@ -20,7 +20,18 @@ import androidx.lifecycle.LifecycleRegistry;
 import javax.inject.Inject;
 
 import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.data.fake.FakeAuthRepository;
 import com.h2ok.prannsss.app.data.fake.FakeInventoryRepository;
+import com.h2ok.prannsss.app.data.fake.FakeUserRepository;
+import com.h2ok.prannsss.app.data.repo.AuthRepository;
+import com.h2ok.prannsss.app.data.repo.UserRepository;
+import com.h2ok.prannsss.app.databinding.FragmentOwnerProfileBinding;
+import com.h2ok.prannsss.app.domain.model.Role;
+import com.h2ok.prannsss.app.domain.model.UserProfile;
+import com.h2ok.prannsss.app.ui.owner.SettingsViewModel;
+import com.h2ok.prannsss.app.ui.owner.inventory.LowStockCounter;
+import com.h2ok.prannsss.app.ui.owner.profile.OwnerProfileScreen;
+import com.h2ok.prannsss.app.ui.owner.profile.OwnerProfileViewModel;
 import com.h2ok.prannsss.app.data.fake.FakeNetworkStatus;
 import com.h2ok.prannsss.app.data.fake.FakeStationRepository;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerSettingsBinding;
@@ -66,6 +77,12 @@ public class OwnerPreviewTest {
 
     @Inject
     InventoryRepository inventoryRepository;
+
+    @Inject
+    AuthRepository authRepository;
+
+    @Inject
+    UserRepository userRepository;
 
     @Before
     public void injectHilt() {
@@ -129,6 +146,88 @@ public class OwnerPreviewTest {
     @Test
     public void stationDetailsEditedWithErrorLight() throws Exception {
         renderDetails("", "owner_station_details_edited_light", true);
+    }
+
+    @Test
+    public void settingsProfileLight() throws Exception {
+        renderSettingsWithProfile("", "owner_settings_profile_light");
+    }
+
+    @Test
+    public void settingsProfileDark() throws Exception {
+        renderSettingsWithProfile("+night", "owner_settings_profile_dark");
+    }
+
+    @Test
+    public void ownerProfileLight() throws Exception {
+        renderProfile("", "owner_profile_light", false);
+    }
+
+    @Test
+    public void ownerProfileDark() throws Exception {
+        renderProfile("+night", "owner_profile_dark", false);
+    }
+
+    @Test
+    public void ownerProfileEditErrorLight() throws Exception {
+        renderProfile("", "owner_profile_edit_error_light", true);
+    }
+
+    @Test
+    public void ownerProfileEditErrorDark() throws Exception {
+        renderProfile("+night", "owner_profile_edit_error_dark", true);
+    }
+
+    private void signInOwner() {
+        ((FakeAuthRepository) authRepository).setSignedIn("owner1", "ana.reyes@example.com");
+        ((FakeUserRepository) userRepository).setProfile(UserProfile.builder().uid("owner1")
+                .role(Role.OWNER).fullName("Ana Reyes").email("ana.reyes@example.com")
+                .onboardingComplete(true).build());
+    }
+
+    /** Settings with the profile card on top, attached to a window. */
+    private void renderSettingsWithProfile(String qualifiers, String name) throws Exception {
+        applyQualifiers(qualifiers);
+        signInOwner();
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        activity.setTheme(R.style.Theme_H2OK);
+        FragmentOwnerSettingsBinding binding = FragmentOwnerSettingsBinding.inflate(
+                LayoutInflater.from(activity));
+        SettingsViewModel viewModel = new SettingsViewModel(authRepository, userRepository,
+                new LowStockCounter(inventoryRepository));
+        viewModel.getProfile().observe(startedOwner(), binding.ownerSettingsProfileCard::setSummary);
+        activity.setContentView(binding.getRoot());
+        shadowOf(Looper.getMainLooper()).idle();
+        File out = PreviewRenderer.renderFullHeight(binding.getRoot(), width(activity),
+                surface(activity), name);
+        assertTrue(out.exists());
+    }
+
+    /** The owner Profile screen; with {@code editing} the mobile field holds a bad number. */
+    private void renderProfile(String qualifiers, String name, boolean editing) throws Exception {
+        applyQualifiers(qualifiers);
+        signInOwner();
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        activity.setTheme(R.style.Theme_H2OK);
+        FragmentOwnerProfileBinding binding = FragmentOwnerProfileBinding.inflate(
+                LayoutInflater.from(activity));
+        OwnerProfileViewModel viewModel = new OwnerProfileViewModel(authRepository,
+                userRepository, new FakeNetworkStatus());
+        OwnerProfileScreen.bind(binding, viewModel, startedOwner(), messageRes -> { });
+        activity.setContentView(binding.getRoot());
+        shadowOf(Looper.getMainLooper()).idle();
+        if (editing) {
+            binding.ownerProfileMobileField.setEditing(true);
+            android.widget.TextView input = binding.ownerProfileMobileField
+                    .findViewById(R.id.lockedInput);
+            input.setText("0123 45");
+            binding.ownerProfileMobileField.findViewById(R.id.lockedSaveButton).performClick();
+            binding.ownerProfileNameField.setEditing(true);
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+        File out = PreviewRenderer.renderFullHeight(binding.getRoot(), width(activity),
+                surface(activity), name);
+        assertTrue(out.exists());
     }
 
     private void renderShell(String qualifiers, String name) throws Exception {
