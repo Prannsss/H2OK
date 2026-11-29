@@ -9,7 +9,10 @@ import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.h2ok.prannsss.app.core.AppError;
 
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
 
+@RunWith(RobolectricTestRunner.class)
 public class ErrorMapperTest {
 
     private static AppError.Kind kind(FirebaseFirestoreException.Code code) {
