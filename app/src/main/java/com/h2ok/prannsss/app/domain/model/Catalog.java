@@ -201,11 +201,11 @@ public final class Catalog {
     }
 
     private static <T> List<T> sorted(List<T> items, Comparator<? super T> order) {
-        return items.stream().sorted(order).collect(Collectors.toUnmodifiableList());
+        return items.stream().sorted(order).collect(Collectors.collectingAndThen(Collectors.toList(), List::copyOf));
     }
 
     private static <T> List<T> filtered(List<T> items, Predicate<? super T> keep) {
-        return items.stream().filter(keep).collect(Collectors.toUnmodifiableList());
+        return items.stream().filter(keep).collect(Collectors.collectingAndThen(Collectors.toList(), List::copyOf));
     }
 
     private static <T> Map<String, T> indexById(List<T> items, Function<T, String> idOf, String kind) {
