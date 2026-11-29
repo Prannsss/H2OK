@@ -11,6 +11,7 @@ import android.util.SparseArray;
 import android.view.LayoutInflater;
 import android.view.View;
 
+import androidx.annotation.AttrRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -26,13 +27,25 @@ import com.h2ok.prannsss.app.databinding.ViewLockedFieldBinding;
 public class LockedFieldView extends MaterialCardView {
 
     /** Called when Save is tapped. */
+    @FunctionalInterface
     public interface OnSaveListener {
         /**
+         * Called when Save is tapped.
+         *
+         * @param view the field being saved
+         * @param newValue the trimmed text the user typed
          * @return true to accept the value and leave edit mode; false to stay in edit mode (for
          *     example after calling {@link LockedFieldView#setError(CharSequence)}).
          */
         boolean onSave(@NonNull LockedFieldView view, @NonNull String newValue);
     }
+
+    private static final int EDIT_STROKE_DP = 2;
+    private static final int INPUT_NUMBER = 1;
+    private static final int INPUT_PHONE = 2;
+    private static final int INPUT_EMAIL = 3;
+    private static final int INPUT_PERSON_NAME = 4;
+    private static final int INPUT_MULTI_LINE = 5;
 
     private final ViewLockedFieldBinding binding;
     private CharSequence label = "";
@@ -41,16 +54,34 @@ public class LockedFieldView extends MaterialCardView {
     @Nullable
     private OnSaveListener saveListener;
 
+    /**
+     * Creates an empty field.
+     *
+     * @param context the view context
+     */
     public LockedFieldView(@NonNull Context context) {
         this(context, null);
     }
 
+    /**
+     * Creates a field from XML.
+     *
+     * @param context the view context
+     * @param attrs the XML attributes, may be null
+     */
     public LockedFieldView(@NonNull Context context, @Nullable AttributeSet attrs) {
         this(context, attrs, com.google.android.material.R.attr.materialCardViewStyle);
     }
 
+    /**
+     * Creates a field from XML with an explicit default style.
+     *
+     * @param context the view context
+     * @param attrs the XML attributes, may be null
+     * @param defStyleAttr theme attribute holding the default style
+     */
     public LockedFieldView(@NonNull Context context, @Nullable AttributeSet attrs,
-            int defStyleAttr) {
+            @AttrRes int defStyleAttr) {
         super(context, attrs, defStyleAttr);
         binding = ViewLockedFieldBinding.inflate(LayoutInflater.from(context), this);
 
@@ -77,30 +108,39 @@ public class LockedFieldView extends MaterialCardView {
         BounceTouchHelper.attach(binding.lockedEditButton);
         BounceTouchHelper.attach(binding.lockedSaveButton);
         BounceTouchHelper.attach(binding.lockedCancelButton);
-        setLabel(initialLabel);
-        setValue(initialValue);
+        applyLabel(initialLabel);
+        applyValue(initialValue);
         applyMode();
     }
 
     private static int toInputType(int enumValue) {
         switch (enumValue) {
-            case 1:
+            case INPUT_NUMBER:
                 return InputType.TYPE_CLASS_NUMBER;
-            case 2:
+            case INPUT_PHONE:
                 return InputType.TYPE_CLASS_PHONE;
-            case 3:
+            case INPUT_EMAIL:
                 return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS;
-            case 4:
+            case INPUT_PERSON_NAME:
                 return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PERSON_NAME
                         | InputType.TYPE_TEXT_FLAG_CAP_WORDS;
-            case 5:
+            case INPUT_MULTI_LINE:
                 return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE;
             default:
                 return InputType.TYPE_CLASS_TEXT;
         }
     }
 
+    /**
+     * Sets the field label (also used as the edit hint).
+     *
+     * @param label the label, null for none
+     */
     public void setLabel(@Nullable CharSequence label) {
+        applyLabel(label);
+    }
+
+    private void applyLabel(@Nullable CharSequence label) {
         this.label = label == null ? "" : label;
         binding.lockedLabel.setText(this.label);
         binding.lockedInputLayout.setHint(this.label);
@@ -110,13 +150,26 @@ public class LockedFieldView extends MaterialCardView {
                                 this.label));
     }
 
+    /**
+     * Returns the label.
+     *
+     * @return the label, empty when none
+     */
     @NonNull
     public CharSequence getLabel() {
         return label;
     }
 
-    /** Sets the saved value (also refreshes the edit box while editing). */
+    /**
+     * Sets the saved value (also refreshes the edit box while editing).
+     *
+     * @param newValue the value, null for empty
+     */
     public void setValue(@Nullable String newValue) {
+        applyValue(newValue);
+    }
+
+    private void applyValue(@Nullable String newValue) {
         value = newValue == null ? "" : newValue;
         binding.lockedValue.setText(value);
         if (editing) {
@@ -124,15 +177,30 @@ public class LockedFieldView extends MaterialCardView {
         }
     }
 
+    /**
+     * Returns the saved value.
+     *
+     * @return the value, empty when none
+     */
     @NonNull
     public String getValue() {
         return value;
     }
 
+    /**
+     * Tells whether the field is in edit mode.
+     *
+     * @return true while editing
+     */
     public boolean isEditing() {
         return editing;
     }
 
+    /**
+     * Switches between read and edit mode.
+     *
+     * @param editing true to edit
+     */
     public void setEditing(boolean editing) {
         if (this.editing == editing) {
             return;
@@ -149,15 +217,29 @@ public class LockedFieldView extends MaterialCardView {
         }
     }
 
+    /**
+     * Sets the input type of the edit box.
+     *
+     * @param inputType an {@link InputType} value
+     */
     public void setInputType(int inputType) {
         binding.lockedInput.setInputType(inputType);
     }
 
+    /**
+     * Sets the save listener.
+     *
+     * @param listener the listener, or null to always accept
+     */
     public void setOnSaveListener(@Nullable OnSaveListener listener) {
         this.saveListener = listener;
     }
 
-    /** Shows (or with null, clears) a validation error under the text field. */
+    /**
+     * Shows (or with null, clears) a validation error under the text field.
+     *
+     * @param error the message, or null to clear
+     */
     public void setError(@Nullable CharSequence error) {
         binding.lockedInputLayout.setError(error);
     }
@@ -183,19 +265,19 @@ public class LockedFieldView extends MaterialCardView {
         if (editing) {
             setStrokeColor(MaterialColors.getColor(this,
                     androidx.appcompat.R.attr.colorPrimary));
-            setStrokeWidth(Math.round(2 * getResources().getDisplayMetrics().density));
+            setStrokeWidth(Math.round(EDIT_STROKE_DP * getResources().getDisplayMetrics().density));
         } else {
             setStrokeWidth(0);
         }
     }
 
     @Override
-    protected void dispatchSaveInstanceState(SparseArray<Parcelable> container) {
+    protected void dispatchSaveInstanceState(@NonNull SparseArray<Parcelable> container) {
         dispatchFreezeSelfOnly(container);
     }
 
     @Override
-    protected void dispatchRestoreInstanceState(SparseArray<Parcelable> container) {
+    protected void dispatchRestoreInstanceState(@NonNull SparseArray<Parcelable> container) {
         dispatchThawSelfOnly(container);
     }
 
@@ -211,7 +293,7 @@ public class LockedFieldView extends MaterialCardView {
     }
 
     @Override
-    protected void onRestoreInstanceState(Parcelable state) {
+    protected void onRestoreInstanceState(@Nullable Parcelable state) {
         if (!(state instanceof SavedState)) {
             super.onRestoreInstanceState(state);
             return;
@@ -219,7 +301,7 @@ public class LockedFieldView extends MaterialCardView {
         SavedState saved = (SavedState) state;
         super.onRestoreInstanceState(saved.getSuperState());
         editing = false;
-        setValue(saved.value);
+        applyValue(saved.value);
         setEditing(saved.editing);
         if (saved.editing) {
             binding.lockedInput.setText(saved.draft);
@@ -227,12 +309,12 @@ public class LockedFieldView extends MaterialCardView {
         }
     }
 
-    static class SavedState extends BaseSavedState {
-        String value = "";
-        boolean editing;
-        String draft = "";
+    static final class SavedState extends BaseSavedState {
+        private String value = "";
+        private boolean editing;
+        private String draft = "";
 
-        SavedState(Parcelable superState) {
+        SavedState(@Nullable Parcelable superState) {
             super(superState);
         }
 
@@ -244,7 +326,7 @@ public class LockedFieldView extends MaterialCardView {
         }
 
         @Override
-        public void writeToParcel(Parcel out, int flags) {
+        public void writeToParcel(@NonNull Parcel out, int flags) {
             super.writeToParcel(out, flags);
             out.writeString(value);
             out.writeInt(editing ? 1 : 0);

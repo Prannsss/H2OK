@@ -13,71 +13,177 @@ import android.widget.TextView;
 import androidx.annotation.AttrRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.StyleRes;
+import androidx.annotation.StringRes;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.widget.TextViewCompat;
 
 import com.google.android.material.color.MaterialColors;
 import com.h2ok.prannsss.app.R;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /** Vertical order-tracking timeline. Rows are rebuilt from code whenever steps are set. */
 public class StatusTimelineView extends LinearLayout {
 
+    private static final int INDICATOR_WIDTH_DP = 40;
+    private static final int ROW_HORIZONTAL_PADDING_DP = 8;
+    private static final int TEXT_VERTICAL_PADDING_DP = 12;
+    private static final float INDICATOR_MIN_CENTER_DP = 12f;
+    private static final float INDICATOR_RADIUS_DP = 11f;
+    private static final float LINE_WIDTH_DP = 2f;
+    private static final float CURRENT_DOT_RATIO = 0.5f;
+    private static final float CHECK_SIZE_RATIO = 0.5f;
+    private static final float CHECK_START_Y = 0.05f;
+    private static final float CHECK_MID_X = 0.25f;
+    private static final float CHECK_MID_Y = 0.7f;
+    private static final float CHECK_END_Y = 0.65f;
+    private static final float HALF = 0.5f;
+
     /** Progress of a step. */
     public enum State { DONE, CURRENT, UPCOMING }
 
-    /** One step of the timeline. */
+    /** One immutable step of the timeline. */
     public static final class Step {
         @NonNull
-        public final String label;
+        private final String label;
         @Nullable
-        public final String time;
+        private final String time;
         @NonNull
-        public final State state;
+        private final State state;
 
+        /**
+         * Creates a step.
+         *
+         * @param label the step name, required
+         * @param time a display time such as "9:05 AM", or null when unknown
+         * @param state the progress of this step, required
+         */
         public Step(@NonNull String label, @Nullable String time, @NonNull State state) {
-            this.label = label;
+            this.label = Objects.requireNonNull(label, "label");
             this.time = time;
-            this.state = state;
+            this.state = Objects.requireNonNull(state, "state");
+        }
+
+        /**
+         * Returns the step name.
+         *
+         * @return the label, never null
+         */
+        @NonNull
+        public String getLabel() {
+            return label;
+        }
+
+        /**
+         * Returns the display time.
+         *
+         * @return the time text, or null when there is none
+         */
+        @Nullable
+        public String getTime() {
+            return time;
+        }
+
+        /**
+         * Returns the progress of this step.
+         *
+         * @return the state, never null
+         */
+        @NonNull
+        public State getState() {
+            return state;
+        }
+
+        @Override
+        public boolean equals(@Nullable Object other) {
+            if (this == other) {
+                return true;
+            }
+            if (!(other instanceof Step)) {
+                return false;
+            }
+            Step that = (Step) other;
+            return label.equals(that.label) && Objects.equals(time, that.time)
+                    && state == that.state;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(label, time, state);
+        }
+
+        @NonNull
+        @Override
+        public String toString() {
+            return "Step{label=" + label + ", time=" + time + ", state=" + state + '}';
         }
     }
 
-    private final List<Step> steps = new ArrayList<>();
+    private List<Step> steps = Collections.emptyList();
 
+    /**
+     * Creates an empty timeline.
+     *
+     * @param context the view context
+     */
     public StatusTimelineView(@NonNull Context context) {
         this(context, null);
     }
 
+    /**
+     * Creates a timeline from XML.
+     *
+     * @param context the view context
+     * @param attrs the XML attributes, may be null
+     */
     public StatusTimelineView(@NonNull Context context, @Nullable AttributeSet attrs) {
         this(context, attrs, 0);
     }
 
+    /**
+     * Creates a timeline from XML with an explicit default style.
+     *
+     * @param context the view context
+     * @param attrs the XML attributes, may be null
+     * @param defStyleAttr theme attribute holding the default style
+     */
     public StatusTimelineView(@NonNull Context context, @Nullable AttributeSet attrs,
-            int defStyleAttr) {
+            @AttrRes int defStyleAttr) {
         super(context, attrs, defStyleAttr);
         setOrientation(VERTICAL);
     }
 
-    /** Replaces all rows. */
+    /**
+     * Replaces all rows. The list is copied, so later changes to it have no effect.
+     *
+     * @param newSteps the steps in display order
+     */
     public void setSteps(@NonNull List<Step> newSteps) {
-        steps.clear();
-        steps.addAll(newSteps);
+        steps = List.copyOf(Objects.requireNonNull(newSteps, "newSteps"));
         removeAllViews();
         for (int i = 0; i < steps.size(); i++) {
-            addView(createRow(steps.get(i), i == 0, i == steps.size() - 1, i > 0 ? steps.get(i - 1)
-                    : null));
+            Step previous = i > 0 ? steps.get(i - 1) : null;
+            addView(createRow(steps.get(i), i == 0, i == steps.size() - 1, previous));
         }
     }
 
+    /**
+     * Returns the current steps.
+     *
+     * @return an unmodifiable list, never null
+     */
     @NonNull
     public List<Step> getSteps() {
-        return Collections.unmodifiableList(steps);
+        return steps;
     }
 
+    /**
+     * Returns how many steps are shown.
+     *
+     * @return the step count
+     */
     public int getStepCount() {
         return steps.size();
     }
@@ -89,38 +195,34 @@ public class StatusTimelineView extends LinearLayout {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(HORIZONTAL);
         row.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        int pad = (int) (8 * density);
+        int pad = (int) (ROW_HORIZONTAL_PADDING_DP * density);
         row.setPadding(pad, 0, pad, 0);
-        if (step.state == State.CURRENT) {
+        if (step.getState() == State.CURRENT) {
             row.setBackgroundResource(R.drawable.bg_timeline_current);
         }
 
-        IndicatorView indicator = new IndicatorView(context, step.state, first, last,
-                previous != null && previous.state == State.DONE);
-        row.addView(indicator, new LayoutParams((int) (40 * density), LayoutParams.MATCH_PARENT));
+        IndicatorView indicator = new IndicatorView(context, step.getState(), first, last,
+                previous != null && previous.getState() == State.DONE);
+        row.addView(indicator, new LayoutParams((int) (INDICATOR_WIDTH_DP * density), LayoutParams.MATCH_PARENT));
 
         LinearLayout texts = new LinearLayout(context);
         texts.setOrientation(VERTICAL);
         texts.setGravity(Gravity.CENTER_VERTICAL);
-        int vertical = (int) (12 * density);
+        int vertical = (int) (TEXT_VERTICAL_PADDING_DP * density);
         texts.setPadding(0, vertical, 0, vertical);
 
         TextView label = new TextView(context);
-        TextViewCompat.setTextAppearance(label, step.state == State.UPCOMING
+        TextViewCompat.setTextAppearance(label, step.getState() == State.UPCOMING
                 ? R.style.TextAppearance_H2OK_TitleSmall
                 : R.style.TextAppearance_H2OK_TitleSmall_Emphasized);
-        label.setText(step.label);
-        label.setTextColor(resolve(step.state == State.CURRENT
-                ? com.google.android.material.R.attr.colorOnPrimaryContainer
-                : step.state == State.DONE
-                        ? com.google.android.material.R.attr.colorOnSurface
-                        : com.google.android.material.R.attr.colorOnSurfaceVariant));
+        label.setText(step.getLabel());
+        label.setTextColor(resolve(labelColorAttr(step.getState())));
         texts.addView(label);
 
-        if (step.time != null) {
+        if (step.getTime() != null) {
             TextView time = new TextView(context);
             TextViewCompat.setTextAppearance(time, R.style.TextAppearance_H2OK_BodySmall);
-            time.setText(step.time);
+            time.setText(step.getTime());
             time.setTextColor(resolve(com.google.android.material.R.attr.colorOnSurfaceVariant));
             texts.addView(time);
         }
@@ -136,26 +238,42 @@ public class StatusTimelineView extends LinearLayout {
         return row;
     }
 
-    private String describe(Step step) {
-        int stateRes;
-        switch (step.state) {
-            case DONE:
-                stateRes = R.string.timeline_state_done;
-                break;
+    @AttrRes
+    private static int labelColorAttr(State state) {
+        switch (state) {
             case CURRENT:
-                stateRes = R.string.timeline_state_current;
-                break;
+                return com.google.android.material.R.attr.colorOnPrimaryContainer;
+            case DONE:
+                return com.google.android.material.R.attr.colorOnSurface;
+            case UPCOMING:
+                return com.google.android.material.R.attr.colorOnSurfaceVariant;
             default:
-                stateRes = R.string.timeline_state_upcoming;
-                break;
+                throw new IllegalStateException("Unhandled state: " + state);
         }
-        String state = getContext().getString(stateRes);
-        if (step.time == null) {
-            return getContext().getString(R.string.timeline_row_description_no_time, step.label,
-                    state);
+    }
+
+    @StringRes
+    private static int stateText(State state) {
+        switch (state) {
+            case DONE:
+                return R.string.timeline_state_done;
+            case CURRENT:
+                return R.string.timeline_state_current;
+            case UPCOMING:
+                return R.string.timeline_state_upcoming;
+            default:
+                throw new IllegalStateException("Unhandled state: " + state);
         }
-        return getContext().getString(R.string.timeline_row_description, step.label, state,
-                step.time);
+    }
+
+    private String describe(Step step) {
+        String state = getContext().getString(stateText(step.getState()));
+        if (step.getTime() == null) {
+            return getContext().getString(R.string.timeline_row_description_no_time,
+                    step.getLabel(), state);
+        }
+        return getContext().getString(R.string.timeline_row_description, step.getLabel(), state,
+                step.getTime());
     }
 
     private int resolve(@AttrRes int attr) {
@@ -171,6 +289,10 @@ public class StatusTimelineView extends LinearLayout {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path check = new Path();
         private final float density;
+        private final int primary;
+        private final int onPrimary;
+        private final int muted;
+        private final int outline;
 
         IndicatorView(Context context, State state, boolean first, boolean last,
                 boolean lineAboveDone) {
@@ -180,20 +302,22 @@ public class StatusTimelineView extends LinearLayout {
             this.last = last;
             this.lineAboveDone = lineAboveDone;
             this.density = context.getResources().getDisplayMetrics().density;
+            this.primary = MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary,
+                    "IndicatorView");
+            this.onPrimary = MaterialColors.getColor(context,
+                    com.google.android.material.R.attr.colorOnPrimary, "IndicatorView");
+            this.muted = MaterialColors.getColor(context,
+                    com.google.android.material.R.attr.colorOutlineVariant, "IndicatorView");
+            this.outline = MaterialColors.getColor(context,
+                    com.google.android.material.R.attr.colorOutline, "IndicatorView");
         }
 
         @Override
         protected void onDraw(@NonNull Canvas canvas) {
-            float cx = getWidth() / 2f;
-            float cy = Math.max(getHeight() / 2f, 12 * density);
-            float radius = 11 * density;
-            int primary = MaterialColors.getColor(this,
-                    androidx.appcompat.R.attr.colorPrimary);
-            int muted = MaterialColors.getColor(this,
-                    com.google.android.material.R.attr.colorOutlineVariant);
-            int outline = MaterialColors.getColor(this,
-                    com.google.android.material.R.attr.colorOutline);
-            float lineWidth = 2 * density;
+            float cx = getWidth() * HALF;
+            float cy = Math.max(getHeight() * HALF, INDICATOR_MIN_CENTER_DP * density);
+            float radius = INDICATOR_RADIUS_DP * density;
+            float lineWidth = LINE_WIDTH_DP * density;
 
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(lineWidth);
@@ -216,30 +340,30 @@ public class StatusTimelineView extends LinearLayout {
                 case CURRENT:
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setColor(primary);
-                    canvas.drawCircle(cx, cy, radius - lineWidth / 2f, paint);
+                    canvas.drawCircle(cx, cy, radius - lineWidth * HALF, paint);
                     paint.setStyle(Paint.Style.FILL);
-                    canvas.drawCircle(cx, cy, radius * 0.5f, paint);
+                    canvas.drawCircle(cx, cy, radius * CURRENT_DOT_RATIO, paint);
                     break;
-                default:
+                case UPCOMING:
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setColor(outline);
-                    canvas.drawCircle(cx, cy, radius - lineWidth / 2f, paint);
+                    canvas.drawCircle(cx, cy, radius - lineWidth * HALF, paint);
                     break;
+                default:
+                    throw new IllegalStateException("Unhandled state: " + state);
             }
         }
 
         private void drawCheck(Canvas canvas, float cx, float cy, float radius) {
-            int onPrimary = MaterialColors.getColor(this,
-                    com.google.android.material.R.attr.colorOnPrimary);
-            float s = radius * 0.5f;
+            float s = radius * CHECK_SIZE_RATIO;
             check.reset();
-            check.moveTo(cx - s, cy + s * 0.05f);
-            check.lineTo(cx - s * 0.25f, cy + s * 0.7f);
-            check.lineTo(cx + s, cy - s * 0.65f);
+            check.moveTo(cx - s, cy + s * CHECK_START_Y);
+            check.lineTo(cx - s * CHECK_MID_X, cy + s * CHECK_MID_Y);
+            check.lineTo(cx + s, cy - s * CHECK_END_Y);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setStrokeJoin(Paint.Join.ROUND);
-            paint.setStrokeWidth(2 * density);
+            paint.setStrokeWidth(LINE_WIDTH_DP * density);
             paint.setColor(onPrimary);
             canvas.drawPath(check, paint);
             paint.setStrokeCap(Paint.Cap.BUTT);

@@ -1,5 +1,7 @@
 package com.h2ok.prannsss.app.core;
 
+import androidx.annotation.NonNull;
+
 import java.math.BigInteger;
 
 /**
@@ -9,7 +11,10 @@ import java.math.BigInteger;
 public final class PesoFormatter {
 
     /** Peso sign, written as an escape so the source stays ASCII. */
-    private static final String PESO = "₱";
+    public static final String PESO_SIGN = "\u20b1";
+
+    private static final int GROUP_SIZE = 3;
+    private static final int TWO_DIGIT_THRESHOLD = 10;
 
     private static final BigInteger HUNDRED = BigInteger.valueOf(Money.CENTAVOS_PER_PESO);
 
@@ -17,19 +22,20 @@ public final class PesoFormatter {
     }
 
     /**
-     * Formats for display, e.g. {@code "₱2,340"}, {@code "₱2,340.50"},
-     * {@code "₱0"}, {@code "-₱35"}. Two decimals are shown only when the
-     * centavo part is non-zero.
+     * Formats for display: peso sign, comma-grouped pesos, and for example
+     * 234000 gives 2,340 and -3500 gives -35 (sign first). Two decimals are shown only when
+     * the centavo part is non-zero.
      *
      * @param centavos amount in centavos
      * @return the formatted string
      */
+    @NonNull
     public static String format(long centavos) {
         BigInteger value = BigInteger.valueOf(centavos);
         String sign = value.signum() < 0 ? "-" : "";
         BigInteger abs = value.abs();
         BigInteger[] parts = abs.divideAndRemainder(HUNDRED);
-        StringBuilder sb = new StringBuilder(sign).append(PESO).append(group(parts[0]));
+        StringBuilder sb = new StringBuilder(sign).append(PESO_SIGN).append(group(parts[0]));
         int cents = parts[1].intValue();
         if (cents != 0) {
             sb.append('.').append(twoDigits(cents));
@@ -39,11 +45,12 @@ public final class PesoFormatter {
 
     /**
      * Like {@link #format(long)} but positive amounts get a leading {@code +},
-     * e.g. {@code "+₱35"}. Zero is shown without a sign.
+     * for example 3500 gives +35 with the peso sign after the plus. Zero is shown without a sign.
      *
      * @param centavos amount in centavos
      * @return the formatted string
      */
+    @NonNull
     public static String formatWithSign(long centavos) {
         if (centavos > 0) {
             return "+" + format(centavos);
@@ -58,6 +65,7 @@ public final class PesoFormatter {
      * @param centavos amount in centavos
      * @return the formatted string
      */
+    @NonNull
     public static String formatPlain(long centavos) {
         BigInteger value = BigInteger.valueOf(centavos);
         String sign = value.signum() < 0 ? "-" : "";
@@ -68,19 +76,19 @@ public final class PesoFormatter {
     /** Groups digits in threes with commas, e.g. 2340 becomes "2,340". */
     private static String group(BigInteger wholePesos) {
         String digits = wholePesos.toString();
-        StringBuilder sb = new StringBuilder(digits.length() + digits.length() / 3);
-        int first = digits.length() % 3;
+        StringBuilder sb = new StringBuilder(digits.length() + digits.length() / GROUP_SIZE);
+        int first = digits.length() % GROUP_SIZE;
         if (first == 0) {
-            first = 3;
+            first = GROUP_SIZE;
         }
         sb.append(digits, 0, first);
-        for (int i = first; i < digits.length(); i += 3) {
-            sb.append(',').append(digits, i, i + 3);
+        for (int i = first; i < digits.length(); i += GROUP_SIZE) {
+            sb.append(',').append(digits, i, i + GROUP_SIZE);
         }
         return sb.toString();
     }
 
     private static String twoDigits(int cents) {
-        return cents < 10 ? "0" + cents : Integer.toString(cents);
+        return cents < TWO_DIGIT_THRESHOLD ? "0" + cents : Integer.toString(cents);
     }
 }

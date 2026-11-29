@@ -1,5 +1,8 @@
 package com.h2ok.prannsss.app.core;
 
+import androidx.annotation.Nullable;
+
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -11,6 +14,10 @@ public final class Money {
 
     /** Centavos per peso. */
     public static final long CENTAVOS_PER_PESO = 100L;
+
+    private static final int MAX_CENTAVO_PART = 99;
+    private static final int TENTHS_TO_CENTAVOS = 10;
+    private static final String PESO_SIGN = "\u20b1";
 
     /**
      * Accepts an optional leading peso sign, an integer part with either plain digits or
@@ -44,8 +51,8 @@ public final class Money {
      * @throws ArithmeticException if the result overflows a {@code long}
      */
     public static long of(long pesos, int centavos) {
-        if (centavos < 0 || centavos > 99) {
-            throw new IllegalArgumentException("centavos must be 0..99: " + centavos);
+        if (centavos < 0 || centavos > MAX_CENTAVO_PART) {
+            throw new IllegalArgumentException("centavos must be 0.." + MAX_CENTAVO_PART + ": " + centavos);
         }
         long whole = Math.multiplyExact(pesos, CENTAVOS_PER_PESO);
         return pesos < 0
@@ -86,7 +93,7 @@ public final class Money {
 
     /**
      * Parses user-typed money input such as {@code "100"}, {@code "100.5"},
-     * {@code "1,250.00"} or {@code "₱1,250"}. Surrounding whitespace is ignored.
+     * {@code "1,250.00"} or {@code "\u20b11,250"}. Surrounding whitespace is ignored.
      * Negative amounts, a plus sign, more than two decimals, letters, and a bare
      * leading or trailing dot are rejected.
      *
@@ -94,18 +101,18 @@ public final class Money {
      * @return the amount in centavos
      * @throws IllegalArgumentException if the input is null, malformed, or out of range
      */
-    public static long parse(String input) {
+    public static long parse(@Nullable String input) {
         if (input == null) {
             throw new IllegalArgumentException("input is null");
         }
         String s = input.trim();
-        if (s.startsWith("₱")) {
+        if (s.startsWith(PESO_SIGN)) {
             s = s.substring(1).trim();
         }
         if (s.isEmpty()) {
             throw new IllegalArgumentException("empty amount");
         }
-        java.util.regex.Matcher m = INPUT_PATTERN.matcher(s);
+        Matcher m = INPUT_PATTERN.matcher(s);
         if (!m.matches()) {
             throw new IllegalArgumentException("invalid amount: \"" + input + "\"");
         }
@@ -117,7 +124,7 @@ public final class Money {
             if (fractionText != null) {
                 centavos = Integer.parseInt(fractionText);
                 if (fractionText.length() == 1) {
-                    centavos *= 10;
+                    centavos *= TENTHS_TO_CENTAVOS;
                 }
             }
             return of(pesos, centavos);

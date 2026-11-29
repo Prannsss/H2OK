@@ -8,7 +8,9 @@ import android.util.AttributeSet;
 import android.util.SparseArray;
 import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.widget.LinearLayout;
 
+import androidx.annotation.AttrRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -16,43 +18,72 @@ import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.ViewQuantityStepperBinding;
 
 /** Compound "- 2 +" quantity control with 48dp tonal round buttons. */
-public class QuantityStepperView extends android.widget.LinearLayout {
+public class QuantityStepperView extends LinearLayout {
 
     /** Receives value changes caused by taps or {@link #setValue(int)}. */
+    @FunctionalInterface
     public interface OnValueChangeListener {
+        /**
+         * Called after the value changed.
+         *
+         * @param view the stepper that changed
+         * @param value the new value
+         */
         void onValueChanged(@NonNull QuantityStepperView view, int value);
     }
 
+    private static final int DEFAULT_MIN = 0;
+    private static final int DEFAULT_MAX = 99;
+    private static final int STEP = 1;
+
     private final ViewQuantityStepperBinding binding;
-    private int minValue = 0;
-    private int maxValue = 99;
+    private int minValue = DEFAULT_MIN;
+    private int maxValue = DEFAULT_MAX;
     private int value = 0;
     @Nullable
     private OnValueChangeListener listener;
 
+    /**
+     * Creates a stepper with the default range 0..99.
+     *
+     * @param context the view context
+     */
     public QuantityStepperView(@NonNull Context context) {
         this(context, null);
     }
 
+    /**
+     * Creates a stepper from XML.
+     *
+     * @param context the view context
+     * @param attrs the XML attributes, may be null
+     */
     public QuantityStepperView(@NonNull Context context, @Nullable AttributeSet attrs) {
         this(context, attrs, 0);
     }
 
+    /**
+     * Creates a stepper from XML with an explicit default style.
+     *
+     * @param context the view context
+     * @param attrs the XML attributes, may be null
+     * @param defStyleAttr theme attribute holding the default style
+     */
     public QuantityStepperView(@NonNull Context context, @Nullable AttributeSet attrs,
-            int defStyleAttr) {
+            @AttrRes int defStyleAttr) {
         super(context, attrs, defStyleAttr);
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
         binding = ViewQuantityStepperBinding.inflate(LayoutInflater.from(context), this);
 
-        int initial = 0;
+        int initial = DEFAULT_MIN;
         boolean hasValue = false;
         if (attrs != null) {
             TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.QuantityStepperView,
                     defStyleAttr, 0);
             try {
-                minValue = a.getInt(R.styleable.QuantityStepperView_minValue, 0);
-                maxValue = a.getInt(R.styleable.QuantityStepperView_maxValue, 99);
+                minValue = a.getInt(R.styleable.QuantityStepperView_minValue, DEFAULT_MIN);
+                maxValue = a.getInt(R.styleable.QuantityStepperView_maxValue, DEFAULT_MAX);
                 hasValue = a.hasValue(R.styleable.QuantityStepperView_value);
                 initial = a.getInt(R.styleable.QuantityStepperView_value, minValue);
             } finally {
@@ -64,26 +95,45 @@ public class QuantityStepperView extends android.widget.LinearLayout {
         }
         value = clamp(hasValue ? initial : minValue);
 
-        binding.stepperMinus.setOnClickListener(v -> changeBy(-1));
-        binding.stepperPlus.setOnClickListener(v -> changeBy(1));
+        binding.stepperMinus.setOnClickListener(v -> changeBy(-STEP));
+        binding.stepperPlus.setOnClickListener(v -> changeBy(STEP));
         BounceTouchHelper.attach(binding.stepperMinus);
         BounceTouchHelper.attach(binding.stepperPlus);
         render();
     }
 
+    /**
+     * Returns the current value.
+     *
+     * @return the value, within min and max
+     */
     public int getValue() {
         return value;
     }
 
+    /**
+     * Returns the lowest allowed value.
+     *
+     * @return the minimum
+     */
     public int getMinValue() {
         return minValue;
     }
 
+    /**
+     * Returns the highest allowed value.
+     *
+     * @return the maximum
+     */
     public int getMaxValue() {
         return maxValue;
     }
 
-    /** Sets the value, clamped to [min, max]. Notifies the listener if it changed. */
+    /**
+     * Sets the value, clamped to [min, max]. Notifies the listener if it changed.
+     *
+     * @param newValue the requested value
+     */
     public void setValue(int newValue) {
         int clamped = clamp(newValue);
         if (clamped == value) {
@@ -96,6 +146,11 @@ public class QuantityStepperView extends android.widget.LinearLayout {
         }
     }
 
+    /**
+     * Sets the lowest allowed value. The maximum is raised if needed and the value is clamped.
+     *
+     * @param min the new minimum
+     */
     public void setMinValue(int min) {
         minValue = min;
         if (maxValue < minValue) {
@@ -105,12 +160,22 @@ public class QuantityStepperView extends android.widget.LinearLayout {
         render();
     }
 
+    /**
+     * Sets the highest allowed value (never below the minimum). The value is clamped.
+     *
+     * @param max the new maximum
+     */
     public void setMaxValue(int max) {
         maxValue = Math.max(max, minValue);
         value = clamp(value);
         render();
     }
 
+    /**
+     * Sets the change listener.
+     *
+     * @param listener the listener, or null to remove it
+     */
     public void setOnValueChangeListener(@Nullable OnValueChangeListener listener) {
         this.listener = listener;
     }
@@ -137,12 +202,12 @@ public class QuantityStepperView extends android.widget.LinearLayout {
 
     // The merged children share ids across instances, so each stepper saves only its own state.
     @Override
-    protected void dispatchSaveInstanceState(SparseArray<Parcelable> container) {
+    protected void dispatchSaveInstanceState(@NonNull SparseArray<Parcelable> container) {
         dispatchFreezeSelfOnly(container);
     }
 
     @Override
-    protected void dispatchRestoreInstanceState(SparseArray<Parcelable> container) {
+    protected void dispatchRestoreInstanceState(@NonNull SparseArray<Parcelable> container) {
         dispatchThawSelfOnly(container);
     }
 
@@ -155,7 +220,7 @@ public class QuantityStepperView extends android.widget.LinearLayout {
     }
 
     @Override
-    protected void onRestoreInstanceState(Parcelable state) {
+    protected void onRestoreInstanceState(@Nullable Parcelable state) {
         if (!(state instanceof SavedState)) {
             super.onRestoreInstanceState(state);
             return;
@@ -166,10 +231,10 @@ public class QuantityStepperView extends android.widget.LinearLayout {
         render();
     }
 
-    static class SavedState extends BaseSavedState {
-        int value;
+    static final class SavedState extends BaseSavedState {
+        private int value;
 
-        SavedState(Parcelable superState) {
+        SavedState(@Nullable Parcelable superState) {
             super(superState);
         }
 
@@ -179,7 +244,7 @@ public class QuantityStepperView extends android.widget.LinearLayout {
         }
 
         @Override
-        public void writeToParcel(Parcel out, int flags) {
+        public void writeToParcel(@NonNull Parcel out, int flags) {
             super.writeToParcel(out, flags);
             out.writeInt(value);
         }

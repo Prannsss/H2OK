@@ -11,6 +11,8 @@ import android.widget.GridLayout;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.AttrRes;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -28,28 +30,22 @@ import com.h2ok.prannsss.app.databinding.ActivityComponentGalleryBinding;
 import com.h2ok.prannsss.app.databinding.GallerySwatchBinding;
 import com.h2ok.prannsss.app.ui.components.BounceTouchHelper;
 import com.h2ok.prannsss.app.ui.components.QuantityStepperView;
-import com.h2ok.prannsss.app.ui.components.StatusTimelineView;
-import com.h2ok.prannsss.app.ui.components.StatusTimelineView.State;
-import com.h2ok.prannsss.app.ui.components.StatusTimelineView.Step;
-
-import java.util.Arrays;
-import java.util.List;
 
 /** Debug screen that shows every reusable H2OK component and theme role. */
 public class ComponentGalleryActivity extends AppCompatActivity {
 
-    private static final long PRICE_ROUND = 3000;
-    private static final long PRICE_SLIM = 3000;
-    private static final long PRICE_JUG = 1000;
-    private static final long[] MONEY_SAMPLES = {234000, 5050, 1250000, 0, 234000};
+    private static final String STATE_MONEY_INDEX = "moneyIndex";
 
     private ActivityComponentGalleryBinding binding;
     private int moneyIndex;
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            moneyIndex = savedInstanceState.getInt(STATE_MONEY_INDEX);
+        }
         binding = ActivityComponentGalleryBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
@@ -61,6 +57,12 @@ public class ComponentGalleryActivity extends AppCompatActivity {
         setUpLockedField();
         setUpMoney();
         attachBounce(binding.galleryContent);
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_MONEY_INDEX, moneyIndex);
     }
 
     private void applyInsets() {
@@ -141,27 +143,16 @@ public class ComponentGalleryActivity extends AppCompatActivity {
     }
 
     private void updateTotal() {
-        long total = binding.stepper1.getValue() * PRICE_ROUND
-                + binding.stepper2.getValue() * PRICE_SLIM
-                + binding.stepper3.getValue() * PRICE_JUG;
+        long total = binding.stepper1.getValue() * GallerySampleData.PRICE_ROUND
+                + binding.stepper2.getValue() * GallerySampleData.PRICE_SLIM
+                + binding.stepper3.getValue() * GallerySampleData.PRICE_JUG;
         binding.buttonNext.setText(getString(R.string.gallery_next_total,
                 PesoFormatter.format(total)));
         binding.buttonNext.setEnabled(total > 0);
     }
 
     private void setUpTimeline() {
-        List<Step> steps = Arrays.asList(
-                new Step(getString(R.string.gallery_step_pending),
-                        getString(R.string.gallery_time_pending), State.DONE),
-                new Step(getString(R.string.gallery_step_accepted),
-                        getString(R.string.gallery_time_accepted), State.DONE),
-                new Step(getString(R.string.gallery_step_preparing),
-                        getString(R.string.gallery_time_preparing), State.DONE),
-                new Step(getString(R.string.gallery_step_on_the_way),
-                        getString(R.string.gallery_time_on_the_way), State.CURRENT),
-                new Step(getString(R.string.gallery_step_completed), null, State.UPCOMING));
-        StatusTimelineView timeline = binding.galleryTimeline;
-        timeline.setSteps(steps);
+        binding.galleryTimeline.setSteps(GallerySampleData.timelineSteps(this));
     }
 
     private void setUpLockedField() {
@@ -178,13 +169,14 @@ public class ComponentGalleryActivity extends AppCompatActivity {
 
     private void setUpMoney() {
         binding.buttonMoneyChange.setOnClickListener(v -> {
-            moneyIndex = (moneyIndex + 1) % MONEY_SAMPLES.length;
-            binding.moneyHero.setAmount(MONEY_SAMPLES[moneyIndex]);
+            moneyIndex = (moneyIndex + 1) % GallerySampleData.moneySampleCount();
+            binding.moneyHero.setAmount(GallerySampleData.moneySample(moneyIndex));
         });
+        binding.moneyHero.setAmount(GallerySampleData.moneySample(moneyIndex));
     }
 
     /** Adds the press bounce to every button and card below {@code view}. */
-    private static void attachBounce(View view) {
+    private static void attachBounce(@NonNull View view) {
         if (view instanceof MaterialButton || view instanceof MaterialCardView) {
             if (view.isClickable()) {
                 BounceTouchHelper.attach(view);

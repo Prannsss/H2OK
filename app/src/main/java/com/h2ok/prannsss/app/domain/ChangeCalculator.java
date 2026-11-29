@@ -47,13 +47,15 @@ public final class ChangeCalculator {
     }
 
     /** Thrown when the cash received does not cover the total. */
-    public static class InsufficientCashException extends IllegalArgumentException {
+    public static final class InsufficientCashException extends IllegalArgumentException {
 
         private static final long serialVersionUID = 1L;
 
         private final long shortfallCentavos;
 
         /**
+         * Creates the exception.
+         *
          * @param shortfallCentavos how much is still missing, in centavos
          */
         public InsufficientCashException(long shortfallCentavos) {
@@ -62,6 +64,8 @@ public final class ChangeCalculator {
         }
 
         /**
+         * Returns the missing amount.
+         *
          * @return how much is still missing, in centavos
          */
         public long getShortfall() {
