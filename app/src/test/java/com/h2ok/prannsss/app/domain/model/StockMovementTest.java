@@ -6,7 +6,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
-import Instant;
+import java.time.Instant;
 import org.junit.Test;
 
 public class StockMovementTest {
