@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/screen_margin"
+        android:paddingTop="@dimen/space_sm"
+        android:paddingBottom="@dimen/space_xxl">
+
+        <TextView
+            android:id="@+id/catalogFeesNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_md"
+            android:text="@string/catalog_fees_note"
+            android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <com.h2ok.prannsss.app.ui.components.LockedFieldView
+            android:id="@+id/catalogFeeDelivery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:fieldInputType="number"
+            app:label="@string/catalog_fee_delivery_label" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/space_lg"
+            android:layout_marginTop="@dimen/space_xs"
+            android:text="@string/catalog_fee_delivery_help"
+            android:textAppearance="@style/TextAppearance.H2OK.BodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <com.h2ok.prannsss.app.ui.components.LockedFieldView
+            android:id="@+id/catalogFeeFetch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_lg"
+            app:fieldInputType="number"
+            app:label="@string/catalog_fee_fetch_label" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/space_lg"
+            android:layout_marginTop="@dimen/space_xs"
+            android:text="@string/catalog_fee_fetch_help"
+            android:textAppearance="@style/TextAppearance.H2OK.BodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <com.h2ok.prannsss.app.ui.components.LockedFieldView
+            android:id="@+id/catalogFeeDeposit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_lg"
+            app:fieldInputType="number"
+            app:label="@string/catalog_fee_deposit_label" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/space_lg"
+            android:layout_marginTop="@dimen/space_xs"
+            android:text="@string/catalog_fee_deposit_help"
+            android:textAppearance="@style/TextAppearance.H2OK.BodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

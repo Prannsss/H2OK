@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="catalog_title">Catalog &amp; prices</string>
+    <string name="catalog_nav_back">Back</string>
+    <string name="catalog_tab_containers">Containers</string>
+    <string name="catalog_tab_water">Water</string>
+    <string name="catalog_tab_prices">Prices</string>
+    <string name="catalog_tab_addons">Add-ons</string>
+    <string name="catalog_tab_fees">Fees</string>
+
+    <string name="catalog_fab_add_size">Add size</string>
+    <string name="catalog_fab_add_water">Add water type</string>
+    <string name="catalog_fab_add_product">Add product</string>
+
+    <string name="catalog_saved">Saved</string>
+    <string name="catalog_row_hidden">Hidden from new orders</string>
+    <string name="catalog_row_container_detail">%1$s · %2$s L</string>
+    <string name="catalog_row_drag_handle">Drag to reorder %1$s</string>
+    <string name="catalog_row_active_switch">Offer %1$s in new orders</string>
+    <string name="catalog_empty_containers">No container sizes yet. Add one to start selling.</string>
+    <string name="catalog_empty_water">No water types yet. Add one to start selling.</string>
+    <string name="catalog_empty_addons">No add-on products yet. Add a cap, seal or new container.</string>
+
+    <string name="catalog_prices_note">New prices apply to new orders only.</string>
+    <string name="catalog_prices_corner">Size</string>
+    <string name="catalog_price_not_offered">Not offered</string>
+    <string name="catalog_price_hidden">Hidden</string>
+    <string name="catalog_price_cell_description">%1$s, %2$s: %3$s. Tap to change.</string>
+    <string name="catalog_prices_empty">Add a container size and a water type to set prices.</string>
+
+    <string name="catalog_sheet_size_add">Add container size</string>
+    <string name="catalog_sheet_size_edit">Edit container size</string>
+    <string name="catalog_sheet_water_add">Add water type</string>
+    <string name="catalog_sheet_water_edit">Edit water type</string>
+    <string name="catalog_sheet_addon_add">Add product</string>
+    <string name="catalog_sheet_addon_edit">Edit product</string>
+    <string name="catalog_sheet_price_title">%1$s · %2$s</string>
+    <string name="catalog_field_name">Name</string>
+    <string name="catalog_field_short_name">Short name</string>
+    <string name="catalog_field_short_name_helper">Shown on buttons and receipts, for example Round 5-gal.</string>
+    <string name="catalog_field_liters">Liters</string>
+    <string name="catalog_field_liters_helper">Up to 3 decimals, for example 18.9</string>
+    <string name="catalog_field_price">Price (₱)</string>
+    <string name="catalog_field_price_helper">Pesos, for example 30 or 30.50</string>
+    <string name="catalog_field_offered">Offered</string>
+    <string name="catalog_field_offered_helper">Turn off to show Not offered for this pair.</string>
+
+    <string name="catalog_error_name_empty">Enter a name.</string>
+    <string name="catalog_error_name_too_long">Use %1$d characters or fewer.</string>
+    <string name="catalog_error_number_empty">Enter a number.</string>
+    <string name="catalog_error_number_invalid">Enter a valid number.</string>
+    <string name="catalog_error_decimals">Use at most 3 decimal places.</string>
+    <string name="catalog_error_not_positive">Must be more than zero.</string>
+    <string name="catalog_error_price_empty">Enter a price.</string>
+    <string name="catalog_error_price_invalid">Enter pesos like 30 or 30.50.</string>
+
+    <string name="catalog_recipe_row_title">Recipe</string>
+    <string name="catalog_recipe_row_none">Uses nothing from stock</string>
+    <plurals name="catalog_recipe_row_count">
+        <item quantity="one">Uses %1$d stock item</item>
+        <item quantity="other">Uses %1$d stock items</item>
+    </plurals>
+    <string name="catalog_recipe_row_save_first">Save the product first to set its recipe.</string>
+
+    <string name="catalog_recipe_title">What one sale uses</string>
+    <string name="catalog_recipe_subtitle">Stock taken for each sale of %1$s</string>
+    <string name="catalog_recipe_help">Set how much of each item one sale uses. Leave 0 for items it does not use.</string>
+    <string name="catalog_recipe_empty">No stock items yet. Add items in Inventory first.</string>
+    <string name="catalog_recipe_unit_pieces">Pieces</string>
+    <string name="catalog_recipe_unit_liters">Liters</string>
+    <string name="catalog_recipe_liters_hint">Liters used</string>
+    <string name="catalog_recipe_error_quantity">Use a number with up to 3 decimals.</string>
+
+    <string name="catalog_fees_note">Fees apply to new orders only.</string>
+    <string name="catalog_fee_delivery_label">Delivery fee per container</string>
+    <string name="catalog_fee_delivery_help">Added for each container on a delivery order.</string>
+    <string name="catalog_fee_fetch_label">Fetch &amp; Refill fee per container</string>
+    <string name="catalog_fee_fetch_help">Added for each container when you pick it up and bring it back.</string>
+    <string name="catalog_fee_deposit_label">Gallon deposit</string>
+    <string name="catalog_fee_deposit_help">Charged for each gallon a customer borrows, refunded when it comes back.</string>
+    <string name="catalog_fee_error_empty">Enter an amount.</string>
+    <string name="catalog_fee_error_invalid">Enter pesos like 10 or 10.50.</string>
+</resources>

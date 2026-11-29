@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/navOwnerCatalog"
+    app:startDestination="@id/catalogFragment">
+
+    <fragment
+        android:id="@+id/catalogFragment"
+        android:name="com.h2ok.prannsss.app.ui.owner.catalog.CatalogFragment"
+        android:label="@string/catalog_title">
+        <action
+            android:id="@+id/actionCatalogToRecipeEditor"
+            app:destination="@id/recipeEditorFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/recipeEditorFragment"
+        android:name="com.h2ok.prannsss.app.ui.owner.catalog.RecipeEditorFragment"
+        android:label="@string/catalog_recipe_title" />
+</navigation>
