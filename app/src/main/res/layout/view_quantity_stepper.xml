@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/stepperMinus"
+        style="@style/Widget.H2OK.Button.IconTonal"
+        android:layout_width="@dimen/touch_target_min"
+        android:layout_height="@dimen/touch_target_min"
+        android:contentDescription="@string/stepper_decrease"
+        app:icon="@drawable/ic_remove" />
+
+    <TextView
+        android:id="@+id/stepperValue"
+        android:textAppearance="@style/TextAppearance.H2OK.TitleMedium.Emphasized"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:minWidth="@dimen/touch_target_min"
+        android:paddingStart="@dimen/space_xs"
+        android:paddingEnd="@dimen/space_xs"
+        android:textColor="?attr/colorOnSurface" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/stepperPlus"
+        style="@style/Widget.H2OK.Button.IconTonal"
+        android:layout_width="@dimen/touch_target_min"
+        android:layout_height="@dimen/touch_target_min"
+        android:contentDescription="@string/stepper_increase"
+        app:icon="@drawable/ic_add" />
+</merge>

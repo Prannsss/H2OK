@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="colorSuccess" format="color|reference" />
+    <attr name="colorSuccessContainer" format="color|reference" />
+    <attr name="colorOnSuccess" format="color|reference" />
+    <attr name="colorOnSuccessContainer" format="color|reference" />
+    <attr name="colorWarning" format="color|reference" />
+    <attr name="colorWarningContainer" format="color|reference" />
+    <attr name="colorOnWarning" format="color|reference" />
+    <attr name="colorOnWarningContainer" format="color|reference" />
+</resources>

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Buttons: expressive parents keep the pressed shape morph. -->
+    <style name="Widget.H2OK.Button" parent="Widget.Material3Expressive.Button">
+        <item name="android:minHeight">@dimen/touch_target_min</item>
+        <item name="android:textAppearance">@style/TextAppearance.H2OK.LabelLarge.Emphasized</item>
+    </style>
+
+    <style name="Widget.H2OK.Button.Large" parent="Widget.H2OK.Button">
+        <item name="android:minHeight">@dimen/touch_target_primary</item>
+        <item name="materialSizeOverlay">@style/SizeOverlay.Material3Expressive.Button.Medium</item>
+        <item name="android:textAppearance">@style/TextAppearance.H2OK.TitleMedium.Emphasized</item>
+    </style>
+
+    <style name="Widget.H2OK.Button.Tonal" parent="Widget.Material3Expressive.Button.TonalButton">
+        <item name="android:minHeight">@dimen/touch_target_min</item>
+        <item name="android:textAppearance">@style/TextAppearance.H2OK.LabelLarge.Emphasized</item>
+    </style>
+
+    <style name="Widget.H2OK.Button.Outlined" parent="Widget.Material3Expressive.Button.OutlinedButton">
+        <item name="android:minHeight">@dimen/touch_target_min</item>
+        <item name="android:textAppearance">@style/TextAppearance.H2OK.LabelLarge.Emphasized</item>
+    </style>
+
+    <!-- Single-select choices in a MaterialButtonToggleGroup (water type, payment method). -->
+    <style name="Widget.H2OK.Button.Toggle" parent="Widget.H2OK.Button.Outlined">
+        <item name="backgroundTint">@color/toggle_button_bg</item>
+        <item name="android:textColor">@color/toggle_button_text</item>
+        <item name="strokeColor">@color/toggle_button_stroke</item>
+        <item name="rippleColor">?attr/colorTertiary</item>
+    </style>
+
+    <style name="Widget.H2OK.Button.Text" parent="Widget.Material3Expressive.Button.TextButton">
+        <item name="android:minHeight">@dimen/touch_target_min</item>
+        <item name="android:textAppearance">@style/TextAppearance.H2OK.LabelLarge.Emphasized</item>
+    </style>
+
+    <!-- Cards -->
+    <style name="Widget.H2OK.Card" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
+        <item name="cardElevation">0dp</item>
+        <item name="cardCornerRadius">@dimen/card_corner</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.H2OK.Large</item>
+        <item name="strokeWidth">0dp</item>
+    </style>
+
+    <style name="Widget.H2OK.Card.Hero">
+        <item name="cardBackgroundColor">?attr/colorPrimaryContainer</item>
+        <item name="cardCornerRadius">@dimen/hero_corner</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.H2OK.ExtraLarge</item>
+    </style>
+
+    <style name="Widget.H2OK.Card.Warning">
+        <item name="cardBackgroundColor">?attr/colorWarningContainer</item>
+    </style>
+
+    <!-- Non-clickable status tag -->
+    <style name="Widget.H2OK.Chip.Status" parent="Widget.Material3.Chip.Assist">
+        <item name="android:clickable">false</item>
+        <item name="android:focusable">false</item>
+        <item name="android:textAppearance">@style/TextAppearance.H2OK.LabelMedium.Emphasized</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.H2OK.Small</item>
+        <item name="chipMinHeight">28dp</item>
+        <item name="ensureMinTouchTargetSize">false</item>
+        <item name="chipStartPadding">@dimen/space_sm</item>
+        <item name="chipEndPadding">@dimen/space_sm</item>
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="chipBackgroundColor">?attr/colorSecondaryContainer</item>
+        <item name="android:textColor">?attr/colorOnSecondaryContainer</item>
+    </style>
+
+    <!-- Navigation / app bar -->
+    <style name="Widget.H2OK.BottomNavigation" parent="Widget.Material3Expressive.BottomNavigationView">
+        <item name="android:background">?attr/colorSurfaceContainer</item>
+        <item name="itemTextAppearanceActive">@style/TextAppearance.H2OK.LabelMedium.Emphasized</item>
+        <item name="itemTextAppearanceInactive">@style/TextAppearance.H2OK.LabelMedium</item>
+    </style>
+
+    <style name="Widget.H2OK.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="titleTextAppearance">@style/TextAppearance.H2OK.TitleLarge.Emphasized</item>
+        <item name="subtitleTextAppearance">@style/TextAppearance.H2OK.BodyMedium</item>
+    </style>
+</resources>

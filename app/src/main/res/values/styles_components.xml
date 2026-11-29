@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Expressive wavy linear progress (MDC 1.14: waveAmplitude / wavelength / indicatorTrackGapSize). -->
+    <style name="Widget.H2OK.LinearProgress.Wavy" parent="Widget.Material3Expressive.LinearProgressIndicator.Wavy">
+        <item name="trackThickness">8dp</item>
+        <item name="trackCornerRadius">4dp</item>
+        <item name="indicatorTrackGapSize">4dp</item>
+        <item name="indicatorColor">?attr/colorPrimary</item>
+        <item name="trackColor">?attr/colorSurfaceContainerLowest</item>
+    </style>
+
+    <!-- Round 48dp tonal icon button used by the quantity stepper. -->
+    <style name="Widget.H2OK.Button.IconTonal" parent="Widget.Material3Expressive.Button.IconButton.Tonal">
+        <item name="android:minWidth">@dimen/touch_target_min</item>
+        <item name="android:minHeight">@dimen/touch_target_min</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="iconPadding">0dp</item>
+        <item name="iconSize">24dp</item>
+        <item name="iconGravity">textStart</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.H2OK.Full</item>
+    </style>
+
+    <!-- Makes Chip pick up the status style as its default. -->
+    <style name="ThemeOverlay.H2OK.StatusChip" parent="">
+        <item name="chipStyle">@style/Widget.H2OK.Chip.Status</item>
+    </style>
+
+    <style name="Widget.H2OK.TextInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="shapeAppearance">@style/ShapeAppearance.H2OK.Medium</item>
+    </style>
+</resources>

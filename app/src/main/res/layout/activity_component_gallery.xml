@@ -1,0 +1,766 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/galleryRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface">
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/galleryAppBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/galleryToolbar"
+            style="@style/Widget.H2OK.Toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:title="@string/gallery_title" />
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/galleryScroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <LinearLayout
+            android:id="@+id/galleryContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/screen_margin"
+            android:paddingEnd="@dimen/screen_margin"
+            android:paddingBottom="@dimen/space_xxl">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xl"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:accessibilityHeading="true"
+            android:text="@string/gallery_section_colors"
+            android:textAppearance="@style/TextAppearance.H2OK.Overline"
+            android:textColor="?attr/colorPrimary" />
+
+        <GridLayout
+            android:id="@+id/gallerySwatchGrid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:columnCount="2" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xl"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:accessibilityHeading="true"
+            android:text="@string/gallery_section_type"
+            android:textAppearance="@style/TextAppearance.H2OK.Overline"
+            android:textColor="?attr/colorPrimary" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_display_large"
+            android:textAppearance="@style/TextAppearance.H2OK.DisplayLarge"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_display_medium"
+            android:textAppearance="@style/TextAppearance.H2OK.DisplayMedium"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_display_small"
+            android:textAppearance="@style/TextAppearance.H2OK.DisplaySmall"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_headline_large"
+            android:textAppearance="@style/TextAppearance.H2OK.HeadlineLarge"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_headline_medium"
+            android:textAppearance="@style/TextAppearance.H2OK.HeadlineMedium"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_headline_small"
+            android:textAppearance="@style/TextAppearance.H2OK.HeadlineSmall"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_title_large"
+            android:textAppearance="@style/TextAppearance.H2OK.TitleLarge"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_title_medium"
+            android:textAppearance="@style/TextAppearance.H2OK.TitleMedium"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_title_small"
+            android:textAppearance="@style/TextAppearance.H2OK.TitleSmall"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_body_large"
+            android:textAppearance="@style/TextAppearance.H2OK.BodyLarge"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_body_medium"
+            android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_body_small"
+            android:textAppearance="@style/TextAppearance.H2OK.BodySmall"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_label_large"
+            android:textAppearance="@style/TextAppearance.H2OK.LabelLarge"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_label_medium"
+            android:textAppearance="@style/TextAppearance.H2OK.LabelMedium"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_label_small"
+            android:textAppearance="@style/TextAppearance.H2OK.LabelSmall"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_title_medium_emph"
+            android:textAppearance="@style/TextAppearance.H2OK.TitleMedium.Emphasized"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_headline_small_emph"
+            android:textAppearance="@style/TextAppearance.H2OK.HeadlineSmall.Emphasized"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_money_hero"
+            android:textAppearance="@style/TextAppearance.H2OK.Money.Hero"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_type_overline"
+            android:textAppearance="@style/TextAppearance.H2OK.Overline"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xl"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:accessibilityHeading="true"
+            android:text="@string/gallery_section_buttons"
+            android:textAppearance="@style/TextAppearance.H2OK.Overline"
+            android:textColor="?attr/colorPrimary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonLarge"
+            style="@style/Widget.H2OK.Button.Large"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:text="@string/gallery_button_large" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonFilled"
+            style="@style/Widget.H2OK.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:text="@string/gallery_button_filled"
+            app:icon="@drawable/ic_water_drop" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonTonal"
+            style="@style/Widget.H2OK.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:text="@string/gallery_button_tonal" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonOutlined"
+            style="@style/Widget.H2OK.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:text="@string/gallery_button_outlined" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonText"
+            style="@style/Widget.H2OK.Button.Text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:text="@string/gallery_button_text" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonCall"
+            style="@style/Widget.H2OK.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:text="@string/gallery_button_icon"
+            app:icon="@drawable/ic_call" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonDisabled"
+            style="@style/Widget.H2OK.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:text="@string/gallery_button_disabled"
+            android:enabled="false" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_md"
+            android:layout_marginBottom="@dimen/space_xs"
+            android:text="@string/gallery_water_type"
+            android:textAppearance="@style/TextAppearance.H2OK.LabelLarge"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/waterTypeGroup"
+                style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:checkedButton="@id/waterTypeGroup_purified"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/waterTypeGroup_purified"
+                    style="@style/Widget.H2OK.Button.Toggle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/gallery_option_purified" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/waterTypeGroup_mineral"
+                    style="@style/Widget.H2OK.Button.Toggle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/gallery_option_mineral" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/waterTypeGroup_alkaline"
+                    style="@style/Widget.H2OK.Button.Toggle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/gallery_option_alkaline" />
+
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+        </HorizontalScrollView>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_md"
+            android:layout_marginBottom="@dimen/space_xs"
+            android:text="@string/gallery_payment_method"
+            android:textAppearance="@style/TextAppearance.H2OK.LabelLarge"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/paymentGroup"
+                style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:checkedButton="@id/paymentGroup_cash"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/paymentGroup_cash"
+                    style="@style/Widget.H2OK.Button.Toggle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/gallery_option_cash" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/paymentGroup_gcash"
+                    style="@style/Widget.H2OK.Button.Toggle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/gallery_option_gcash" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/paymentGroup_maya"
+                    style="@style/Widget.H2OK.Button.Toggle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/gallery_option_maya" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/paymentGroup_utang"
+                    style="@style/Widget.H2OK.Button.Toggle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/gallery_option_utang" />
+
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+        </HorizontalScrollView>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xl"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:accessibilityHeading="true"
+            android:text="@string/gallery_section_cards"
+            android:textAppearance="@style/TextAppearance.H2OK.Overline"
+            android:textColor="?attr/colorPrimary" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardPlain"
+            style="@style/Widget.H2OK.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_md"
+            android:clickable="true"
+            android:focusable="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/space_lg">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/gallery_card_plain_title"
+                    android:textAppearance="@style/TextAppearance.H2OK.TitleMedium.Emphasized"
+                    android:textColor="?attr/colorOnSurface" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:text="@string/gallery_card_plain_body"
+                    android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardHero"
+            style="@style/Widget.H2OK.Card.Hero"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_md"
+            android:clickable="true"
+            android:focusable="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/space_xl">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/gallery_hero_overline"
+                    android:textAppearance="@style/TextAppearance.H2OK.Overline"
+                    android:textColor="?attr/colorOnPrimaryContainer" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_local_shipping"
+                        app:tint="?attr/colorOnPrimaryContainer" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_md"
+                        android:layout_weight="1"
+                        android:text="@string/gallery_hero_title"
+                        android:textAppearance="@style/TextAppearance.H2OK.HeadlineSmall.Emphasized"
+                        android:textColor="?attr/colorOnPrimaryContainer" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:text="@string/gallery_hero_items"
+                    android:textAppearance="@style/TextAppearance.H2OK.BodyLarge"
+                    android:textColor="?attr/colorOnPrimaryContainer" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/gallery_hero_arrival"
+                    android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
+                    android:textColor="?attr/colorOnPrimaryContainer" />
+
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/heroProgress"
+                    style="@style/Widget.H2OK.LinearProgress.Wavy"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_lg"
+                    android:contentDescription="@string/gallery_hero_progress"
+                    android:progress="60" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardWarning"
+            style="@style/Widget.H2OK.Card.Warning"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="@dimen/space_lg">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_inventory"
+                    app:tint="?attr/colorOnWarningContainer" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_md"
+                    android:layout_weight="1"
+                    android:text="@string/gallery_warning_text"
+                    android:textAppearance="@style/TextAppearance.H2OK.TitleSmall.Emphasized"
+                    android:textColor="?attr/colorOnWarningContainer" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xl"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:accessibilityHeading="true"
+            android:text="@string/gallery_section_chips"
+            android:textAppearance="@style/TextAppearance.H2OK.Overline"
+            android:textColor="?attr/colorPrimary" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <com.h2ok.prannsss.app.ui.components.StatusChip
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_chip_new"
+                app:chipTone="primary" />
+            <com.h2ok.prannsss.app.ui.components.StatusChip
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_chip_accepted"
+                app:chipTone="secondary" />
+            <com.h2ok.prannsss.app.ui.components.StatusChip
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_chip_preparing"
+                app:chipTone="secondary" />
+            <com.h2ok.prannsss.app.ui.components.StatusChip
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_chip_on_the_way"
+                app:chipTone="tertiary" />
+            <com.h2ok.prannsss.app.ui.components.StatusChip
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_chip_completed"
+                app:chipTone="success" />
+            <com.h2ok.prannsss.app.ui.components.StatusChip
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_chip_low"
+                app:chipTone="warning" />
+            <com.h2ok.prannsss.app.ui.components.StatusChip
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_chip_limit"
+                app:chipTone="error" />
+            <com.h2ok.prannsss.app.ui.components.StatusChip
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/gallery_chip_new"
+                app:chipTone="neutral" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xl"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:accessibilityHeading="true"
+            android:text="@string/gallery_section_steppers"
+            android:textAppearance="@style/TextAppearance.H2OK.Overline"
+            android:textColor="?attr/colorPrimary" />
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.H2OK.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_sm">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="@dimen/space_lg">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/gallery_stepper_round"
+                    android:textAppearance="@style/TextAppearance.H2OK.TitleMedium"
+                    android:textColor="?attr/colorOnSurface" />
+
+                <com.h2ok.prannsss.app.ui.components.QuantityStepperView
+                    android:id="@+id/stepper1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:maxValue="20"
+                    app:minValue="0"
+                    app:value="1" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.H2OK.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_sm">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="@dimen/space_lg">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/gallery_stepper_slim"
+                    android:textAppearance="@style/TextAppearance.H2OK.TitleMedium"
+                    android:textColor="?attr/colorOnSurface" />
+
+                <com.h2ok.prannsss.app.ui.components.QuantityStepperView
+                    android:id="@+id/stepper2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:maxValue="20"
+                    app:minValue="0"
+                    app:value="1" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.H2OK.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_sm">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="@dimen/space_lg">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/gallery_stepper_jug"
+                    android:textAppearance="@style/TextAppearance.H2OK.TitleMedium"
+                    android:textColor="?attr/colorOnSurface" />
+
+                <com.h2ok.prannsss.app.ui.components.QuantityStepperView
+                    android:id="@+id/stepper3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:maxValue="20"
+                    app:minValue="0"
+                    app:value="1" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonNext"
+            style="@style/Widget.H2OK.Button.Large"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_sm" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xl"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:accessibilityHeading="true"
+            android:text="@string/gallery_section_timeline"
+            android:textAppearance="@style/TextAppearance.H2OK.Overline"
+            android:textColor="?attr/colorPrimary" />
+
+        <com.h2ok.prannsss.app.ui.components.StatusTimelineView
+            android:id="@+id/galleryTimeline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xl"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:accessibilityHeading="true"
+            android:text="@string/gallery_section_locked"
+            android:textAppearance="@style/TextAppearance.H2OK.Overline"
+            android:textColor="?attr/colorPrimary" />
+
+        <com.h2ok.prannsss.app.ui.components.LockedFieldView
+            android:id="@+id/lockedMobile"
+            style="@style/Widget.H2OK.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:fieldInputType="phone"
+            app:fieldValue="@string/gallery_field_mobile_value"
+            app:label="@string/gallery_field_mobile" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xl"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:accessibilityHeading="true"
+            android:text="@string/gallery_section_money"
+            android:textAppearance="@style/TextAppearance.H2OK.Overline"
+            android:textColor="?attr/colorPrimary" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/gallery_money_caption"
+            android:textAppearance="@style/TextAppearance.H2OK.LabelLarge"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <com.h2ok.prannsss.app.ui.components.MoneyTextView
+            android:id="@+id/moneyHero"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.H2OK.Money.Hero"
+            android:textColor="?attr/colorPrimary"
+            app:amount="234000"
+            app:animateChanges="true" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonMoneyChange"
+            style="@style/Widget.H2OK.Button.Tonal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_sm"
+            android:text="@string/gallery_money_change"
+            app:icon="@drawable/ic_refresh" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xl"
+            android:layout_marginBottom="@dimen/space_sm"
+            android:accessibilityHeading="true"
+            android:text="@string/gallery_section_loading"
+            android:textAppearance="@style/TextAppearance.H2OK.Overline"
+            android:textColor="?attr/colorPrimary" />
+
+        <com.google.android.material.loadingindicator.LoadingIndicator
+            android:id="@+id/galleryLoading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

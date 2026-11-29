@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="QuantityStepperView">
+        <attr name="minValue" format="integer" />
+        <attr name="maxValue" format="integer" />
+        <attr name="value" format="integer" />
+    </declare-styleable>
+
+    <declare-styleable name="StatusChip">
+        <attr name="chipTone" format="enum">
+            <enum name="neutral" value="0" />
+            <enum name="primary" value="1" />
+            <enum name="secondary" value="2" />
+            <enum name="tertiary" value="3" />
+            <enum name="success" value="4" />
+            <enum name="warning" value="5" />
+            <enum name="error" value="6" />
+        </attr>
+    </declare-styleable>
+
+    <declare-styleable name="LockedFieldView">
+        <attr name="label" format="string" />
+        <attr name="fieldValue" format="string" />
+        <attr name="fieldInputType" format="enum">
+            <enum name="text" value="0" />
+            <enum name="number" value="1" />
+            <enum name="phone" value="2" />
+            <enum name="email" value="3" />
+            <enum name="personName" value="4" />
+            <enum name="multiLine" value="5" />
+        </attr>
+    </declare-styleable>
+
+    <declare-styleable name="MoneyTextView">
+        <!-- Amount in centavos. -->
+        <attr name="amount" format="integer" />
+        <attr name="animateChanges" format="boolean" />
+    </declare-styleable>
+</resources>

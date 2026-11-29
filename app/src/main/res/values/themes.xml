@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Base.Theme.H2OK" parent="Theme.Material3Expressive.DayNight.NoActionBar">
+        <!-- Color roles -->
+        <item name="colorPrimary">@color/md_theme_primary</item>
+        <item name="colorOnPrimary">@color/md_theme_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/md_theme_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/md_theme_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/md_theme_secondary</item>
+        <item name="colorOnSecondary">@color/md_theme_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/md_theme_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/md_theme_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/md_theme_tertiary</item>
+        <item name="colorOnTertiary">@color/md_theme_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/md_theme_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/md_theme_onTertiaryContainer</item>
+        <item name="colorError">@color/md_theme_error</item>
+        <item name="colorOnError">@color/md_theme_onError</item>
+        <item name="colorErrorContainer">@color/md_theme_errorContainer</item>
+        <item name="colorOnErrorContainer">@color/md_theme_onErrorContainer</item>
+        <item name="colorSurface">@color/md_theme_surface</item>
+        <item name="colorOnSurface">@color/md_theme_onSurface</item>
+        <item name="colorSurfaceVariant">@color/md_theme_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/md_theme_onSurfaceVariant</item>
+        <item name="colorSurfaceDim">@color/md_theme_surfaceDim</item>
+        <item name="colorSurfaceBright">@color/md_theme_surfaceBright</item>
+        <item name="colorSurfaceContainerLowest">@color/md_theme_surfaceContainerLowest</item>
+        <item name="colorSurfaceContainerLow">@color/md_theme_surfaceContainerLow</item>
+        <item name="colorSurfaceContainer">@color/md_theme_surfaceContainer</item>
+        <item name="colorSurfaceContainerHigh">@color/md_theme_surfaceContainerHigh</item>
+        <item name="colorSurfaceContainerHighest">@color/md_theme_surfaceContainerHighest</item>
+        <item name="colorOutline">@color/md_theme_outline</item>
+        <item name="colorOutlineVariant">@color/md_theme_outlineVariant</item>
+        <item name="colorPrimaryFixed">@color/md_theme_primaryFixed</item>
+        <item name="colorPrimaryFixedDim">@color/md_theme_primaryFixedDim</item>
+        <item name="colorOnPrimaryFixed">@color/md_theme_onPrimaryFixed</item>
+        <item name="colorOnPrimaryFixedVariant">@color/md_theme_onPrimaryFixedVariant</item>
+        <item name="colorSecondaryFixed">@color/md_theme_secondaryFixed</item>
+        <item name="colorSecondaryFixedDim">@color/md_theme_secondaryFixedDim</item>
+        <item name="colorOnSecondaryFixed">@color/md_theme_onSecondaryFixed</item>
+        <item name="colorOnSecondaryFixedVariant">@color/md_theme_onSecondaryFixedVariant</item>
+        <item name="colorTertiaryFixed">@color/md_theme_tertiaryFixed</item>
+        <item name="colorTertiaryFixedDim">@color/md_theme_tertiaryFixedDim</item>
+        <item name="colorOnTertiaryFixed">@color/md_theme_onTertiaryFixed</item>
+        <item name="colorOnTertiaryFixedVariant">@color/md_theme_onTertiaryFixedVariant</item>
+        <item name="colorOnBackground">@color/md_theme_onBackground</item>
+        <item name="android:colorBackground">@color/md_theme_background</item>
+        <item name="colorSurfaceInverse">@color/md_theme_inverseSurface</item>
+        <item name="colorOnSurfaceInverse">@color/md_theme_inverseOnSurface</item>
+        <item name="colorPrimaryInverse">@color/md_theme_inversePrimary</item>
+        <item name="colorSuccess">@color/h2ok_success</item>
+        <item name="colorSuccessContainer">@color/h2ok_successContainer</item>
+        <item name="colorOnSuccess">@color/h2ok_onSuccess</item>
+        <item name="colorOnSuccessContainer">@color/h2ok_onSuccessContainer</item>
+        <item name="colorWarning">@color/h2ok_warning</item>
+        <item name="colorWarningContainer">@color/h2ok_warningContainer</item>
+        <item name="colorOnWarning">@color/h2ok_onWarning</item>
+        <item name="colorOnWarningContainer">@color/h2ok_onWarningContainer</item>
+
+        <!-- Typography (Poppins on the M3 scale) -->
+        <item name="android:fontFamily">@font/poppins</item>
+        <item name="fontFamily">@font/poppins</item>
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.H2OK.DisplayLarge</item>
+        <item name="textAppearanceDisplayLargeEmphasized">@style/TextAppearance.H2OK.DisplayLarge.Emphasized</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.H2OK.DisplayMedium</item>
+        <item name="textAppearanceDisplayMediumEmphasized">@style/TextAppearance.H2OK.DisplayMedium.Emphasized</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.H2OK.DisplaySmall</item>
+        <item name="textAppearanceDisplaySmallEmphasized">@style/TextAppearance.H2OK.DisplaySmall.Emphasized</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.H2OK.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineLargeEmphasized">@style/TextAppearance.H2OK.HeadlineLarge.Emphasized</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.H2OK.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineMediumEmphasized">@style/TextAppearance.H2OK.HeadlineMedium.Emphasized</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.H2OK.HeadlineSmall</item>
+        <item name="textAppearanceHeadlineSmallEmphasized">@style/TextAppearance.H2OK.HeadlineSmall.Emphasized</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.H2OK.TitleLarge</item>
+        <item name="textAppearanceTitleLargeEmphasized">@style/TextAppearance.H2OK.TitleLarge.Emphasized</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.H2OK.TitleMedium</item>
+        <item name="textAppearanceTitleMediumEmphasized">@style/TextAppearance.H2OK.TitleMedium.Emphasized</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.H2OK.TitleSmall</item>
+        <item name="textAppearanceTitleSmallEmphasized">@style/TextAppearance.H2OK.TitleSmall.Emphasized</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.H2OK.BodyLarge</item>
+        <item name="textAppearanceBodyLargeEmphasized">@style/TextAppearance.H2OK.BodyLarge.Emphasized</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.H2OK.BodyMedium</item>
+        <item name="textAppearanceBodyMediumEmphasized">@style/TextAppearance.H2OK.BodyMedium.Emphasized</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.H2OK.BodySmall</item>
+        <item name="textAppearanceBodySmallEmphasized">@style/TextAppearance.H2OK.BodySmall.Emphasized</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.H2OK.LabelLarge</item>
+        <item name="textAppearanceLabelLargeEmphasized">@style/TextAppearance.H2OK.LabelLarge.Emphasized</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.H2OK.LabelMedium</item>
+        <item name="textAppearanceLabelMediumEmphasized">@style/TextAppearance.H2OK.LabelMedium.Emphasized</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.H2OK.LabelSmall</item>
+        <item name="textAppearanceLabelSmallEmphasized">@style/TextAppearance.H2OK.LabelSmall.Emphasized</item>
+        <item name="textAppearanceOverline">@style/TextAppearance.H2OK.Overline</item>
+
+        <!-- Shape -->
+        <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.H2OK.Small</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.H2OK.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.H2OK.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.H2OK.Large</item>
+        <item name="shapeAppearanceCornerLargeIncreased">@style/ShapeAppearance.H2OK.Large</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.H2OK.ExtraLarge</item>
+        <item name="shapeAppearanceCornerExtraLargeIncreased">@style/ShapeAppearance.H2OK.ExtraLarge</item>
+        <item name="shapeAppearanceCornerExtraExtraLarge">@style/ShapeAppearance.H2OK.ExtraLarge</item>
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.H2OK.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.H2OK.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.H2OK.Large</item>
+
+        <!-- Edge-to-edge system bars (icon contrast is flipped in values-night) -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+
+        <!-- Component defaults -->
+        <item name="materialButtonStyle">@style/Widget.H2OK.Button</item>
+        <item name="materialCardViewStyle">@style/Widget.H2OK.Card</item>
+        <item name="bottomNavigationStyle">@style/Widget.H2OK.BottomNavigation</item>
+        <item name="toolbarStyle">@style/Widget.H2OK.Toolbar</item>
+    </style>
+
+    <style name="Theme.H2OK" parent="Base.Theme.H2OK" />
+
+    <!-- Placeholder for the debug design-system gallery. -->
+    <style name="Theme.H2OK.Gallery" parent="Theme.H2OK" />
+</resources>
