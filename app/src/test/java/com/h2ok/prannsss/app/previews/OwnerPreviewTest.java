@@ -1,9 +1,11 @@
 package com.h2ok.prannsss.app.previews;
 
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.content.Context;
+import android.os.Looper;
 import android.util.TypedValue;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
@@ -15,11 +17,18 @@ import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LifecycleRegistry;
 
+import javax.inject.Inject;
+
 import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.data.fake.FakeInventoryRepository;
 import com.h2ok.prannsss.app.data.fake.FakeNetworkStatus;
 import com.h2ok.prannsss.app.data.fake.FakeStationRepository;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerSettingsBinding;
+import com.h2ok.prannsss.app.data.repo.InventoryRepository;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerStationDetailsBinding;
+import com.h2ok.prannsss.app.domain.model.InventoryItem;
+import com.h2ok.prannsss.app.domain.model.Quantity;
+import com.h2ok.prannsss.app.domain.model.QuantityUnit;
 import com.h2ok.prannsss.app.domain.model.StationSettings;
 import com.h2ok.prannsss.app.ui.owner.HoursField;
 import com.h2ok.prannsss.app.ui.owner.OwnerActivity;
@@ -55,6 +64,9 @@ public class OwnerPreviewTest {
     @Rule
     public HiltAndroidRule hiltRule = new HiltAndroidRule(this);
 
+    @Inject
+    InventoryRepository inventoryRepository;
+
     @Before
     public void injectHilt() {
         hiltRule.inject();
@@ -85,6 +97,26 @@ public class OwnerPreviewTest {
     }
 
     @Test
+    public void shellLowBadgeLight() throws Exception {
+        renderShell("", "owner_shell_low_badge_light", true);
+    }
+
+    @Test
+    public void shellLowBadgeDark() throws Exception {
+        renderShell("+night", "owner_shell_low_badge_dark", true);
+    }
+
+    @Test
+    public void settingsLowLight() throws Exception {
+        renderSettingsWithLowStock("", "owner_settings_low_light");
+    }
+
+    @Test
+    public void settingsLowDark() throws Exception {
+        renderSettingsWithLowStock("+night", "owner_settings_low_dark");
+    }
+
+    @Test
     public void stationDetailsLight() throws Exception {
         renderDetails("", "owner_station_details_light", false);
     }
@@ -100,8 +132,18 @@ public class OwnerPreviewTest {
     }
 
     private void renderShell(String qualifiers, String name) throws Exception {
+        renderShell(qualifiers, name, false);
+    }
+
+    /** Renders the owner shell; with {@code lowStock} one item is low, so the badge shows. */
+    private void renderShell(String qualifiers, String name, boolean lowStock) throws Exception {
         applyQualifiers(qualifiers);
+        if (lowStock) {
+            ((FakeInventoryRepository) inventoryRepository).putItem(InventoryItem.of("seals", "Seals", QuantityUnit.PIECES,
+                    Quantity.parse("12"), Quantity.parse("50"), null));
+        }
         Activity activity = Robolectric.buildActivity(OwnerActivity.class).setup().get();
+        shadowOf(Looper.getMainLooper()).idle();
         View root = activity.findViewById(R.id.ownerRoot);
         File out = PreviewRenderer.render(root, root.getWidth(), root.getHeight(),
                 surface(activity), name);
@@ -115,6 +157,22 @@ public class OwnerPreviewTest {
                 LayoutInflater.from(context));
         File out = PreviewRenderer.renderFullHeight(binding.getRoot(), width(context),
                 surface(context), name);
+        assertTrue(out.exists());
+    }
+
+    /** Settings with the Inventory row showing its "1 low" tag, attached to a window. */
+    private void renderSettingsWithLowStock(String qualifiers, String name) throws Exception {
+        applyQualifiers(qualifiers);
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        activity.setTheme(R.style.Theme_H2OK);
+        FragmentOwnerSettingsBinding binding = FragmentOwnerSettingsBinding.inflate(
+                LayoutInflater.from(activity));
+        binding.ownerSettingsInventoryRow.setStatus(activity.getResources().getQuantityString(
+                R.plurals.owner_settings_low_stock, 1, 1));
+        activity.setContentView(binding.getRoot());
+        shadowOf(Looper.getMainLooper()).idle();
+        File out = PreviewRenderer.renderFullHeight(binding.getRoot(), width(activity),
+                surface(activity), name);
         assertTrue(out.exists());
     }
 

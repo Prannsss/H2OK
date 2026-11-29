@@ -8,8 +8,8 @@
         <item quantity="other">%d items are low</item>
     </plurals>
     <string name="inventory_banner_hint">Reorder soon so you don\'t run out.</string>
-    <string name="inventory_last_stock_in">Last stock-in: %1$s · %2$s</string>
-    <string name="inventory_last_stock_in_none">No stock-in recorded yet</string>
+    <string name="inventory_last_stock_in">Last stock in: %1$s · %2$s</string>
+    <string name="inventory_last_stock_in_none">No stock in recorded yet</string>
     <string name="inventory_age_today">today</string>
     <string name="inventory_age_yesterday">yesterday</string>
     <plurals name="inventory_age_days">
@@ -45,7 +45,7 @@
     <string name="inventory_history_empty">No stock changes yet.</string>
 
     <!-- History rows -->
-    <string name="inventory_movement_in">In</string>
+    <string name="inventory_movement_in">Stock in</string>
     <string name="inventory_movement_adjust">Adjust</string>
     <string name="inventory_movement_sale">Sale</string>
     <string name="inventory_movement_void">Void</string>

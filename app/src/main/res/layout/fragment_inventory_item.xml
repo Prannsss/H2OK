@@ -14,7 +14,7 @@
         android:minHeight="?attr/actionBarSize"
         app:navigationContentDescription="@string/owner_nav_back"
         app:navigationIcon="?attr/homeAsUpIndicator"
-        app:title="@string/inventory_item_title" />
+        app:title="" />
 
     <FrameLayout
         android:layout_width="match_parent"

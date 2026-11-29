@@ -76,7 +76,7 @@ public class ProfileFragment extends Fragment {
 
     private void setUpButtons() {
         binding.profileAddAddress.setOnClickListener(v -> showAddressSheet(null));
-        binding.profileAppearanceRow.getRoot().setOnClickListener(v ->
+        binding.profileAppearanceRow.setOnClickListener(v ->
                 NavHostFragment.findNavController(this)
                         .navigate(R.id.actionBuyerProfileToAppearance));
         binding.profileSignOut.setOnClickListener(v -> confirmSignOut());

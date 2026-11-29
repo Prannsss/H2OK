@@ -41,7 +41,8 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/inventory_adjust_add"
-                app:icon="@drawable/ic_add" />
+                app:icon="@drawable/ic_add"
+                app:iconTint="@color/toggle_button_text" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/inventoryAdjustRemove"
@@ -50,7 +51,8 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/inventory_adjust_remove"
-                app:icon="@drawable/ic_remove" />
+                app:icon="@drawable/ic_remove"
+                app:iconTint="@color/toggle_button_text" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <com.google.android.material.textfield.TextInputLayout

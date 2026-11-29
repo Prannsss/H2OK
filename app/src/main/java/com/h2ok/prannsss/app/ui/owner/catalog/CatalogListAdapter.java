@@ -8,6 +8,8 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -70,6 +72,10 @@ public class CatalogListAdapter extends RecyclerView.Adapter<CatalogListAdapter.
     }
 
     private static final float INACTIVE_ALPHA = 0.72f;
+    private static final AccessibilityActionCompat MOVE_UP_ACTION = new AccessibilityActionCompat(
+            R.id.catalog_action_move_up, null);
+    private static final AccessibilityActionCompat MOVE_DOWN_ACTION = new AccessibilityActionCompat(
+            R.id.catalog_action_move_down, null);
 
     @Nullable
     private OnRowClickListener clickListener;
@@ -155,6 +161,22 @@ public class CatalogListAdapter extends RecyclerView.Adapter<CatalogListAdapter.
         notifyItemMoved(from, to);
     }
 
+    /**
+     * Moves the row at a position by one place, for accessibility actions. Reports the new order
+     * through the same listener a drag uses. Does nothing when the row cannot move that way.
+     *
+     * @param position the row's current position
+     * @param delta -1 to move up, 1 to move down
+     */
+    public void moveRowBy(int position, int delta) {
+        int to = position + delta;
+        if (position < 0 || position >= rows.size() || to < 0 || to >= rows.size()) {
+            return;
+        }
+        moveRow(position, to);
+        finishDrag();
+    }
+
     /** Ends a drag and reports the order when it changed. */
     public void finishDrag() {
         List<String> before = orderBeforeDrag;
@@ -192,7 +214,7 @@ public class CatalogListAdapter extends RecyclerView.Adapter<CatalogListAdapter.
 
     @Override
     public void onBindViewHolder(@NonNull RowHolder holder, int position) {
-        holder.bind(rows.get(position));
+        holder.bind(rows.get(position), position);
     }
 
     /** Holds the views of one row. */
@@ -223,8 +245,9 @@ public class CatalogListAdapter extends RecyclerView.Adapter<CatalogListAdapter.
             });
         }
 
-        void bind(@NonNull CatalogRow item) {
+        void bind(@NonNull CatalogRow item, int position) {
             row = item;
+            updateMoveActions(position);
             binding.catalogRowTitle.setText(item.getTitle());
             binding.catalogRowDetail.setText(item.getDetail());
             binding.catalogRowDetail.setVisibility(
@@ -237,6 +260,32 @@ public class CatalogListAdapter extends RecyclerView.Adapter<CatalogListAdapter.
                     .getString(R.string.catalog_row_drag_handle, item.getTitle()));
             binding.catalogRowSwitch.setContentDescription(binding.getRoot().getContext()
                     .getString(R.string.catalog_row_active_switch, item.getTitle()));
+        }
+
+        /** Offers only the move actions that apply at this position. */
+        private void updateMoveActions(int position) {
+            if (position > 0) {
+                ViewCompat.replaceAccessibilityAction(binding.getRoot(), MOVE_UP_ACTION,
+                        binding.getRoot().getContext().getString(R.string.catalog_row_move_up),
+                        (view, arguments) -> {
+                            moveRowBy(getBindingAdapterPosition(), -1);
+                            return true;
+                        });
+            } else {
+                ViewCompat.removeAccessibilityAction(binding.getRoot(),
+                        R.id.catalog_action_move_up);
+            }
+            if (position < rows.size() - 1) {
+                ViewCompat.replaceAccessibilityAction(binding.getRoot(), MOVE_DOWN_ACTION,
+                        binding.getRoot().getContext().getString(R.string.catalog_row_move_down),
+                        (view, arguments) -> {
+                            moveRowBy(getBindingAdapterPosition(), 1);
+                            return true;
+                        });
+            } else {
+                ViewCompat.removeAccessibilityAction(binding.getRoot(),
+                        R.id.catalog_action_move_down);
+            }
         }
     }
 

@@ -157,12 +157,14 @@
                 app:icon="@drawable/ic_add" />
 
             <!-- Appearance -->
-            <include
+            <com.h2ok.prannsss.app.ui.components.SettingsRowView
                 android:id="@+id/profileAppearanceRow"
-                layout="@layout/view_appearance_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xxl" />
+                android:layout_marginTop="@dimen/space_xxl"
+                app:rowIcon="@drawable/ic_palette"
+                app:rowSummary="@string/appearance_row_summary"
+                app:rowTitle="@string/appearance_title" />
 
             <!-- Account -->
             <com.google.android.material.button.MaterialButton

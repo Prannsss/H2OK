@@ -1,11 +1,13 @@
 package com.h2ok.prannsss.app.previews;
 
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
+import android.app.Activity;
 import android.content.Context;
 import android.util.TypedValue;
-import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
+import android.os.Looper;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -37,6 +39,7 @@ import com.h2ok.prannsss.app.ui.owner.catalog.RecipeTargetKind;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -144,7 +147,7 @@ public class CatalogPreviewTest {
 
     private void renderTab(String qualifiers, CatalogTab tab, String name) throws Exception {
         applyQualifiers(qualifiers);
-        Context context = themed();
+        Activity context = attached();
         FakeCatalogRepository catalogRepository = new FakeCatalogRepository();
         FakeNetworkStatus network = new FakeNetworkStatus();
         FakeStationRepository stationRepository = new FakeStationRepository();
@@ -157,6 +160,7 @@ public class CatalogPreviewTest {
         FragmentCatalogBinding binding = FragmentCatalogBinding.inflate(LayoutInflater.from(context));
         CatalogScreen.bind(binding, viewModel, feesViewModel, startedOwner(), new IdleHost());
         View root = binding.getRoot();
+        show(context, root);
         layout(root, width(context));
         binding.catalogPager.setCurrentItem(tab.ordinal(), false);
         layout(root, width(context));
@@ -169,28 +173,9 @@ public class CatalogPreviewTest {
         assertTrue(out.exists());
     }
 
-    private static void dump(View v, String indent) {
-        if (v.getClass().getSimpleName().contains("PriceGrid") || indent.length() > 0) {
-            System.out.println("DBG " + indent + v.getClass().getSimpleName() + " " + v.getWidth() + "x" + v.getHeight());
-            if (v instanceof android.view.ViewGroup) {
-                android.view.ViewGroup g = (android.view.ViewGroup) v;
-                for (int i = 0; i < g.getChildCount() && indent.length() < 8; i++) {
-                    dump(g.getChildAt(i), indent + " ");
-                }
-            }
-            return;
-        }
-        if (v instanceof android.view.ViewGroup) {
-            android.view.ViewGroup g = (android.view.ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                dump(g.getChildAt(i), indent);
-            }
-        }
-    }
-
     private void renderSizeSheet(String qualifiers, String name, boolean withError) throws Exception {
         applyQualifiers(qualifiers);
-        Context context = themed();
+        Activity context = attached();
         SheetCatalogSizeBinding binding = SheetCatalogSizeBinding.inflate(LayoutInflater.from(context));
         binding.catalogSizeTitle.setText(R.string.catalog_sheet_size_edit);
         binding.catalogSizeNameInput.setText("Round 5-gallon");
@@ -202,6 +187,7 @@ public class CatalogPreviewTest {
         } else {
             binding.catalogSizeLitersInput.setText("18.9");
         }
+        show(context, binding.getRoot());
         File out = PreviewRenderer.renderFullHeight(binding.getRoot(), width(context),
                 sheetSurface(context), name);
         assertTrue(out.exists());
@@ -209,13 +195,14 @@ public class CatalogPreviewTest {
 
     private void renderAddonSheet(String qualifiers, String name) throws Exception {
         applyQualifiers(qualifiers);
-        Context context = themed();
+        Activity context = attached();
         SheetCatalogAddonBinding binding = SheetCatalogAddonBinding.inflate(LayoutInflater.from(context));
         binding.catalogAddonTitle.setText(R.string.catalog_sheet_addon_edit);
         binding.catalogAddonNameInput.setText("New 5-gal container");
         binding.catalogAddonPriceInput.setText("200");
         binding.catalogAddonRecipeSummary.setText(context.getResources().getQuantityString(
                 R.plurals.catalog_recipe_row_count, 1, 1));
+        show(context, binding.getRoot());
         File out = PreviewRenderer.renderFullHeight(binding.getRoot(), width(context),
                 sheetSurface(context), name);
         assertTrue(out.exists());
@@ -223,7 +210,7 @@ public class CatalogPreviewTest {
 
     private void renderPriceSheet(String qualifiers, String name) throws Exception {
         applyQualifiers(qualifiers);
-        Context context = themed();
+        Activity context = attached();
         SheetCatalogPriceBinding binding = SheetCatalogPriceBinding.inflate(LayoutInflater.from(context));
         binding.catalogPriceTitle.setText(context.getString(R.string.catalog_sheet_price_title,
                 "Round 5-gal", "Purified"));
@@ -231,6 +218,7 @@ public class CatalogPreviewTest {
         binding.catalogPricePriceInput.setText("30");
         binding.catalogPriceRecipeSummary.setText(context.getResources().getQuantityString(
                 R.plurals.catalog_recipe_row_count, 3, 3));
+        show(context, binding.getRoot());
         File out = PreviewRenderer.renderFullHeight(binding.getRoot(), width(context),
                 sheetSurface(context), name);
         assertTrue(out.exists());
@@ -238,7 +226,7 @@ public class CatalogPreviewTest {
 
     private void renderRecipeEditor(String qualifiers, String name) throws Exception {
         applyQualifiers(qualifiers);
-        Context context = themed();
+        Activity context = attached();
         FakeCatalogRepository catalogRepository = new FakeCatalogRepository();
         catalogRepository.ensureSeeded(result -> { });
         FakeInventoryRepository inventoryRepository = new FakeInventoryRepository();
@@ -252,6 +240,7 @@ public class CatalogPreviewTest {
                 LayoutInflater.from(context));
         RecipeEditorScreen.bind(binding, viewModel, startedOwner(), new RecipeIdleHost());
         View root = binding.getRoot();
+        show(context, root);
         layout(root, width(context));
         File out = PreviewRenderer.render(root, width(context), SCREEN_HEIGHT_PX, surface(context), name);
         assertTrue(out.exists());
@@ -271,8 +260,16 @@ public class CatalogPreviewTest {
         }
     }
 
-    private static Context themed() {
-        return new ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.Theme_H2OK);
+    /** An activity whose window shows the view, so icons, hints and progress draw as on a device. */
+    private static Activity attached() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        activity.setTheme(R.style.Theme_H2OK);
+        return activity;
+    }
+
+    private static void show(Activity activity, View root) {
+        activity.setContentView(root);
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
     }
 
     private static int width(Context context) {

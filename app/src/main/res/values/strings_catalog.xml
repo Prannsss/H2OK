@@ -16,6 +16,8 @@
     <string name="catalog_row_hidden">Hidden from new orders</string>
     <string name="catalog_row_container_detail">%1$s · %2$s L</string>
     <string name="catalog_row_drag_handle">Drag to reorder %1$s</string>
+    <string name="catalog_row_move_up">Move up</string>
+    <string name="catalog_row_move_down">Move down</string>
     <string name="catalog_row_active_switch">Offer %1$s in new orders</string>
     <string name="catalog_empty_containers">No container sizes yet. Add one to start selling.</string>
     <string name="catalog_empty_water">No water types yet. Add one to start selling.</string>
