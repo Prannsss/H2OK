@@ -14,9 +14,9 @@ import java.util.Objects;
 
 import javax.inject.Inject;
 
-/** Actions of the More tab. */
+/** Actions of the Settings tab. */
 @HiltViewModel
-public class MoreViewModel extends ViewModel {
+public class SettingsViewModel extends ViewModel {
 
     private final AuthRepository authRepository;
     private final MutableLiveData<ConsumableEvent<Boolean>> signedOut = new MutableLiveData<>();
@@ -27,7 +27,7 @@ public class MoreViewModel extends ViewModel {
      * @param authRepository the sign-in store
      */
     @Inject
-    public MoreViewModel(@NonNull AuthRepository authRepository) {
+    public SettingsViewModel(@NonNull AuthRepository authRepository) {
         this.authRepository = Objects.requireNonNull(authRepository, "authRepository");
     }
 

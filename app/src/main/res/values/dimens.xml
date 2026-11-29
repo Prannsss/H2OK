@@ -12,4 +12,6 @@
     <dimen name="touch_target_primary">56dp</dimen>
     <dimen name="card_corner">24dp</dimen>
     <dimen name="hero_corner">32dp</dimen>
+    <dimen name="nav_float_margin">16dp</dimen>
+    <dimen name="nav_float_elevation">6dp</dimen>
 </resources>

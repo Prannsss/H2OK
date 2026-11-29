@@ -12,7 +12,7 @@ import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import org.junit.Rule;
 import org.junit.Test;
 
-public class MoreViewModelTest {
+public class SettingsViewModelTest {
 
     @Rule
     public InstantTaskExecutorRule rule = new InstantTaskExecutorRule();
@@ -21,7 +21,7 @@ public class MoreViewModelTest {
     public void signOutSignsOutAndEmitsOnce() {
         FakeAuthRepository auth = new FakeAuthRepository();
         auth.setSignedIn("owner", "owner@example.com");
-        MoreViewModel vm = new MoreViewModel(auth);
+        SettingsViewModel vm = new SettingsViewModel(auth);
         assertNull(vm.getSignedOut().getValue());
 
         vm.signOut();

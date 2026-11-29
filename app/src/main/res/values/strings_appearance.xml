@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_row_summary">Navigation style and item names</string>
+    <string name="appearance_back">Back</string>
+    <string name="appearance_section_navigation">Navigation</string>
+    <string name="appearance_style_compact">Compact</string>
+    <string name="appearance_style_float">Float</string>
+    <string name="appearance_style_group_description">Navigation style</string>
+    <string name="appearance_show_labels">Show item names</string>
+    <string name="appearance_show_labels_summary">Display a name under each navigation icon</string>
+</resources>

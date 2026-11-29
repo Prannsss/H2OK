@@ -16,12 +16,9 @@
         app:defaultNavHost="true"
         app:navGraph="@navigation/nav_owner" />
 
-    <com.google.android.material.bottomnavigation.BottomNavigationView
+    <com.h2ok.prannsss.app.ui.components.PillNavigationBar
         android:id="@+id/ownerBottomNav"
-        style="@style/Widget.H2OK.BottomNavigation"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:labelMaxLines="1"
-        app:labelVisibilityMode="labeled"
-        app:menu="@menu/menu_owner_bottom_nav" />
+        app:pillMenu="@menu/menu_owner_bottom_nav" />
 </LinearLayout>

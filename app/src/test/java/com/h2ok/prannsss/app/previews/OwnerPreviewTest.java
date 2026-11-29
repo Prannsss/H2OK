@@ -18,7 +18,7 @@ import androidx.lifecycle.LifecycleRegistry;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.data.fake.FakeNetworkStatus;
 import com.h2ok.prannsss.app.data.fake.FakeStationRepository;
-import com.h2ok.prannsss.app.databinding.FragmentOwnerMoreBinding;
+import com.h2ok.prannsss.app.databinding.FragmentOwnerSettingsBinding;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerStationDetailsBinding;
 import com.h2ok.prannsss.app.domain.model.StationSettings;
 import com.h2ok.prannsss.app.ui.owner.HoursField;
@@ -40,7 +40,7 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
 
-/** Stage 1 previews of the owner shell, the More tab and the station details screen. */
+/** Stage 1 previews of the owner shell, the Settings tab and the station details screen. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w360dp-h800dp-xxhdpi")
 public class OwnerPreviewTest {
@@ -59,13 +59,13 @@ public class OwnerPreviewTest {
     }
 
     @Test
-    public void moreLight() throws Exception {
-        renderMore("", "owner_more_light");
+    public void settingsLight() throws Exception {
+        renderSettings("", "owner_settings_light");
     }
 
     @Test
-    public void moreDark() throws Exception {
-        renderMore("+night", "owner_more_dark");
+    public void settingsDark() throws Exception {
+        renderSettings("+night", "owner_settings_dark");
     }
 
     @Test
@@ -92,10 +92,10 @@ public class OwnerPreviewTest {
         assertTrue(out.exists());
     }
 
-    private void renderMore(String qualifiers, String name) throws Exception {
+    private void renderSettings(String qualifiers, String name) throws Exception {
         applyQualifiers(qualifiers);
         Context context = themed();
-        FragmentOwnerMoreBinding binding = FragmentOwnerMoreBinding.inflate(
+        FragmentOwnerSettingsBinding binding = FragmentOwnerSettingsBinding.inflate(
                 LayoutInflater.from(context));
         File out = PreviewRenderer.renderFullHeight(binding.getRoot(), width(context),
                 surface(context), name);

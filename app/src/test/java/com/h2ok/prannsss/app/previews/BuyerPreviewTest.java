@@ -18,7 +18,8 @@ import com.h2ok.prannsss.app.domain.model.UserProfile;
 import com.h2ok.prannsss.app.ui.buyer.AddressAdapter;
 import com.h2ok.prannsss.app.ui.buyer.BuyerActivity;
 import com.h2ok.prannsss.app.ui.buyer.ProfileRenderer;
-import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.navigation.NavigationBarView;
+import com.h2ok.prannsss.app.ui.components.PillNavigationBar;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -97,9 +98,10 @@ public class BuyerPreviewTest {
         activity.findViewById(R.id.buyerNavHost).setVisibility(View.GONE);
         root.addView(profile.getRoot(), 0, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        BottomNavigationView nav = activity.findViewById(R.id.buyerBottomNav);
+        NavigationBarView nav = ((PillNavigationBar) activity.findViewById(R.id.buyerBottomNav))
+                .getNavigationView();
         nav.setOnItemSelectedListener(null);
-        nav.setSelectedItemId(R.id.buyerProfileFragment);
+        nav.setSelectedItemId(R.id.buyerProfileGraph);
         layOut(root);
         assertTrue(PreviewRenderer.render(root, root.getWidth(), root.getHeight(),
                 surface(activity), name).exists());

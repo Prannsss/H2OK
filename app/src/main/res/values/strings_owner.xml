@@ -5,13 +5,13 @@
     <string name="owner_nav_counter">Counter</string>
     <string name="owner_nav_orders">Orders</string>
     <string name="owner_nav_customers">Customers</string>
-    <string name="owner_nav_more">More</string>
+    <string name="owner_nav_settings">Settings</string>
     <string name="owner_nav_back">Back</string>
 
-    <!-- More -->
-    <string name="owner_more_title">More</string>
-    <string name="owner_more_station">Station details</string>
-    <string name="owner_more_station_summary">Name, phone and weekly hours</string>
+    <!-- Settings -->
+    <string name="owner_settings_title">Settings</string>
+    <string name="owner_settings_station">Station details</string>
+    <string name="owner_settings_station_summary">Name, phone and weekly hours</string>
     <string name="owner_sign_out_summary">Return to the sign-in screen</string>
     <string name="owner_sign_out_confirm_title">Sign out of H2OK?</string>
     <string name="owner_sign_out_confirm_message">You will need to sign in with Google again to manage the station.</string>
