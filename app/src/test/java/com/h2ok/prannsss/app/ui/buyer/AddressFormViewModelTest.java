@@ -10,6 +10,7 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
 import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.data.fake.FakeAddressRepository;
 import com.h2ok.prannsss.app.data.fake.FakeAuthRepository;
+import com.h2ok.prannsss.app.data.fake.FakeNetworkStatus;
 import com.h2ok.prannsss.app.domain.model.Address;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
@@ -28,6 +29,7 @@ public class AddressFormViewModelTest {
 
     private FakeAuthRepository auth;
     private FakeAddressRepository addresses;
+    private FakeNetworkStatus network;
     private AddressFormViewModel viewModel;
 
     @Before
@@ -35,7 +37,8 @@ public class AddressFormViewModelTest {
         auth = new FakeAuthRepository();
         auth.setSignedIn(UID, "maria@example.com");
         addresses = new FakeAddressRepository();
-        viewModel = new AddressFormViewModel(auth, addresses);
+        network = new FakeNetworkStatus();
+        viewModel = new AddressFormViewModel(auth, addresses, network);
     }
 
     private List<Address> stored() {
@@ -71,7 +74,7 @@ public class AddressFormViewModelTest {
     @Test
     public void addingASecondDefaultKeepsExactlyOneDefault() {
         viewModel.save(null, "1 Rizal St", "Brgy 1", "Manila", "", false);
-        new AddressFormViewModel(auth, addresses)
+        new AddressFormViewModel(auth, addresses, network)
                 .save(null, "2 Mabini St", "Brgy 2", "Manila", "", true);
         assertEquals(2, stored().size());
         assertEquals(1, stored().stream().filter(Address::isDefault).count());
@@ -82,7 +85,7 @@ public class AddressFormViewModelTest {
     public void editingUpdatesTheSameAddress() {
         viewModel.save(null, "1 Rizal St", "Brgy 1", "Manila", "", false);
         String id = stored().get(0).getId();
-        new AddressFormViewModel(auth, addresses)
+        new AddressFormViewModel(auth, addresses, network)
                 .save(id, "9 Luna St", "Brgy 1", "Manila", "near church", true);
         assertEquals(1, stored().size());
         assertEquals("9 Luna St", stored().get(0).getLine());
@@ -96,6 +99,20 @@ public class AddressFormViewModelTest {
         UiState<Address> state = viewModel.getSaveState().getValue();
         assertEquals(UiState.Status.ERROR, state.getStatus());
         assertEquals(AppError.Kind.NETWORK, state.getError().getKind());
+    }
+
+    @Test
+    public void offlineSaveFailsImmediatelyWithoutWriting() {
+        network.setOnline(false);
+        viewModel.save(null, "1 Rizal St", "Brgy 1", "Manila", "", false);
+        UiState<Address> state = viewModel.getSaveState().getValue();
+        assertEquals(UiState.Status.ERROR, state.getStatus());
+        assertEquals(AppError.Kind.NETWORK, state.getError().getKind());
+        assertTrue(stored().isEmpty());
+
+        network.setOnline(true);
+        viewModel.save(null, "1 Rizal St", "Brgy 1", "Manila", "", false);
+        assertEquals(UiState.Status.SUCCESS, viewModel.getSaveState().getValue().getStatus());
     }
 
     @Test

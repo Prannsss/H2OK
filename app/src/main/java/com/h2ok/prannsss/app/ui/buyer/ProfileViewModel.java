@@ -1,5 +1,7 @@
 package com.h2ok.prannsss.app.ui.buyer;
 
+import android.content.Context;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
@@ -8,12 +10,15 @@ import androidx.lifecycle.ViewModel;
 
 import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.core.Result;
+import com.h2ok.prannsss.app.data.auth.GoogleIdTokenProvider;
+import com.h2ok.prannsss.app.data.net.NetworkStatus;
 import com.h2ok.prannsss.app.data.repo.AddressRepository;
 import com.h2ok.prannsss.app.data.repo.AuthRepository;
 import com.h2ok.prannsss.app.data.repo.UserRepository;
 import com.h2ok.prannsss.app.domain.model.Address;
 import com.h2ok.prannsss.app.domain.model.PhoneNumber;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
+import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
 import java.util.List;
@@ -30,6 +35,8 @@ public class ProfileViewModel extends ViewModel {
     private final AuthRepository authRepository;
     private final UserRepository userRepository;
     private final AddressRepository addressRepository;
+    private final GoogleIdTokenProvider tokenProvider;
+    private final NetworkStatus networkStatus;
     private final String uid;
     private final UiStateSource<UserProfile> profileSource;
     private final UiStateSource<List<Address>> addressSource;
@@ -42,13 +49,18 @@ public class ProfileViewModel extends ViewModel {
      * @param authRepository sign-in state and account lifecycle
      * @param userRepository the profile store
      * @param addressRepository the address store
+     * @param tokenProvider source of a fresh Google ID token for re-authentication
+     * @param networkStatus tells whether a write can complete
      */
     @Inject
     public ProfileViewModel(@NonNull AuthRepository authRepository,
-            @NonNull UserRepository userRepository, @NonNull AddressRepository addressRepository) {
+            @NonNull UserRepository userRepository, @NonNull AddressRepository addressRepository,
+            @NonNull GoogleIdTokenProvider tokenProvider, @NonNull NetworkStatus networkStatus) {
         this.authRepository = Objects.requireNonNull(authRepository, "authRepository");
         this.userRepository = Objects.requireNonNull(userRepository, "userRepository");
         this.addressRepository = Objects.requireNonNull(addressRepository, "addressRepository");
+        this.tokenProvider = Objects.requireNonNull(tokenProvider, "tokenProvider");
+        this.networkStatus = Objects.requireNonNull(networkStatus, "networkStatus");
         this.uid = authRepository.currentUid();
         this.profileSource = new UiStateSource<>(() -> uid == null
                 ? signedOut() : userRepository.observeProfile(uid));
@@ -105,6 +117,9 @@ public class ProfileViewModel extends ViewModel {
         if (problem != null || uid == null) {
             return problem;
         }
+        if (rejectWhenOffline(true)) {
+            return null;
+        }
         userRepository.updateFullName(uid, name.trim(), result -> onWriteDone(result, true));
         return null;
     }
@@ -121,6 +136,9 @@ public class ProfileViewModel extends ViewModel {
         if (problem != null || uid == null) {
             return problem;
         }
+        if (rejectWhenOffline(true)) {
+            return null;
+        }
         userRepository.updateMobile(uid, PhoneNumber.parse(mobile),
                 result -> onWriteDone(result, true));
         return null;
@@ -133,7 +151,7 @@ public class ProfileViewModel extends ViewModel {
      */
     public void deleteAddress(@NonNull String addressId) {
         Objects.requireNonNull(addressId, "addressId");
-        if (uid != null) {
+        if (uid != null && !rejectWhenOffline(false)) {
             addressRepository.delete(uid, addressId, result -> onWriteDone(result, false));
         }
     }
@@ -145,7 +163,7 @@ public class ProfileViewModel extends ViewModel {
      */
     public void setDefaultAddress(@NonNull String addressId) {
         Objects.requireNonNull(addressId, "addressId");
-        if (uid != null) {
+        if (uid != null && !rejectWhenOffline(false)) {
             addressRepository.setDefault(uid, addressId, result -> onWriteDone(result, false));
         }
     }
@@ -156,19 +174,52 @@ public class ProfileViewModel extends ViewModel {
         events.setValue(new ConsumableEvent<>(ProfileEvent.SIGNED_OUT));
     }
 
-    /** Deletes the account and its data, then asks the screen to restart routing. */
-    public void deleteAccount() {
+    /**
+     * Asks for a fresh Google sign-in, then deletes the account and its data and asks the screen
+     * to restart routing. Nothing is deleted when the person cancels the sign-in.
+     *
+     * @param activityContext an activity context to host the Google sheet; not stored
+     */
+    public void deleteAccount(@NonNull Context activityContext) {
+        Objects.requireNonNull(activityContext, "activityContext");
+        if (Boolean.TRUE.equals(busy.getValue()) || rejectWhenOffline(false)) {
+            return;
+        }
         busy.setValue(true);
-        authRepository.deleteAccount(result -> {
-            busy.setValue(false);
-            if (result.isSuccess()) {
-                events.setValue(new ConsumableEvent<>(ProfileEvent.ACCOUNT_DELETED));
-            } else if (result.getError().getKind() == AppError.Kind.REQUIRES_RECENT_LOGIN) {
-                events.setValue(new ConsumableEvent<>(ProfileEvent.RECENT_LOGIN_REQUIRED));
-            } else {
-                events.setValue(new ConsumableEvent<>(toEvent(result.getError())));
-            }
-        });
+        tokenProvider.requestIdToken(activityContext, this::onReauthToken);
+    }
+
+    private void onReauthToken(Result<String> result) {
+        if (result.isSuccess()) {
+            authRepository.reauthenticateAndDeleteAccount(
+                    Objects.requireNonNull(result.getValue(), "idToken"), this::onDeleteDone);
+            return;
+        }
+        busy.setValue(false);
+        if (result.getError().getKind() != AppError.Kind.CANCELLED) {
+            events.setValue(new ConsumableEvent<>(toEvent(result.getError())));
+        }
+    }
+
+    private void onDeleteDone(Result<Void> result) {
+        busy.setValue(false);
+        if (result.isSuccess()) {
+            events.setValue(new ConsumableEvent<>(ProfileEvent.ACCOUNT_DELETED));
+        } else {
+            events.setValue(new ConsumableEvent<>(toEvent(result.getError())));
+        }
+    }
+
+    /** Reports offline right away instead of starting a write that would never complete. */
+    private boolean rejectWhenOffline(boolean profileWrite) {
+        if (networkStatus.isOnline()) {
+            return false;
+        }
+        if (profileWrite) {
+            profileSource.republish();
+        }
+        events.setValue(new ConsumableEvent<>(ProfileEvent.OFFLINE));
+        return true;
     }
 
     private void onWriteDone(Result<?> result, boolean profileWrite) {

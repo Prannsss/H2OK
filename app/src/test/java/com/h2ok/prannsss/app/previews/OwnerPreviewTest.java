@@ -16,6 +16,7 @@ import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LifecycleRegistry;
 
 import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.data.fake.FakeNetworkStatus;
 import com.h2ok.prannsss.app.data.fake.FakeStationRepository;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerMoreBinding;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerStationDetailsBinding;
@@ -107,7 +108,7 @@ public class OwnerPreviewTest {
         FakeStationRepository repository = new FakeStationRepository();
         repository.setSettings(StationSettings.defaults());
         StationDetailsViewModel viewModel = new StationDetailsViewModel(repository,
-                Clock.fixed(WEDNESDAY_MORNING, ZoneOffset.UTC));
+                Clock.fixed(WEDNESDAY_MORNING, ZoneOffset.UTC), new FakeNetworkStatus());
         if (edited) {
             viewModel.setDayOpen(DayOfWeek.SATURDAY, true);
             viewModel.setBreakEnabled(DayOfWeek.SATURDAY, true);

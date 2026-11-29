@@ -1,6 +1,5 @@
 package com.h2ok.prannsss.app.ui.buyer;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -21,6 +20,7 @@ import com.h2ok.prannsss.app.databinding.FragmentBuyerProfileBinding;
 import com.h2ok.prannsss.app.domain.model.Address;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
 import com.h2ok.prannsss.app.ui.LauncherActivity;
+import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -29,11 +29,11 @@ import dagger.hilt.android.AndroidEntryPoint;
 @AndroidEntryPoint
 public class ProfileFragment extends Fragment {
 
-    private static final int ERROR_TEXT_LINES = 4;
-
     private FragmentBuyerProfileBinding binding;
     private ProfileViewModel viewModel;
     private AddressAdapter addressAdapter;
+    private boolean busy;
+    private boolean profileLoading;
 
     @NonNull
     @Override
@@ -87,10 +87,11 @@ public class ProfileFragment extends Fragment {
                 ProfileRenderer.renderAddresses(binding, addressAdapter, state.getData());
             }
         });
-        viewModel.getBusy().observe(getViewLifecycleOwner(), busy -> {
+        viewModel.getBusy().observe(getViewLifecycleOwner(), isBusy -> {
+            busy = isBusy;
             binding.profileSignOut.setEnabled(!busy);
             binding.profileDeleteAccount.setEnabled(!busy);
-            binding.profileLoading.setVisibility(busy ? View.VISIBLE : View.GONE);
+            renderLoading();
         });
         viewModel.getEvents().observe(getViewLifecycleOwner(), event -> {
             ProfileEvent content = event.consume();
@@ -102,31 +103,32 @@ public class ProfileFragment extends Fragment {
 
     private void renderProfileState(@NonNull UiState<UserProfile> state) {
         boolean hasData = state.getData() != null;
-        binding.profileLoading.setVisibility(state.isLoading() ? View.VISIBLE : View.GONE);
+        profileLoading = state.isLoading();
+        renderLoading();
         binding.profileScroll.setVisibility(hasData ? View.VISIBLE : View.INVISIBLE);
         AppError error = state.getError();
         boolean showError = error != null && !hasData;
         binding.profileErrorGroup.setVisibility(showError ? View.VISIBLE : View.GONE);
         if (showError) {
-            binding.profileErrorText.setText(error.getKind() == AppError.Kind.NETWORK
-                    ? R.string.error_needs_internet : R.string.error_generic);
+            binding.profileErrorText.setText(ErrorMessages.messageFor(error));
         }
         if (hasData) {
             ProfileRenderer.renderProfile(binding, state.getData());
         }
     }
 
+    /** Shows the progress indicator while either the profile loads or an account action runs. */
+    private void renderLoading() {
+        binding.profileLoading.setVisibility(busy || profileLoading ? View.VISIBLE : View.GONE);
+    }
+
     private void handleEvent(@NonNull ProfileEvent event) {
         switch (event) {
             case OFFLINE:
-                showMessage(R.string.error_needs_internet);
+                showMessage(ErrorMessages.messageFor(AppError.Kind.NETWORK));
                 break;
             case GENERIC_ERROR:
-                showMessage(R.string.error_generic);
-                break;
-            case RECENT_LOGIN_REQUIRED:
-                Snackbar.make(binding.getRoot(), R.string.buyer_profile_delete_recent_login,
-                        Snackbar.LENGTH_LONG).setTextMaxLines(ERROR_TEXT_LINES).show();
+                showMessage(ErrorMessages.messageFor(AppError.Kind.UNKNOWN));
                 break;
             case SIGNED_OUT:
             case ACCOUNT_DELETED:
@@ -142,9 +144,7 @@ public class ProfileFragment extends Fragment {
     }
 
     private void restartRouting() {
-        Intent intent = new Intent(requireContext(), LauncherActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
+        startActivity(LauncherActivity.restartIntent(requireContext()));
     }
 
     @StringRes
@@ -154,6 +154,8 @@ public class ProfileFragment extends Fragment {
                 return R.string.buyer_profile_error_name_empty;
             case NAME_TOO_LONG:
                 return R.string.buyer_profile_error_name_long;
+            case MOBILE_REQUIRED:
+                return R.string.buyer_profile_error_mobile_required;
             case MOBILE_INVALID:
                 return R.string.buyer_profile_error_mobile_invalid;
             default:
@@ -208,7 +210,7 @@ public class ProfileFragment extends Fragment {
                 .setMessage(R.string.buyer_profile_delete_message)
                 .setNegativeButton(R.string.action_cancel, null)
                 .setPositiveButton(R.string.buyer_profile_delete_account,
-                        (dialog, which) -> viewModel.deleteAccount())
+                        (dialog, which) -> viewModel.deleteAccount(requireActivity()))
                 .show();
     }
 

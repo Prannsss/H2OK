@@ -15,10 +15,11 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.textfield.TextInputEditText;
 import com.h2ok.prannsss.app.R;
-import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.databinding.SheetBuyerAddressBinding;
 import com.h2ok.prannsss.app.domain.model.Address;
+import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -115,7 +116,7 @@ public class AddressSheet extends BottomSheetDialogFragment {
     }
 
     @NonNull
-    private static String textOf(@NonNull com.google.android.material.textfield.TextInputEditText input) {
+    private static String textOf(@NonNull TextInputEditText input) {
         return input.getText() == null ? "" : input.getText().toString();
     }
 
@@ -137,9 +138,8 @@ public class AddressSheet extends BottomSheetDialogFragment {
         if (state.getStatus() == UiState.Status.SUCCESS) {
             dismiss();
         } else if (state.getError() != null) {
-            int message = state.getError().getKind() == AppError.Kind.NETWORK
-                    ? R.string.error_needs_internet : R.string.error_generic;
-            Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG).show();
+            Snackbar.make(binding.getRoot(), ErrorMessages.messageFor(state.getError()),
+                    Snackbar.LENGTH_LONG).show();
         }
     }
 

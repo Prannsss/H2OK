@@ -10,9 +10,11 @@ import androidx.lifecycle.Observer;
 
 import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.data.fake.FakeAuthRepository;
+import com.h2ok.prannsss.app.data.fake.FakeNetworkStatus;
 import com.h2ok.prannsss.app.data.fake.FakeUserRepository;
 import com.h2ok.prannsss.app.domain.model.Role;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
+import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
 import org.junit.Before;
@@ -26,16 +28,18 @@ public class OnboardingViewModelTest {
 
     private FakeAuthRepository auth;
     private FakeUserRepository users;
+    private FakeNetworkStatus network;
     private OnboardingViewModel vm;
 
     @Before
     public void setUp() {
         auth = new FakeAuthRepository();
         users = new FakeUserRepository();
+        network = new FakeNetworkStatus();
         auth.setSignedIn("u", "m@x.com");
         users.setProfile(UserProfile.builder().uid("u").role(Role.BUYER)
                 .fullName("Maria Santos").email("m@x.com").build());
-        vm = new OnboardingViewModel(auth, users);
+        vm = new OnboardingViewModel(auth, users, network);
         vm.getSuggestedName().observeForever((Observer<String>) s -> { });
     }
 
@@ -132,6 +136,52 @@ public class OnboardingViewModelTest {
         users.setFailure(null);
         submitValid(true);
         assertEquals(AuthDestination.BUYER_HOME, vm.getSubmitState().getValue().getData());
+    }
+
+    @Test
+    public void offlineSubmitFailsImmediatelyWithoutWriting() {
+        network.setOnline(false);
+        submitValid(true);
+        UiState<AuthDestination> state = vm.getSubmitState().getValue();
+        assertEquals(UiState.Status.ERROR, state.getStatus());
+        assertEquals(AppError.Kind.NETWORK, state.getError().getKind());
+        assertNull(users.getLastOnboardingAddress());
+        assertEquals(AppError.Kind.NETWORK, vm.getSubmitErrors().getValue().peek().getKind());
+
+        network.setOnline(true);
+        submitValid(true);
+        assertEquals(AuthDestination.BUYER_HOME, vm.getSubmitState().getValue().getData());
+    }
+
+    @Test
+    public void submitErrorIsDeliveredOnlyOnce() {
+        users.setFailure(AppError.of(AppError.Kind.NETWORK, "offline"));
+        submitValid(true);
+        ConsumableEvent<AppError> event = vm.getSubmitErrors().getValue();
+        assertNotNull(event.consume());
+        assertNull(event.consume());
+    }
+
+    @Test
+    public void validationProblemsDoNotProduceSubmitErrors() {
+        vm.submit("Maria", "0917 123 4567", "", "", "", "", false);
+        assertNull(vm.getSubmitErrors().getValue());
+    }
+
+    @Test
+    public void overlongNameIsRejectedOnTheAboutStep() {
+        vm.continueFromAbout("x".repeat(61), "0917 123 4567");
+        assertEquals(OnboardingErrors.Problem.TOO_LONG,
+                vm.getErrors().getValue().get(OnboardingErrors.Field.NAME));
+    }
+
+    @Test
+    public void useDifferentAccountSignsOutAndAsksToRestartOnce() {
+        vm.useDifferentAccount();
+        assertEquals(1, auth.getSignOutCount());
+        ConsumableEvent<Boolean> event = vm.getSignedOut().getValue();
+        assertNotNull(event.consume());
+        assertNull(event.consume());
     }
 
     @Test

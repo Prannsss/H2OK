@@ -6,8 +6,6 @@ public enum ProfileEvent {
     OFFLINE,
     /** A change failed for another reason. */
     GENERIC_ERROR,
-    /** Deleting the account needs a fresh sign-in first. */
-    RECENT_LOGIN_REQUIRED,
     /** The person signed out; restart routing. */
     SIGNED_OUT,
     /** The account was deleted; restart routing. */

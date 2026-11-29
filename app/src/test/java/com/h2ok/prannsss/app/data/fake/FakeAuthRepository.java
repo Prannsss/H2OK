@@ -19,6 +19,7 @@ public class FakeAuthRepository implements AuthRepository {
     private int signOutCount;
     private int deleteCount;
     private String lastIdToken;
+    private String lastReauthToken;
 
     /** Pretends a user is already signed in. */
     public void setSignedIn(@Nullable String uid, @Nullable String email) {
@@ -31,7 +32,7 @@ public class FakeAuthRepository implements AuthRepository {
         this.profileToReturn = profile;
     }
 
-    /** Makes the next sign-in and delete calls fail with the error; null clears it. */
+    /** Makes the next sign-in and delete-account calls fail with the error; null clears it. */
     public void setFailure(@Nullable AppError error) {
         this.failure = error;
     }
@@ -42,6 +43,11 @@ public class FakeAuthRepository implements AuthRepository {
 
     public int getDeleteCount() {
         return deleteCount;
+    }
+
+    @Nullable
+    public String getLastReauthToken() {
+        return lastReauthToken;
     }
 
     @Nullable
@@ -85,7 +91,9 @@ public class FakeAuthRepository implements AuthRepository {
     }
 
     @Override
-    public void deleteAccount(@NonNull Callback<Void> callback) {
+    public void reauthenticateAndDeleteAccount(@NonNull String idToken,
+            @NonNull Callback<Void> callback) {
+        lastReauthToken = idToken;
         if (failure != null) {
             callback.onResult(Result.failure(failure));
             return;

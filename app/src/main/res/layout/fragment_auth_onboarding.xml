@@ -77,6 +77,14 @@
                         android:inputType="phone"
                         android:singleLine="true" />
                 </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/onboardingSwitchAccount"
+                    style="@style/Widget.H2OK.Button.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_lg"
+                    android:text="@string/auth_use_different_account" />
             </LinearLayout>
 
             <!-- Step 2: address and consent -->

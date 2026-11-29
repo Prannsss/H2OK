@@ -17,7 +17,11 @@ import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.databinding.FragmentAuthOnboardingBinding;
+import com.h2ok.prannsss.app.ui.LauncherActivity;
+import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
+import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
 import com.h2ok.prannsss.app.ui.components.BounceTouchHelper;
 
@@ -30,6 +34,8 @@ public class OnboardingFragment extends Fragment {
     private FragmentAuthOnboardingBinding binding;
     private OnboardingViewModel viewModel;
     private boolean nameTouched;
+    @Nullable
+    private Snackbar errorSnackbar;
 
     @Nullable
     @Override
@@ -46,6 +52,7 @@ public class OnboardingFragment extends Fragment {
         BounceTouchHelper.attach(binding.onboardingBack);
         binding.onboardingPrimary.setOnClickListener(v -> onPrimary());
         binding.onboardingBack.setOnClickListener(v -> viewModel.back());
+        binding.onboardingSwitchAccount.setOnClickListener(v -> viewModel.useDifferentAccount());
         binding.onboardingName.addTextChangedListener(new SimpleTextWatcher() {
             @Override
             public void afterTextChanged(Editable s) {
@@ -69,6 +76,12 @@ public class OnboardingFragment extends Fragment {
         });
         viewModel.getErrors().observe(getViewLifecycleOwner(), this::renderErrors);
         viewModel.getSubmitState().observe(getViewLifecycleOwner(), this::renderSubmit);
+        viewModel.getSubmitErrors().observe(getViewLifecycleOwner(), this::showSubmitError);
+        viewModel.getSignedOut().observe(getViewLifecycleOwner(), event -> {
+            if (event.consume() != null) {
+                startActivity(LauncherActivity.restartIntent(requireContext()));
+            }
+        });
         viewModel.getSuggestedName().observe(getViewLifecycleOwner(), name -> {
             if (!nameTouched && textOf(binding.onboardingName).trim().isEmpty()) {
                 binding.onboardingName.setText(name);
@@ -116,7 +129,8 @@ public class OnboardingFragment extends Fragment {
     @StringRes
     private static int messageFor(int layoutId, OnboardingErrors.Problem problem) {
         if (layoutId == R.id.onboardingNameLayout) {
-            return R.string.auth_error_name_required;
+            return problem == OnboardingErrors.Problem.TOO_LONG
+                    ? R.string.auth_error_name_too_long : R.string.auth_error_name_required;
         }
         if (layoutId == R.id.onboardingMobileLayout) {
             return problem == OnboardingErrors.Problem.INVALID
@@ -136,17 +150,34 @@ public class OnboardingFragment extends Fragment {
         binding.onboardingProgress.setVisibility(loading ? View.VISIBLE : View.INVISIBLE);
         binding.onboardingPrimary.setEnabled(!loading);
         binding.onboardingBack.setEnabled(!loading);
-        if (state == null || loading) {
+        binding.onboardingSwitchAccount.setEnabled(!loading);
+        if (loading) {
+            dismissErrorSnackbar();
             return;
         }
-        if (state.getStatus() == UiState.Status.ERROR && state.getError() != null) {
-            Snackbar.make(binding.getRoot(), AuthErrorMessages.messageFor(state.getError()),
-                            Snackbar.LENGTH_INDEFINITE)
-                    .setAction(R.string.action_retry, v -> onPrimary())
-                    .show();
-        } else if (state.getData() != null) {
+        if (state != null && state.getStatus() == UiState.Status.SUCCESS
+                && state.getData() != null) {
             AuthRouter.launch(requireContext(), state.getData());
             requireActivity().finish();
+        }
+    }
+
+    private void showSubmitError(@NonNull ConsumableEvent<AppError> event) {
+        AppError error = event.consume();
+        if (error == null) {
+            return;
+        }
+        dismissErrorSnackbar();
+        errorSnackbar = Snackbar.make(binding.getRoot(), ErrorMessages.messageFor(error),
+                        Snackbar.LENGTH_INDEFINITE)
+                .setAction(R.string.action_retry, v -> onPrimary());
+        errorSnackbar.show();
+    }
+
+    private void dismissErrorSnackbar() {
+        if (errorSnackbar != null) {
+            errorSnackbar.dismiss();
+            errorSnackbar = null;
         }
     }
 
@@ -158,6 +189,7 @@ public class OnboardingFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        dismissErrorSnackbar();
         super.onDestroyView();
         binding = null;
     }

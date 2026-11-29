@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
 
 import com.h2ok.prannsss.app.core.AppError;
+import com.h2ok.prannsss.app.data.fake.FakeNetworkStatus;
 import com.h2ok.prannsss.app.data.fake.FakeStationRepository;
 import com.h2ok.prannsss.app.domain.model.DayHours;
 import com.h2ok.prannsss.app.domain.model.PhoneNumber;
@@ -38,15 +39,17 @@ public class StationDetailsViewModelTest {
     public InstantTaskExecutorRule rule = new InstantTaskExecutorRule();
 
     private FakeStationRepository repository;
+    private FakeNetworkStatus network;
 
     @Before
     public void setUp() {
         repository = new FakeStationRepository();
         repository.setSettings(StationSettings.defaults());
+        network = new FakeNetworkStatus();
     }
 
     private StationDetailsViewModel viewModel(Instant now) {
-        return new StationDetailsViewModel(repository, Clock.fixed(now, ZONE));
+        return new StationDetailsViewModel(repository, Clock.fixed(now, ZONE), network);
     }
 
     private StationSettings saved() {
@@ -150,6 +153,7 @@ public class StationDetailsViewModelTest {
 
         assertFalse(saved().getHours().get(DayOfWeek.TUESDAY).isOpen());
         assertFalse(vm.getHoursEditor().getValue().isDirty());
+        assertFalse(vm.getHoursEditor().getValue().isSaving());
         assertEquals(StationMessage.HOURS_SAVED, vm.getMessages().getValue().peek());
     }
 
@@ -305,11 +309,80 @@ public class StationDetailsViewModelTest {
     }
 
     @Test
+    public void offlineSaveHoursShowsNeedsInternetWithoutSavingOrFreezingTheEditor() {
+        StationDetailsViewModel vm = viewModel(WEDNESDAY);
+        vm.setDayOpen(DayOfWeek.TUESDAY, false);
+        network.setOnline(false);
+
+        vm.saveHours();
+
+        assertEquals(StationMessage.ERROR_NEEDS_INTERNET, vm.getMessages().getValue().peek());
+        HoursEditorState editor = vm.getHoursEditor().getValue();
+        assertTrue(editor.isDirty());
+        assertFalse(editor.isSaving());
+        assertTrue(saved().getHours().get(DayOfWeek.TUESDAY).isOpen());
+    }
+
+    @Test
+    public void offlineNamePhoneAndClosedTodayAreNotSaved() {
+        StationDetailsViewModel vm = viewModel(WEDNESDAY);
+        network.setOnline(false);
+
+        assertNull(vm.submitName("Aqua Pura"));
+        assertEquals(StationMessage.ERROR_NEEDS_INTERNET, vm.getMessages().getValue().peek());
+        assertEquals("H2OK", saved().getName());
+
+        assertNull(vm.submitPhone("0917 123 4567"));
+        assertEquals(PhoneNumber.parse("+639953952134"), saved().getPhone());
+
+        vm.setClosedToday(true);
+        assertFalse(vm.getClosedToday().getValue());
+        assertEquals(StationSettings.OpenOverride.NONE, saved().getOpenOverride());
+        assertEquals("H2OK", vm.getSettingsState().getValue().getData().getName());
+    }
+
+    @Test
+    public void invalidInputIsReportedInlineEvenWhenOffline() {
+        StationDetailsViewModel vm = viewModel(WEDNESDAY);
+        network.setOnline(false);
+
+        assertEquals(InputError.NAME_EMPTY, vm.submitName(" "));
+        assertNull(vm.getMessages().getValue());
+    }
+
+    @Test
+    public void pickedTimeGoesToTheRequestedFieldEvenIfTheScreenWasRecreated() {
+        StationDetailsViewModel vm = viewModel(WEDNESDAY);
+
+        vm.requestTimeEdit(DayOfWeek.MONDAY, HoursField.CLOSE);
+        // The fragment is recreated here; the view model (and its pending request) survives.
+        vm.applyPickedTime(LocalTime.of(18, 30));
+
+        assertEquals(LocalTime.of(18, 30), vm.getHoursEditor().getValue().getDraft()
+                .get(DayOfWeek.MONDAY).toDayHours().getHours().getEnd());
+        assertTrue(vm.getHoursEditor().getValue().isDirty());
+    }
+
+    @Test
+    public void pickedTimeWithoutARequestIsIgnoredAndRequestsAreSingleUse() {
+        StationDetailsViewModel vm = viewModel(WEDNESDAY);
+
+        vm.applyPickedTime(LocalTime.of(18, 30));
+        assertFalse(vm.getHoursEditor().getValue().isDirty());
+
+        vm.requestTimeEdit(DayOfWeek.MONDAY, HoursField.CLOSE);
+        vm.applyPickedTime(LocalTime.of(18, 30));
+        vm.applyPickedTime(LocalTime.of(19, 0));
+        assertEquals(LocalTime.of(18, 30), vm.getHoursEditor().getValue().getDraft()
+                .get(DayOfWeek.MONDAY).toDayHours().getHours().getEnd());
+    }
+
+    @Test
     public void refreshStatusFollowsTheClock() {
         // 11:59:59 on Wednesday, then the clock moves to 12:00:00 (the break starts).
         repository.setSettings(StationSettings.defaults());
         MutableClock clock = new MutableClock(Instant.parse("2026-12-02T11:59:59Z"));
-        StationDetailsViewModel vm = new StationDetailsViewModel(repository, clock);
+        StationDetailsViewModel vm = new StationDetailsViewModel(repository, clock, network);
         assertEquals(StationStatusUi.State.OPEN, vm.getStatus().getValue().getState());
 
         clock.set(Instant.parse("2026-12-02T12:00:00Z"));

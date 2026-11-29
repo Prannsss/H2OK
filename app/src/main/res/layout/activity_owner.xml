@@ -21,5 +21,7 @@
         style="@style/Widget.H2OK.BottomNavigation"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        app:labelMaxLines="1"
+        app:labelVisibilityMode="labeled"
         app:menu="@menu/menu_owner_bottom_nav" />
 </LinearLayout>

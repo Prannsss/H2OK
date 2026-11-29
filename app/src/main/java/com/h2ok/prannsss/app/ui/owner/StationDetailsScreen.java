@@ -1,6 +1,7 @@
 package com.h2ok.prannsss.app.ui.owner;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.view.View;
 
 import androidx.annotation.AttrRes;
@@ -14,6 +15,8 @@ import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerStationDetailsBinding;
 import com.h2ok.prannsss.app.domain.model.StationSettings;
+import com.h2ok.prannsss.app.ui.common.ErrorMessages;
+import com.h2ok.prannsss.app.ui.common.MaterialAttrs;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
 import java.time.DayOfWeek;
@@ -127,8 +130,8 @@ public final class StationDetailsScreen {
     }
 
     private void requestTime(DayOfWeek day, HoursField field, LocalTime current) {
-        host.pickTime(pickerTitle(field), current,
-                time -> viewModel.setTime(day, field, time));
+        viewModel.requestTimeEdit(day, field);
+        host.pickTime(pickerTitle(field), current, viewModel::applyPickedTime);
     }
 
     private void renderSettings(UiState<StationSettings> state) {
@@ -140,8 +143,7 @@ public final class StationDetailsScreen {
         binding.ownerDetailsError.setVisibility(failed ? View.VISIBLE : View.GONE);
         if (failed) {
             AppError error = Objects.requireNonNull(state.getError(), "error");
-            binding.ownerDetailsErrorText.setText(error.getKind() == AppError.Kind.NETWORK
-                    ? R.string.error_needs_internet : R.string.error_generic);
+            binding.ownerDetailsErrorText.setText(ErrorMessages.messageFor(error));
         }
         if (hasData) {
             latest = state.getData();
@@ -190,14 +192,14 @@ public final class StationDetailsScreen {
                 title = R.string.owner_status_on_break;
                 break;
             case CLOSED_TODAY:
-                container = com.google.android.material.R.attr.colorErrorContainer;
-                onContainer = com.google.android.material.R.attr.colorOnErrorContainer;
+                container = MaterialAttrs.ERROR_CONTAINER;
+                onContainer = MaterialAttrs.ON_ERROR_CONTAINER;
                 title = R.string.owner_status_closed_today;
                 break;
             case CLOSED:
             default:
-                container = com.google.android.material.R.attr.colorSurfaceContainerHighest;
-                onContainer = com.google.android.material.R.attr.colorOnSurface;
+                container = MaterialAttrs.SURFACE_CONTAINER_HIGHEST;
+                onContainer = MaterialAttrs.ON_SURFACE;
                 title = R.string.owner_status_closed;
                 break;
         }
@@ -208,7 +210,7 @@ public final class StationDetailsScreen {
         binding.ownerStatusTitle.setTextColor(textColor);
         binding.ownerStatusNext.setTextColor(textColor);
         binding.ownerStatusIcon.setImageTintList(
-                android.content.res.ColorStateList.valueOf(textColor));
+                ColorStateList.valueOf(textColor));
         binding.ownerStatusTitle.setText(title);
         binding.ownerStatusNext.setText(nextChangeText(status));
     }
@@ -266,10 +268,10 @@ public final class StationDetailsScreen {
             case CLOSED_TODAY_OFF:
                 return R.string.owner_closed_today_off;
             case ERROR_NEEDS_INTERNET:
-                return R.string.error_needs_internet;
+                return ErrorMessages.messageFor(AppError.Kind.NETWORK);
             case ERROR_GENERIC:
             default:
-                return R.string.error_generic;
+                return ErrorMessages.messageFor(AppError.Kind.UNKNOWN);
         }
     }
 

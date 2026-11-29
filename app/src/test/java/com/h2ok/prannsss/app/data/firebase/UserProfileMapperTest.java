@@ -1,9 +1,12 @@
 package com.h2ok.prannsss.app.data.firebase;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 
+import com.h2ok.prannsss.app.core.AppError;
+import com.h2ok.prannsss.app.core.Result;
 import com.h2ok.prannsss.app.domain.model.PhoneNumber;
 import com.h2ok.prannsss.app.domain.model.Role;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
@@ -42,5 +45,36 @@ public class UserProfileMapperTest {
     public void missingRoleIsRejected() {
         assertThrows(IllegalArgumentException.class,
                 () -> UserProfileMapper.fromMap("u", Map.of("fullName", "x")));
+    }
+
+    @Test
+    public void missingDocumentFromCacheIsANetworkErrorNotNotFound() {
+        Result<UserProfile> result = UserProfileMapper.toResult("u1", false, true, null);
+        assertFalse(result.isSuccess());
+        assertEquals(AppError.Kind.NETWORK, result.getError().getKind());
+    }
+
+    @Test
+    public void missingDocumentFromServerIsNotFound() {
+        Result<UserProfile> result = UserProfileMapper.toResult("u1", false, false, null);
+        assertEquals(AppError.Kind.NOT_FOUND, result.getError().getKind());
+    }
+
+    @Test
+    public void existingDocumentIsMappedWhetherCachedOrNot() {
+        UserProfile p = UserProfile.builder().uid("u1").role(Role.BUYER).fullName("Maria")
+                .email("m@x.com").onboardingComplete(true).build();
+        Map<String, Object> map = UserProfileMapper.toMap(p);
+        assertEquals(p, UserProfileMapper.toResult("u1", true, true, map).getValue());
+        assertEquals(p, UserProfileMapper.toResult("u1", true, false, map).getValue());
+    }
+
+    @Test
+    public void corruptDocumentIsAnUnknownError() {
+        Map<String, Object> map = UserProfileMapper.toMap(UserProfile.builder().uid("u1")
+                .role(Role.BUYER).fullName("Maria").email("m@x.com").build());
+        map.put("role", "wizard");
+        assertEquals(AppError.Kind.UNKNOWN,
+                UserProfileMapper.toResult("u1", true, false, map).getError().getKind());
     }
 }

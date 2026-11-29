@@ -55,6 +55,24 @@ public class StationDetailsFragment extends Fragment implements StationDetailsSc
         binding.ownerDetailsToolbar.setNavigationOnClickListener(
                 v -> NavHostFragment.findNavController(this).navigateUp());
         StationDetailsScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);
+        reattachPickerListener();
+    }
+
+    /**
+     * After a rotation the framework restores the open time picker but not its listener, so the
+     * listener is attached again and answers through the view model's pending request.
+     */
+    private void reattachPickerListener() {
+        Fragment restored = getChildFragmentManager().findFragmentByTag(PICKER_TAG);
+        if (restored instanceof MaterialTimePicker) {
+            listenTo((MaterialTimePicker) restored, viewModel::applyPickedTime);
+        }
+    }
+
+    private static void listenTo(@NonNull MaterialTimePicker picker,
+            @NonNull StationDetailsScreen.OnTimePickedListener listener) {
+        picker.addOnPositiveButtonClickListener(
+                v -> listener.onTimePicked(LocalTime.of(picker.getHour(), picker.getMinute())));
     }
 
     @Override
@@ -91,8 +109,7 @@ public class StationDetailsFragment extends Fragment implements StationDetailsSc
                 .setMinute(initial.getMinute())
                 .setTitleText(titleRes)
                 .build();
-        picker.addOnPositiveButtonClickListener(
-                v -> listener.onTimePicked(LocalTime.of(picker.getHour(), picker.getMinute())));
+        listenTo(picker, listener);
         picker.show(getChildFragmentManager(), PICKER_TAG);
     }
 }

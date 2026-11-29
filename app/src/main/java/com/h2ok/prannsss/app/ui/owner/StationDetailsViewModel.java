@@ -9,9 +9,11 @@ import androidx.lifecycle.ViewModel;
 
 import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.core.Result;
+import com.h2ok.prannsss.app.data.net.NetworkStatus;
 import com.h2ok.prannsss.app.data.repo.StationRepository;
 import com.h2ok.prannsss.app.domain.model.PhoneNumber;
 import com.h2ok.prannsss.app.domain.model.StationSettings;
+import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
@@ -41,28 +43,37 @@ public class StationDetailsViewModel extends ViewModel {
     private final StationRepository repository;
     private final LiveData<Result<StationSettings>> source;
     private final Clock clock;
+    private final NetworkStatus networkStatus;
     private final MutableLiveData<UiState<StationSettings>> settingsState =
             new MutableLiveData<>(UiState.loading(null));
     private final MutableLiveData<StationStatusUi> status = new MutableLiveData<>();
     private final MutableLiveData<Boolean> closedToday = new MutableLiveData<>(false);
     private final MutableLiveData<HoursEditorState> hoursEditor = new MutableLiveData<>();
-    private final MutableLiveData<OwnerEvent<StationMessage>> messages = new MutableLiveData<>();
+    private final MutableLiveData<ConsumableEvent<StationMessage>> messages =
+            new MutableLiveData<>();
     private final Observer<Result<StationSettings>> settingsObserver = this::onSettings;
 
     @Nullable
     private StationSettings current;
     private boolean defaultsRequested;
+    @Nullable
+    private DayOfWeek pendingDay;
+    @Nullable
+    private HoursField pendingField;
 
     /**
      * Creates the view model and starts observing the station settings.
      *
      * @param repository the station settings store
      * @param clock the clock that tells the current time
+     * @param networkStatus tells whether a write can complete
      */
     @Inject
-    public StationDetailsViewModel(@NonNull StationRepository repository, @NonNull Clock clock) {
+    public StationDetailsViewModel(@NonNull StationRepository repository, @NonNull Clock clock,
+            @NonNull NetworkStatus networkStatus) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.networkStatus = Objects.requireNonNull(networkStatus, "networkStatus");
         this.source = repository.observeSettings();
         source.observeForever(settingsObserver);
     }
@@ -98,7 +109,7 @@ public class StationDetailsViewModel extends ViewModel {
 
     /** Returns one-shot messages for a Snackbar. */
     @NonNull
-    public LiveData<OwnerEvent<StationMessage>> getMessages() {
+    public LiveData<ConsumableEvent<StationMessage>> getMessages() {
         return messages;
     }
 
@@ -194,6 +205,35 @@ public class StationDetailsViewModel extends ViewModel {
     }
 
     /**
+     * Remembers which time the owner is picking, so the answer still reaches the right field if
+     * the screen is recreated (for example by a rotation) while the picker is open.
+     *
+     * @param day the weekday being edited
+     * @param field which time of that day
+     */
+    public void requestTimeEdit(@NonNull DayOfWeek day, @NonNull HoursField field) {
+        pendingDay = Objects.requireNonNull(day, "day");
+        pendingField = Objects.requireNonNull(field, "field");
+    }
+
+    /**
+     * Applies a picked time to the time requested with {@link #requestTimeEdit}. Ignored when no
+     * request is pending, so a stale picker cannot change anything.
+     *
+     * @param time the picked time
+     */
+    public void applyPickedTime(@NonNull LocalTime time) {
+        Objects.requireNonNull(time, "time");
+        DayOfWeek day = pendingDay;
+        HoursField field = pendingField;
+        pendingDay = null;
+        pendingField = null;
+        if (day != null && field != null) {
+            setTime(day, field, time);
+        }
+    }
+
+    /**
      * Changes one time of a weekday in the editor.
      *
      * @param day the weekday
@@ -221,6 +261,10 @@ public class StationDetailsViewModel extends ViewModel {
         if (editor == null || !editor.canSave()) {
             return;
         }
+        if (!networkStatus.isOnline()) {
+            messages.setValue(new ConsumableEvent<>(StationMessage.ERROR_NEEDS_INTERNET));
+            return;
+        }
         StationSettings settings = requireSettings();
         hoursEditor.setValue(new HoursEditorState(editor.getDraft(), true, true));
         StationSettings updated = settings.toBuilder()
@@ -228,10 +272,11 @@ public class StationDetailsViewModel extends ViewModel {
         repository.save(updated, result -> {
             if (result.isSuccess()) {
                 apply(updated);
-                messages.setValue(new OwnerEvent<>(StationMessage.HOURS_SAVED));
+                hoursEditor.setValue(new HoursEditorState(editor.getDraft(), false, false));
+                messages.setValue(new ConsumableEvent<>(StationMessage.HOURS_SAVED));
             } else {
                 hoursEditor.setValue(new HoursEditorState(editor.getDraft(), true, false));
-                messages.setValue(new OwnerEvent<>(errorMessage(result.getError())));
+                messages.setValue(new ConsumableEvent<>(errorMessage(result.getError())));
             }
         });
     }
@@ -247,14 +292,21 @@ public class StationDetailsViewModel extends ViewModel {
     }
 
     private void save(StationSettings updated, StationMessage success) {
+        if (!networkStatus.isOnline()) {
+            // Put the last saved values back on screen and say why nothing happened.
+            settingsState.setValue(UiState.success(requireSettings()));
+            publishDerivedState(requireSettings());
+            messages.setValue(new ConsumableEvent<>(StationMessage.ERROR_NEEDS_INTERNET));
+            return;
+        }
         repository.save(updated, result -> {
             if (result.isSuccess()) {
                 apply(updated);
-                messages.setValue(new OwnerEvent<>(success));
+                messages.setValue(new ConsumableEvent<>(success));
             } else {
                 settingsState.setValue(UiState.success(requireSettings()));
                 publishDerivedState(requireSettings());
-                messages.setValue(new OwnerEvent<>(errorMessage(result.getError())));
+                messages.setValue(new ConsumableEvent<>(errorMessage(result.getError())));
             }
         });
     }

@@ -8,14 +8,18 @@ import androidx.lifecycle.ViewModel;
 
 import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.core.Result;
+import com.h2ok.prannsss.app.data.net.NetworkStatus;
 import com.h2ok.prannsss.app.data.repo.AuthRepository;
 import com.h2ok.prannsss.app.data.repo.UserRepository;
 import com.h2ok.prannsss.app.domain.model.Address;
 import com.h2ok.prannsss.app.domain.model.PhoneNumber;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
+import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
+
+import java.util.Objects;
 
 import javax.inject.Inject;
 
@@ -30,10 +34,14 @@ public class OnboardingViewModel extends ViewModel {
 
     private final AuthRepository authRepository;
     private final UserRepository userRepository;
+    private final NetworkStatus networkStatus;
     private final MutableLiveData<Integer> step = new MutableLiveData<>(STEP_ABOUT);
     private final MutableLiveData<OnboardingErrors> errors =
             new MutableLiveData<>(OnboardingErrors.none());
     private final MutableLiveData<UiState<AuthDestination>> submitState = new MutableLiveData<>();
+    private final MutableLiveData<ConsumableEvent<AppError>> submitErrors =
+            new MutableLiveData<>();
+    private final MutableLiveData<ConsumableEvent<Boolean>> signedOut = new MutableLiveData<>();
     private final MediatorLiveData<String> suggestedName = new MediatorLiveData<>();
 
     /**
@@ -41,12 +49,14 @@ public class OnboardingViewModel extends ViewModel {
      *
      * @param authRepository gives the signed-in uid
      * @param userRepository profile source and onboarding writer
+     * @param networkStatus tells whether a write can complete
      */
     @Inject
     public OnboardingViewModel(@NonNull AuthRepository authRepository,
-            @NonNull UserRepository userRepository) {
-        this.authRepository = authRepository;
-        this.userRepository = userRepository;
+            @NonNull UserRepository userRepository, @NonNull NetworkStatus networkStatus) {
+        this.authRepository = Objects.requireNonNull(authRepository, "authRepository");
+        this.userRepository = Objects.requireNonNull(userRepository, "userRepository");
+        this.networkStatus = Objects.requireNonNull(networkStatus, "networkStatus");
         String uid = authRepository.currentUid();
         if (uid != null) {
             suggestedName.addSource(userRepository.observeProfile(uid), this::onProfile);
@@ -81,6 +91,33 @@ public class OnboardingViewModel extends ViewModel {
     @NonNull
     public LiveData<UiState<AuthDestination>> getSubmitState() {
         return submitState;
+    }
+
+    /**
+     * Returns one-time save failures, so the screen shows each message once and not again
+     * after a rotation.
+     *
+     * @return no value until a save fails
+     */
+    @NonNull
+    public LiveData<ConsumableEvent<AppError>> getSubmitErrors() {
+        return submitErrors;
+    }
+
+    /**
+     * Emits once after the person chose to use a different account and was signed out.
+     *
+     * @return no value until sign-out
+     */
+    @NonNull
+    public LiveData<ConsumableEvent<Boolean>> getSignedOut() {
+        return signedOut;
+    }
+
+    /** Signs out so the person can pick another Google account, and asks to restart routing. */
+    public void useDifferentAccount() {
+        authRepository.signOut();
+        signedOut.setValue(new ConsumableEvent<>(Boolean.TRUE));
     }
 
     /**
@@ -153,8 +190,11 @@ public class OnboardingViewModel extends ViewModel {
         }
         String uid = authRepository.currentUid();
         if (uid == null) {
-            submitState.setValue(UiState.<AuthDestination>error(
-                    AppError.of(AppError.Kind.NOT_SIGNED_IN, "No signed-in user"), null));
+            fail(AppError.of(AppError.Kind.NOT_SIGNED_IN, "No signed-in user"));
+            return;
+        }
+        if (!networkStatus.isOnline()) {
+            fail(AppError.of(AppError.Kind.NETWORK, "Offline"));
             return;
         }
         Address firstAddress = Address.builder()
@@ -173,8 +213,13 @@ public class OnboardingViewModel extends ViewModel {
         if (result.isSuccess()) {
             submitState.setValue(UiState.success(AuthDestination.BUYER_HOME));
         } else {
-            submitState.setValue(UiState.<AuthDestination>error(result.getError(), null));
+            fail(result.getError());
         }
+    }
+
+    private void fail(AppError error) {
+        submitState.setValue(UiState.<AuthDestination>error(error, null));
+        submitErrors.setValue(new ConsumableEvent<>(error));
     }
 
     private void onProfile(Result<UserProfile> result) {

@@ -4,6 +4,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+
+import android.content.Context;
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
 import androidx.lifecycle.Observer;
@@ -11,11 +14,15 @@ import androidx.lifecycle.Observer;
 import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.data.fake.FakeAddressRepository;
 import com.h2ok.prannsss.app.data.fake.FakeAuthRepository;
+import com.h2ok.prannsss.app.data.fake.FakeGoogleIdTokenProvider;
+import com.h2ok.prannsss.app.data.fake.FakeNetworkStatus;
 import com.h2ok.prannsss.app.data.fake.FakeUserRepository;
 import com.h2ok.prannsss.app.domain.model.Address;
 import com.h2ok.prannsss.app.domain.model.PhoneNumber;
 import com.h2ok.prannsss.app.domain.model.Role;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
+import com.h2ok.prannsss.app.domain.validation.ProfileRules;
+import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
 import org.junit.Before;
@@ -35,6 +42,9 @@ public class ProfileViewModelTest {
     private FakeAuthRepository auth;
     private FakeUserRepository users;
     private FakeAddressRepository addresses;
+    private FakeGoogleIdTokenProvider tokens;
+    private FakeNetworkStatus network;
+    private final Context context = mock(Context.class);
     private ProfileViewModel viewModel;
     private final List<ProfileEvent> events = new ArrayList<>();
     private UiState<UserProfile> profileState;
@@ -49,7 +59,9 @@ public class ProfileViewModelTest {
                 .email("maria@example.com").mobile(PhoneNumber.parse("0917 123 4567"))
                 .onboardingComplete(true).build());
         addresses = new FakeAddressRepository();
-        viewModel = new ProfileViewModel(auth, users, addresses);
+        tokens = new FakeGoogleIdTokenProvider();
+        network = new FakeNetworkStatus();
+        viewModel = new ProfileViewModel(auth, users, addresses, tokens, network);
         Observer<UiState<UserProfile>> profileObserver = state -> profileState = state;
         viewModel.getProfileState().observeForever(profileObserver);
         Observer<UiState<List<Address>>> addressObserver = state -> addressState = state;
@@ -86,7 +98,7 @@ public class ProfileViewModelTest {
     @Test
     public void signedOutUserSeesNotSignedInError() {
         FakeAuthRepository signedOut = new FakeAuthRepository();
-        ProfileViewModel vm = new ProfileViewModel(signedOut, users, addresses);
+        ProfileViewModel vm = new ProfileViewModel(signedOut, users, addresses, tokens, network);
         List<UiState<UserProfile>> seen = new ArrayList<>();
         vm.getProfileState().observeForever(seen::add);
         assertEquals(AppError.Kind.NOT_SIGNED_IN, seen.get(seen.size() - 1).getError().getKind());
@@ -106,7 +118,7 @@ public class ProfileViewModelTest {
 
     @Test
     public void overlongNameIsRejected() {
-        String longName = "x".repeat(ProfileValidator.MAX_NAME_LENGTH + 1);
+        String longName = "x".repeat(ProfileRules.MAX_NAME_LENGTH + 1);
         assertEquals(ProfileFieldError.NAME_TOO_LONG, viewModel.saveFullName(longName));
     }
 
@@ -189,26 +201,76 @@ public class ProfileViewModelTest {
     }
 
     @Test
-    public void deleteAccountSuccessRestartsRouting() {
-        viewModel.deleteAccount();
+    public void deleteAccountReauthenticatesWithAFreshTokenThenDeletes() {
+        viewModel.deleteAccount(context);
+        assertEquals(1, tokens.getCalls());
+        assertEquals("token", auth.getLastReauthToken());
         assertEquals(1, auth.getDeleteCount());
         assertEquals(ProfileEvent.ACCOUNT_DELETED, events.get(0));
         assertEquals(Boolean.FALSE, viewModel.getBusy().getValue());
     }
 
     @Test
-    public void deleteAccountNeedingRecentLoginExplainsWhatToDo() {
-        auth.setFailure(AppError.of(AppError.Kind.REQUIRES_RECENT_LOGIN, "stale"));
-        viewModel.deleteAccount();
+    public void cancellingReauthenticationIsSilentAndDeletesNothing() {
+        tokens.setError(AppError.of(AppError.Kind.CANCELLED, "cancelled"));
+        viewModel.deleteAccount(context);
         assertEquals(0, auth.getDeleteCount());
-        assertEquals(ProfileEvent.RECENT_LOGIN_REQUIRED, events.get(0));
+        assertNull(auth.getLastReauthToken());
+        assertTrue(events.isEmpty());
+        assertEquals(Boolean.FALSE, viewModel.getBusy().getValue());
     }
 
     @Test
-    public void deleteAccountOfflineReportsOffline() {
-        auth.setFailure(AppError.of(AppError.Kind.NETWORK, "offline"));
-        viewModel.deleteAccount();
+    public void reauthenticationFailureReportsGenericErrorAndDeletesNothing() {
+        tokens.setError(AppError.of(AppError.Kind.UNKNOWN, "boom"));
+        viewModel.deleteAccount(context);
+        assertEquals(0, auth.getDeleteCount());
+        assertEquals(ProfileEvent.GENERIC_ERROR, events.get(0));
+    }
+
+    @Test
+    public void deleteAccountFailureAfterReauthenticationReportsError() {
+        auth.setFailure(AppError.of(AppError.Kind.PERMISSION_DENIED, "no"));
+        viewModel.deleteAccount(context);
+        assertEquals(ProfileEvent.GENERIC_ERROR, events.get(0));
+        assertEquals(Boolean.FALSE, viewModel.getBusy().getValue());
+    }
+
+    @Test
+    public void deleteAccountOfflineReportsOfflineWithoutAskingForASignIn() {
+        network.setOnline(false);
+        viewModel.deleteAccount(context);
+        assertEquals(0, tokens.getCalls());
         assertEquals(ProfileEvent.OFFLINE, events.get(0));
+        assertEquals(Boolean.FALSE, viewModel.getBusy().getValue());
+    }
+
+    @Test
+    public void offlineProfileAndAddressWritesReportOfflineWithoutWriting() {
+        addTwoAddresses();
+        network.setOnline(false);
+
+        assertNull(viewModel.saveFullName("New Name"));
+        assertNull(viewModel.saveMobile("0918 765 4321"));
+        viewModel.deleteAddress(addressState.getData().get(0).getId());
+        viewModel.setDefaultAddress(addressState.getData().get(1).getId());
+
+        assertEquals(4, events.size());
+        for (ProfileEvent event : events) {
+            assertEquals(ProfileEvent.OFFLINE, event);
+        }
+        assertEquals("Maria Santos", profileState.getData().getFullName());
+        assertEquals("0917 123 4567", profileState.getData().getMobile().display());
+        assertEquals(2, addressState.getData().size());
+        assertTrue(addressState.getData().get(0).isDefault());
+    }
+
+    @Test
+    public void offlineStillReportsInvalidInputInline() {
+        network.setOnline(false);
+        assertEquals(ProfileFieldError.NAME_EMPTY, viewModel.saveFullName(" "));
+        assertEquals(ProfileFieldError.MOBILE_REQUIRED, viewModel.saveMobile(""));
+        assertTrue(events.isEmpty());
     }
 
     @Test

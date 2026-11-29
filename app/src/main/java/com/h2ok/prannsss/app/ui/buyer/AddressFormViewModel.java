@@ -7,6 +7,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.h2ok.prannsss.app.core.AppError;
+import com.h2ok.prannsss.app.data.net.NetworkStatus;
 import com.h2ok.prannsss.app.data.repo.AddressRepository;
 import com.h2ok.prannsss.app.data.repo.AuthRepository;
 import com.h2ok.prannsss.app.domain.model.Address;
@@ -24,6 +25,7 @@ public class AddressFormViewModel extends ViewModel {
 
     private final AuthRepository authRepository;
     private final AddressRepository addressRepository;
+    private final NetworkStatus networkStatus;
     private final MutableLiveData<AddressFormErrors> errors =
             new MutableLiveData<>(AddressFormErrors.none());
     private final MutableLiveData<UiState<Address>> saveState = new MutableLiveData<>();
@@ -33,12 +35,14 @@ public class AddressFormViewModel extends ViewModel {
      *
      * @param authRepository gives the signed-in user id
      * @param addressRepository the address store
+     * @param networkStatus tells whether a write can complete
      */
     @Inject
     public AddressFormViewModel(@NonNull AuthRepository authRepository,
-            @NonNull AddressRepository addressRepository) {
+            @NonNull AddressRepository addressRepository, @NonNull NetworkStatus networkStatus) {
         this.authRepository = Objects.requireNonNull(authRepository, "authRepository");
         this.addressRepository = Objects.requireNonNull(addressRepository, "addressRepository");
+        this.networkStatus = Objects.requireNonNull(networkStatus, "networkStatus");
     }
 
     /** Returns which fields are currently flagged. */
@@ -74,6 +78,10 @@ public class AddressFormViewModel extends ViewModel {
         if (uid == null) {
             saveState.setValue(UiState.error(
                     AppError.of(AppError.Kind.NOT_SIGNED_IN, "No signed-in user"), null));
+            return;
+        }
+        if (!networkStatus.isOnline()) {
+            saveState.setValue(UiState.error(AppError.of(AppError.Kind.NETWORK, "Offline"), null));
             return;
         }
         Address address = Address.builder().id(id).line(line).barangay(barangay).city(city)

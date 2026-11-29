@@ -11,8 +11,11 @@ import androidx.test.core.app.ApplicationProvider;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.data.fake.FakeAuthRepository;
+import com.h2ok.prannsss.app.data.fake.FakeGoogleIdTokenProvider;
 import com.h2ok.prannsss.app.domain.model.Role;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
+import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
+import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
 import org.junit.Before;
@@ -58,6 +61,23 @@ public class SignInViewModelTest {
     }
 
     @Test
+    public void successNavigationIsDeliveredOnlyOnce() {
+        auth.setProfileToReturn(profile(Role.BUYER, true));
+        assertNull(vm.getNavigation().getValue());
+        vm.signIn(context);
+        ConsumableEvent<AuthDestination> event = vm.getNavigation().getValue();
+        assertEquals(AuthDestination.BUYER_HOME, event.consume());
+        assertNull(event.consume());
+    }
+
+    @Test
+    public void failedSignInDoesNotNavigate() {
+        tokens.setError(AppError.of(AppError.Kind.UNKNOWN, "boom"));
+        vm.signIn(context);
+        assertNull(vm.getNavigation().getValue());
+    }
+
+    @Test
     public void returningBuyerRoutesToBuyerHome() {
         auth.setProfileToReturn(profile(Role.BUYER, true));
         vm.signIn(context);
@@ -86,7 +106,7 @@ public class SignInViewModelTest {
         UiState<AuthDestination> state = vm.getState().getValue();
         assertEquals(UiState.Status.ERROR, state.getStatus());
         assertEquals(R.string.auth_error_no_google_account,
-                AuthErrorMessages.messageFor(state.getError()));
+                ErrorMessages.signInMessageFor(state.getError()));
     }
 
     @Test
@@ -95,7 +115,7 @@ public class SignInViewModelTest {
         vm.signIn(context);
         UiState<AuthDestination> state = vm.getState().getValue();
         assertEquals(UiState.Status.ERROR, state.getStatus());
-        assertEquals(R.string.error_needs_internet, AuthErrorMessages.messageFor(state.getError()));
+        assertEquals(R.string.error_needs_internet, ErrorMessages.signInMessageFor(state.getError()));
     }
 
     @Test
@@ -103,7 +123,7 @@ public class SignInViewModelTest {
         tokens.setError(AppError.of(AppError.Kind.UNKNOWN, "boom"));
         vm.signIn(context);
         assertEquals(R.string.error_generic,
-                AuthErrorMessages.messageFor(vm.getState().getValue().getError()));
+                ErrorMessages.signInMessageFor(vm.getState().getValue().getError()));
 
         tokens.setError(null);
         auth.setProfileToReturn(profile(Role.BUYER, true));
