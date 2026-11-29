@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/buyerHomeFragment"
+        android:icon="@drawable/ic_home"
+        android:title="@string/buyer_tab_home" />
+    <item
+        android:id="@+id/buyerOrdersFragment"
+        android:icon="@drawable/ic_receipt"
+        android:title="@string/buyer_tab_orders" />
+    <item
+        android:id="@+id/buyerSchedulesFragment"
+        android:icon="@drawable/ic_schedule"
+        android:title="@string/buyer_tab_schedules" />
+    <item
+        android:id="@+id/buyerProfileFragment"
+        android:icon="@drawable/ic_person"
+        android:title="@string/buyer_tab_profile" />
+</menu>

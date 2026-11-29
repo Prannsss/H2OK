@@ -1,0 +1,174 @@
+package com.h2ok.prannsss.app.previews;
+
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.content.Context;
+import android.util.TypedValue;
+import android.view.ContextThemeWrapper;
+import android.view.LayoutInflater;
+import android.view.View;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleOwner;
+import androidx.lifecycle.LifecycleRegistry;
+
+import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.data.fake.FakeNetworkStatus;
+import com.h2ok.prannsss.app.data.fake.FakeStationRepository;
+import com.h2ok.prannsss.app.databinding.FragmentOwnerMoreBinding;
+import com.h2ok.prannsss.app.databinding.FragmentOwnerStationDetailsBinding;
+import com.h2ok.prannsss.app.domain.model.StationSettings;
+import com.h2ok.prannsss.app.ui.owner.HoursField;
+import com.h2ok.prannsss.app.ui.owner.OwnerActivity;
+import com.h2ok.prannsss.app.ui.owner.StationDetailsScreen;
+import com.h2ok.prannsss.app.ui.owner.StationDetailsViewModel;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+
+import java.io.File;
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneOffset;
+
+/** Stage 1 previews of the owner shell, the More tab and the station details screen. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 36, qualifiers = "w360dp-h800dp-xxhdpi")
+public class OwnerPreviewTest {
+
+    /** A Wednesday at 10:00, so the default hours show "Open now". */
+    private static final Instant WEDNESDAY_MORNING = Instant.parse("2026-12-02T10:00:00Z");
+
+    @Test
+    public void shellLight() throws Exception {
+        renderShell("", "owner_shell_dashboard_light");
+    }
+
+    @Test
+    public void shellDark() throws Exception {
+        renderShell("+night", "owner_shell_dashboard_dark");
+    }
+
+    @Test
+    public void moreLight() throws Exception {
+        renderMore("", "owner_more_light");
+    }
+
+    @Test
+    public void moreDark() throws Exception {
+        renderMore("+night", "owner_more_dark");
+    }
+
+    @Test
+    public void stationDetailsLight() throws Exception {
+        renderDetails("", "owner_station_details_light", false);
+    }
+
+    @Test
+    public void stationDetailsDark() throws Exception {
+        renderDetails("+night", "owner_station_details_dark", false);
+    }
+
+    @Test
+    public void stationDetailsEditedWithErrorLight() throws Exception {
+        renderDetails("", "owner_station_details_edited_light", true);
+    }
+
+    private void renderShell(String qualifiers, String name) throws Exception {
+        applyQualifiers(qualifiers);
+        Activity activity = Robolectric.buildActivity(OwnerActivity.class).setup().get();
+        View root = activity.findViewById(R.id.ownerRoot);
+        File out = PreviewRenderer.render(root, root.getWidth(), root.getHeight(),
+                surface(activity), name);
+        assertTrue(out.exists());
+    }
+
+    private void renderMore(String qualifiers, String name) throws Exception {
+        applyQualifiers(qualifiers);
+        Context context = themed();
+        FragmentOwnerMoreBinding binding = FragmentOwnerMoreBinding.inflate(
+                LayoutInflater.from(context));
+        File out = PreviewRenderer.renderFullHeight(binding.getRoot(), width(context),
+                surface(context), name);
+        assertTrue(out.exists());
+    }
+
+    private void renderDetails(String qualifiers, String name, boolean edited) throws Exception {
+        applyQualifiers(qualifiers);
+        Context context = themed();
+        FakeStationRepository repository = new FakeStationRepository();
+        repository.setSettings(StationSettings.defaults());
+        StationDetailsViewModel viewModel = new StationDetailsViewModel(repository,
+                Clock.fixed(WEDNESDAY_MORNING, ZoneOffset.UTC), new FakeNetworkStatus());
+        if (edited) {
+            viewModel.setDayOpen(DayOfWeek.SATURDAY, true);
+            viewModel.setBreakEnabled(DayOfWeek.SATURDAY, true);
+            viewModel.setTime(DayOfWeek.SATURDAY, HoursField.CLOSE, LocalTime.of(12, 0));
+            viewModel.setTime(DayOfWeek.MONDAY, HoursField.CLOSE, LocalTime.of(7, 0));
+        }
+        FragmentOwnerStationDetailsBinding binding = FragmentOwnerStationDetailsBinding.inflate(
+                LayoutInflater.from(context));
+        StationDetailsScreen.bind(binding, viewModel, startedOwner(), new IdleHost());
+        File out = PreviewRenderer.renderFullHeight(binding.getRoot(), width(context),
+                surface(context), name);
+        assertTrue(out.exists());
+    }
+
+    private static void applyQualifiers(String qualifiers) {
+        if (!qualifiers.isEmpty()) {
+            RuntimeEnvironment.setQualifiers(qualifiers);
+        }
+    }
+
+    private static Context themed() {
+        return new ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.Theme_H2OK);
+    }
+
+    private static int width(Context context) {
+        return context.getResources().getDisplayMetrics().widthPixels;
+    }
+
+    private static int surface(Context context) {
+        TypedValue value = new TypedValue();
+        context.getTheme().resolveAttribute(
+                com.google.android.material.R.attr.colorSurface, value, true);
+        return value.data;
+    }
+
+    private static LifecycleOwner startedOwner() {
+        return new LifecycleOwner() {
+            private final LifecycleRegistry registry = new LifecycleRegistry(this);
+
+            {
+                registry.setCurrentState(Lifecycle.State.RESUMED);
+            }
+
+            @NonNull
+            @Override
+            public Lifecycle getLifecycle() {
+                return registry;
+            }
+        };
+    }
+
+    /** A host for screens that are only rendered, never interacted with. */
+    private static final class IdleHost implements StationDetailsScreen.Host {
+        @Override
+        public void showMessage(@StringRes int messageRes) {
+        }
+
+        @Override
+        public void pickTime(@StringRes int titleRes, @NonNull LocalTime initial,
+                @NonNull StationDetailsScreen.OnTimePickedListener listener) {
+        }
+    }
+}

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bottom navigation -->
+    <string name="owner_nav_dashboard">Dashboard</string>
+    <string name="owner_nav_counter">Counter</string>
+    <string name="owner_nav_orders">Orders</string>
+    <string name="owner_nav_customers">Customers</string>
+    <string name="owner_nav_more">More</string>
+    <string name="owner_nav_back">Back</string>
+
+    <!-- More -->
+    <string name="owner_more_title">More</string>
+    <string name="owner_more_station">Station details</string>
+    <string name="owner_more_station_summary">Name, phone and weekly hours</string>
+    <string name="owner_sign_out_summary">Return to the sign-in screen</string>
+    <string name="owner_sign_out_confirm_title">Sign out of H2OK?</string>
+    <string name="owner_sign_out_confirm_message">You will need to sign in with Google again to manage the station.</string>
+
+    <!-- Station details: status -->
+    <string name="owner_station_title">Station details</string>
+    <string name="owner_status_overline">STATION STATUS</string>
+    <string name="owner_status_open">Open now</string>
+    <string name="owner_status_closed">Closed now</string>
+    <string name="owner_status_on_break">On break</string>
+    <string name="owner_status_closed_today">Closed today</string>
+    <string name="owner_next_closes">Closes at %1$s</string>
+    <string name="owner_next_break_starts">Break starts at %1$s</string>
+    <string name="owner_next_reopens">Reopens at %1$s</string>
+    <string name="owner_next_opens_today">Opens today at %1$s</string>
+    <string name="owner_next_opens_tomorrow">Opens tomorrow at %1$s</string>
+    <string name="owner_next_opens_day">Opens %1$s at %2$s</string>
+    <string name="owner_next_none">No opening hours are set</string>
+    <string name="owner_loading_description">Loading station details</string>
+
+    <!-- Station details: fields -->
+    <string name="owner_section_details">DETAILS</string>
+    <string name="owner_field_name">Station name</string>
+    <string name="owner_field_phone">Contact number</string>
+    <string name="owner_error_name_empty">Enter the station name</string>
+    <string name="owner_error_name_too_long">Use %1$d characters or fewer</string>
+    <string name="owner_error_phone_invalid">Enter a Philippine mobile number, like 0995 395 2134</string>
+    <string name="owner_name_saved">Station name saved</string>
+    <string name="owner_phone_saved">Contact number saved</string>
+    <string name="owner_closed_today_title">Closed today</string>
+    <string name="owner_closed_today_body">Show the station as closed for the rest of today</string>
+    <string name="owner_closed_today_on">Station marked closed for today</string>
+    <string name="owner_closed_today_off">Station reopened for today</string>
+
+    <!-- Weekly hours -->
+    <string name="owner_section_hours">WEEKLY HOURS</string>
+    <string name="owner_hours_open">Open</string>
+    <string name="owner_hours_closed">Closed</string>
+    <string name="owner_hours_opens">Opens</string>
+    <string name="owner_hours_closes">Closes</string>
+    <string name="owner_hours_break">Break</string>
+    <string name="owner_hours_break_starts">Break starts</string>
+    <string name="owner_hours_break_ends">Break ends</string>
+    <string name="owner_hours_day_switch">%1$s open</string>
+    <string name="owner_hours_time_description">%1$s %2$s, %3$s</string>
+    <string name="owner_hours_error_close_before_open">Closing time must be after opening time</string>
+    <string name="owner_hours_error_break_order">The break must end after it starts</string>
+    <string name="owner_hours_error_break_outside">The break must be within opening hours</string>
+    <string name="owner_hours_save">Save hours</string>
+    <string name="owner_hours_saving">Saving weekly hours</string>
+    <string name="owner_hours_saved">Weekly hours saved</string>
+    <string name="owner_picker_opens">Opening time</string>
+    <string name="owner_picker_closes">Closing time</string>
+    <string name="owner_picker_break_start">Break start</string>
+    <string name="owner_picker_break_end">Break end</string>
+</resources>

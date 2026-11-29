@@ -1,0 +1,43 @@
+package com.h2ok.prannsss.app.di;
+
+import com.h2ok.prannsss.app.data.firebase.FirebaseAuthRepository;
+import com.h2ok.prannsss.app.data.firebase.FirestoreAddressRepository;
+import com.h2ok.prannsss.app.data.firebase.FirestoreStationRepository;
+import com.h2ok.prannsss.app.data.firebase.FirestoreUserRepository;
+import com.h2ok.prannsss.app.data.repo.AddressRepository;
+import com.h2ok.prannsss.app.data.repo.AuthRepository;
+import com.h2ok.prannsss.app.data.repo.StationRepository;
+import com.h2ok.prannsss.app.data.repo.UserRepository;
+
+import dagger.Binds;
+import dagger.Module;
+import dagger.hilt.InstallIn;
+import dagger.hilt.components.SingletonComponent;
+
+import javax.inject.Singleton;
+
+/** Binds repository interfaces to their Firebase implementations. */
+@Module
+@InstallIn(SingletonComponent.class)
+public abstract class RepositoryModule {
+
+    /** Binds auth. */
+    @Binds
+    @Singleton
+    abstract AuthRepository bindAuth(FirebaseAuthRepository impl);
+
+    /** Binds users. */
+    @Binds
+    @Singleton
+    abstract UserRepository bindUser(FirestoreUserRepository impl);
+
+    /** Binds addresses. */
+    @Binds
+    @Singleton
+    abstract AddressRepository bindAddress(FirestoreAddressRepository impl);
+
+    /** Binds station. */
+    @Binds
+    @Singleton
+    abstract StationRepository bindStation(FirestoreStationRepository impl);
+}

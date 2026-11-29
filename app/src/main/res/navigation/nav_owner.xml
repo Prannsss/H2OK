@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/navOwner"
+    app:startDestination="@id/ownerDashboardFragment">
+
+    <fragment
+        android:id="@+id/ownerDashboardFragment"
+        android:name="com.h2ok.prannsss.app.ui.common.ComingSoonFragment"
+        android:label="@string/owner_nav_dashboard">
+        <argument
+            android:name="titleRes"
+            android:defaultValue="@string/owner_nav_dashboard"
+            app:argType="reference" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/ownerCounterFragment"
+        android:name="com.h2ok.prannsss.app.ui.common.ComingSoonFragment"
+        android:label="@string/owner_nav_counter">
+        <argument
+            android:name="titleRes"
+            android:defaultValue="@string/owner_nav_counter"
+            app:argType="reference" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/ownerOrdersFragment"
+        android:name="com.h2ok.prannsss.app.ui.common.ComingSoonFragment"
+        android:label="@string/owner_nav_orders">
+        <argument
+            android:name="titleRes"
+            android:defaultValue="@string/owner_nav_orders"
+            app:argType="reference" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/ownerCustomersFragment"
+        android:name="com.h2ok.prannsss.app.ui.common.ComingSoonFragment"
+        android:label="@string/owner_nav_customers">
+        <argument
+            android:name="titleRes"
+            android:defaultValue="@string/owner_nav_customers"
+            app:argType="reference" />
+    </fragment>
+
+    <navigation
+        android:id="@+id/ownerMoreGraph"
+        app:startDestination="@id/ownerMoreFragment">
+
+        <fragment
+            android:id="@+id/ownerMoreFragment"
+            android:name="com.h2ok.prannsss.app.ui.owner.MoreFragment"
+            android:label="@string/owner_nav_more">
+            <action
+                android:id="@+id/actionOwnerMoreToStationDetails"
+                app:destination="@id/ownerStationDetailsFragment" />
+        </fragment>
+
+        <fragment
+            android:id="@+id/ownerStationDetailsFragment"
+            android:name="com.h2ok.prannsss.app.ui.owner.StationDetailsFragment"
+            android:label="@string/owner_station_title" />
+    </navigation>
+</navigation>

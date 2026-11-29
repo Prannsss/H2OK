@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <application
         android:name=".H2OkApp"
         android:allowBackup="true"
@@ -24,5 +26,17 @@
             android:name=".ui.gallery.ComponentGalleryActivity"
             android:exported="false"
             android:theme="@style/Theme.H2OK.Gallery" />
+        <activity
+            android:name=".ui.auth.AuthActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.buyer.BuyerActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.owner.OwnerActivity"
+            android:exported="false" />
     </application>
 </manifest>

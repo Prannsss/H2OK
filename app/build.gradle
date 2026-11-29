@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -68,16 +69,24 @@ dependencies {
     implementation libs.navigation.ui
     implementation libs.constraintlayout
     implementation libs.recyclerview
+    implementation libs.viewpager2
     implementation libs.coordinatorlayout
     implementation libs.splashscreen
     implementation libs.dynamicanimation
     implementation libs.work.runtime
     implementation libs.hilt.android
     annotationProcessor libs.hilt.compiler
+    implementation platform(libs.firebase.bom)
+    implementation libs.firebase.auth
+    implementation libs.firebase.firestore
+    implementation libs.credentials
+    implementation libs.credentials.play.services.auth
+    implementation libs.googleid
 
     testImplementation libs.junit
     testImplementation libs.robolectric
     testImplementation libs.androidx.test.core
     testImplementation libs.androidx.test.junit
     testImplementation libs.mockito.core
+    testImplementation libs.arch.core.testing
 }
