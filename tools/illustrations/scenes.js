@@ -46,16 +46,15 @@ const SCENES = {
     const T = k.placer(pl);
     const gripA = [378, 448], gripB = [456, 442];
     const legA = [T(470, 640), [492, 596], [458, 694]], legB = [T(545, 652), [548, 606], [520, 698]];
+    const legDA = curve(...legA), legDB = curve(...legB);
+    const armB = curve(T(430, 520), [470, 470], gripB), armA = curve(T(440, 600), [430, 500], gripA);
     k.mascot(pl, {
-      back: [
-        { d: curve(...legA) }, { d: curve(...legB) },
-        { d: curve(T(430, 520), [470, 470], gripB) },
-      ],
-      front: [{ d: curve(T(440, 600), [430, 500], gripA) }],
-      shoes: [{ x: legA[2][0], y: legA[2][1], toe: -1 }, { x: legB[2][0], y: legB[2][1], toe: -1 }],
+      back: [{ d: legDA }, { d: legDB }, { d: armB }],
+      front: [{ d: armA }],
+      shoes: [{ x: legA[2][0], y: legA[2][1], toe: -1, leg: legDA }, { x: legB[2][0], y: legB[2][1], toe: -1, leg: legDB }],
       hands: [
-        { x: gripB[0] - 2, y: gripB[1] + 2, ang: -Math.PI / 2 - 0.2, s: 1.0, pose: 'grip' },
-        { x: gripA[0] - 2, y: gripA[1] + 2, ang: -Math.PI / 2 - 0.3, s: 1.0, pose: 'grip' },
+        { x: gripB[0] - 2, y: gripB[1] + 2, ang: -Math.PI / 2 - 0.2, s: 1.0, pose: 'grip', arm: armB },
+        { x: gripA[0] - 2, y: gripA[1] + 2, ang: -Math.PI / 2 - 0.3, s: 1.0, pose: 'grip', arm: armA },
       ],
     });
 
@@ -125,17 +124,16 @@ const SCENES = {
     const T = k.placer(pl);
     const ankleA = [282, 826], ankleB = [384, 828];
     const hipLoop = (x, y) => T(x, y);
+    const legDA = curve(T(480, 650), [286, 778], ankleA), legDB = curve(T(570, 655), [378, 778], ankleB);
+    const wave = curve(T(400, 560), [170, 520], [168, 408]);
+    const hip = `M ${hipLoop(668, 536).join(',')} C ${hipLoop(722, 552).join(',')} ${hipLoop(744, 594).join(',')} ${hipLoop(728, 622).join(',')} C ${hipLoop(716, 644).join(',')} ${hipLoop(692, 654).join(',')} ${hipLoop(670, 658).join(',')}`;
     k.mascot(pl, {
-      back: [
-        { d: curve(T(480, 650), [286, 778], ankleA) },
-        { d: curve(T(570, 655), [378, 778], ankleB) },
-        { d: curve(T(400, 560), [170, 520], [168, 408]) },
-      ],
-      front: [{ d: `M ${hipLoop(668, 536).join(',')} C ${hipLoop(722, 552).join(',')} ${hipLoop(744, 594).join(',')} ${hipLoop(728, 622).join(',')} C ${hipLoop(716, 644).join(',')} ${hipLoop(692, 654).join(',')} ${hipLoop(670, 658).join(',')}` }],
-      shoes: [{ x: ankleA[0], y: ankleA[1], toe: -1 }, { x: ankleB[0], y: ankleB[1], toe: 1 }],
+      back: [{ d: legDA }, { d: legDB }, { d: wave }],
+      front: [{ d: hip }],
+      shoes: [{ x: ankleA[0], y: ankleA[1], toe: -1, leg: legDA }, { x: ankleB[0], y: ankleB[1], toe: 1, leg: legDB }],
       hands: [
-        { x: 170, y: 412, ang: -Math.PI / 2 - 0.15, s: 1.1 },
-        { x: hipLoop(670, 660)[0], y: hipLoop(670, 660)[1], ang: Math.PI - 0.6, s: 1.0, flip: -1, pose: 'grip' },
+        { x: 168, y: 410, ang: -Math.PI / 2 - 0.15, s: 1.1, arm: wave },
+        { x: hipLoop(670, 658)[0], y: hipLoop(670, 658)[1], ang: Math.PI - 0.6, s: 1.0, flip: -1, pose: 'grip', arm: hip },
       ],
       face: { mouth: 'open' },
     });

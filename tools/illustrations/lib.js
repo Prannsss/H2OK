@@ -148,6 +148,18 @@ function makeKit(canvas, opts, BODY) {
     ink(line(upper), LW); ink(line(lower), LW);
   }
 
+  /**
+   * Removes the seam where a limb meets its hand or shoe: repaints the limb's white core across
+   * the joint so the limb's two edge lines flow straight into the hand/shoe outline.
+   */
+  function seam(limbD, w, cx, cy, r) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832); ctx.clip();
+    ctx.strokeStyle = C.white; ctx.lineWidth = w; ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D(limbD));
+    ctx.restore();
+  }
+
   // ---------------------------------------------------------------------------------------------
   // Mascot: the traced body placed with {x, y, s, rot} (anchor = body bottom centre 527,670).
   // ---------------------------------------------------------------------------------------------
@@ -163,7 +175,7 @@ function makeKit(canvas, opts, BODY) {
    */
   function mascot(pl, { back = [], front = [], hands = [], shoes = [], face = {} } = {}) {
     back.forEach((l) => limb(l.d, l.w || 13));
-    shoes.forEach((sh) => shoe(sh.x, sh.y, sh.toe, sh.ang || 0));
+    shoes.forEach((sh) => { shoe(sh.x, sh.y, sh.toe, sh.ang || 0); if (sh.leg) seam(sh.leg, 13, sh.x, sh.y - 2, 13); });
     ctx.save();
     ctx.translate(pl.x, pl.y); ctx.rotate((pl.rot || 0) * Math.PI / 180); ctx.scale(pl.s, pl.s); ctx.translate(-ANCHOR[0], -ANCHOR[1]);
     const lw = LW / pl.s;
@@ -196,7 +208,10 @@ function makeKit(canvas, opts, BODY) {
     }
     ctx.restore();
     front.forEach((l) => limb(l.d, l.w || 13));
-    hands.forEach((h) => mitten(h.x, h.y, h.ang, h.s || 1.05, h.flip || 1, h.pose || 'open'));
+    hands.forEach((h) => {
+      mitten(h.x, h.y, h.ang, h.s || 1.05, h.flip || 1, h.pose || 'open');
+      if (h.arm) seam(h.arm, 13, h.x, h.y, 17 * (h.s || 1.05));
+    });
     return placer(pl);
   }
 
