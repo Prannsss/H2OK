@@ -2,10 +2,14 @@ package com.h2ok.prannsss.app.di;
 
 import com.h2ok.prannsss.app.data.firebase.FirebaseAuthRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreAddressRepository;
+import com.h2ok.prannsss.app.data.firebase.FirestoreCatalogRepository;
+import com.h2ok.prannsss.app.data.firebase.FirestoreInventoryRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreStationRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreUserRepository;
 import com.h2ok.prannsss.app.data.repo.AddressRepository;
 import com.h2ok.prannsss.app.data.repo.AuthRepository;
+import com.h2ok.prannsss.app.data.repo.CatalogRepository;
+import com.h2ok.prannsss.app.data.repo.InventoryRepository;
 import com.h2ok.prannsss.app.data.repo.StationRepository;
 import com.h2ok.prannsss.app.data.repo.UserRepository;
 
@@ -40,4 +44,14 @@ public abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract StationRepository bindStation(FirestoreStationRepository impl);
+
+    /** Binds the catalog. */
+    @Binds
+    @Singleton
+    abstract CatalogRepository bindCatalog(FirestoreCatalogRepository impl);
+
+    /** Binds inventory. */
+    @Binds
+    @Singleton
+    abstract InventoryRepository bindInventory(FirestoreInventoryRepository impl);
 }

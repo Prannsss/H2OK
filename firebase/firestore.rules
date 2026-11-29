@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// H2OK Firestore security rules v1 (Stage 1: accounts and profiles).
+// H2OK Firestore security rules v2 (Stage 1: accounts and profiles; Stage 2: catalog and stock).
 // Spark plan: no Cloud Functions, so these rules are the only server-side protection.
 // Anything not matched below is denied by default.
 service cloud.firestore {
@@ -127,6 +127,112 @@ service cloud.firestore {
             && request.resource.data.address is string && request.resource.data.address.size() <= 500
             && request.resource.data.landmark is string && request.resource.data.landmark.size() <= 200);
       allow delete: if isOwner() || isSelf(cid);
+    }
+
+    // ---------- station/catalogSeed (one-time seed marker) ----------
+    match /station/catalogSeed {
+      allow get: if signedIn();
+      allow create: if isOwner();
+    }
+
+    // ---------- catalog (read: any signed-in user, write: owner) ----------
+    function validName(v) {
+      return v is string && v.size() >= 1 && v.size() <= 40;
+    }
+
+    function validMoney(v) {
+      return v is int && v >= 0;
+    }
+
+    match /containerSizes/{id} {
+      function validSize(d) {
+        return d.keys().hasOnly(['name', 'shortName', 'litersMilli', 'icon', 'sortOrder', 'active'])
+          && d.keys().hasAll(['name', 'shortName', 'litersMilli', 'sortOrder', 'active'])
+          && validName(d.name)
+          && validName(d.shortName)
+          && d.litersMilli is int && d.litersMilli > 0
+          && (!('icon' in d) || (d.icon is string && d.icon.size() <= 40))
+          && d.sortOrder is int
+          && d.active is bool;
+      }
+      allow read: if signedIn();
+      allow create, update: if isOwner() && validSize(request.resource.data);
+    }
+
+    match /waterTypes/{id} {
+      function validType(d) {
+        return d.keys().hasOnly(['name', 'sortOrder', 'active'])
+          && d.keys().hasAll(['name', 'sortOrder', 'active'])
+          && validName(d.name)
+          && d.sortOrder is int
+          && d.active is bool;
+      }
+      allow read: if signedIn();
+      allow create, update: if isOwner() && validType(request.resource.data);
+    }
+
+    match /refillPrices/{id} {
+      function validPrice(d) {
+        return d.keys().hasOnly(['sizeId', 'waterTypeId', 'price', 'active', 'recipe'])
+          && d.keys().hasAll(['sizeId', 'waterTypeId', 'price', 'active'])
+          && d.sizeId is string && d.sizeId.size() > 0
+          && d.waterTypeId is string && d.waterTypeId.size() > 0
+          && id == d.sizeId + '_' + d.waterTypeId
+          && validMoney(d.price)
+          && d.active is bool
+          && (!('recipe' in d) || d.recipe is map);
+      }
+      allow read: if signedIn();
+      allow create, update: if isOwner() && validPrice(request.resource.data);
+    }
+
+    match /addonProducts/{id} {
+      function validAddon(d) {
+        return d.keys().hasOnly(['name', 'price', 'active', 'sortOrder', 'recipe'])
+          && d.keys().hasAll(['name', 'price', 'active', 'sortOrder'])
+          && validName(d.name)
+          && validMoney(d.price)
+          && d.active is bool
+          && d.sortOrder is int
+          && (!('recipe' in d) || d.recipe is map);
+      }
+      allow read: if signedIn();
+      allow create, update: if isOwner() && validAddon(request.resource.data);
+    }
+
+    // ---------- inventory and stock movements (owner only) ----------
+    match /inventory/{id} {
+      function validItem(d) {
+        return d.keys().hasOnly(['name', 'unit', 'onHandMilli', 'reorderLevelMilli', 'lastStockInAt'])
+          && d.keys().hasAll(['name', 'unit'])
+          && validName(d.name)
+          && d.unit in ['liters', 'pieces']
+          && (!('onHandMilli' in d) || d.onHandMilli is int)
+          && (!('reorderLevelMilli' in d) || (d.reorderLevelMilli is int && d.reorderLevelMilli >= 0))
+          && (!('lastStockInAt' in d) || isTimestampOrNull(d.lastStockInAt));
+      }
+      allow read: if isOwner();
+      allow create, update: if isOwner() && validItem(request.resource.data);
+    }
+
+    match /stockMovements/{id} {
+      function validMovement(d) {
+        return d.keys().hasOnly(['itemId', 'type', 'qtyMilli', 'cost', 'reason', 'note', 'at'])
+          && d.keys().hasAll(['itemId', 'type', 'qtyMilli', 'at'])
+          && d.itemId is string && d.itemId.size() > 0
+          && d.type in ['in', 'adjust']
+          && d.qtyMilli is int && d.qtyMilli != 0
+          && (d.type != 'in' || d.qtyMilli > 0)
+          && (d.type != 'adjust'
+              || ('reason' in d && d.reason in ['damaged', 'lost', 'count_correction', 'other']))
+          && (d.type != 'in' || !('reason' in d))
+          && (!('cost' in d) || (d.type == 'in' && validMoney(d.cost)))
+          && (!('note' in d) || (d.note is string && d.note.size() <= 200))
+          && d.at is timestamp;
+      }
+      allow read: if isOwner();
+      allow create: if isOwner() && validMovement(request.resource.data);
+      allow update, delete: if false;
     }
 
     // ---------- station/settings ----------
