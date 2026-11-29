@@ -1,265 +1,203 @@
-// Drawing kit for the H2OK onboarding illustrations. Runs in a browser canvas.
-// All coordinates are in a 1024 x 1024 design space; the kit scales to the canvas size.
+// Drawing kit for the H2OK onboarding scenes. Runs in a browser canvas (see render_scene.js).
+// Coordinates are in a 1024 x 1024 design space. The mascot body, its ball and its halftone dots
+// come from the traced scene-1 reference (scenes/body.json), so every scene uses the same sprite.
 /* exported makeKit */
 
 /** Builds the drawing helpers for one canvas. */
-function makeKit(canvas, opts) {
+function makeKit(canvas, opts, BODY) {
   const S = canvas.width / 1024;
   const ctx = canvas.getContext('2d');
   const C = {
-    navy: '#0E212F', white: '#FFFFFF', ocean: '#016895', ring: '#449BC8', jug: '#5EAFDC',
-    jugDark: '#4A9CCB', pale: '#D3E9F8', paleDark: '#B9D9EF', teal: '#8EEDE9', scooter: '#4FB7AE',
-    scooterDark: '#3C9E96', drop: '#57AAD2', tongue: '#F08A8F', tire: '#5E6E7E', hub: '#C9D3DD',
-    seat: '#1F3B57', ground: '#CFE6F2',
+    navy: '#0E212F', white: '#FFFFFF', ocean: '#016895', face: '#0F6896', jug: '#5EAFDC',
+    jugDark: '#4A9CCB', pale: '#D6EBF8', paleDark: '#BCDCF0', teal: '#8EEDE9', scooter: '#5BBFB5',
+    seat: '#1F3B57', tire: '#33465A', hub: '#C9D3DD', ground: '#CFE6F2', wood: '#E7EEF4',
     free: opts.night ? '#D3E9F8' : '#0E212F',
   };
-
-  let seed = opts.seed || 7;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const LW = 3.8;
 
   const svgNS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(svgNS, 'svg');
   document.body.appendChild(svg);
-  function measure(d) {
-    const p = document.createElementNS(svgNS, 'path');
-    p.setAttribute('d', d);
-    svg.appendChild(p);
-    return p;
-  }
-  function samples(d, step) {
-    const p = measure(d);
-    const len = p.getTotalLength();
-    const pts = [];
+  function measure(d) { const p = document.createElementNS(svgNS, 'path'); p.setAttribute('d', d); svg.appendChild(p); return p; }
+  function samples(d, step = 1.5) {
+    const p = measure(d); const len = p.getTotalLength(); const pts = [];
     for (let s = 0; s <= len; s += step) { const q = p.getPointAtLength(s); pts.push([q.x, q.y]); }
-    const q = p.getPointAtLength(len); pts.push([q.x, q.y]);
-    svg.removeChild(p);
-    return pts;
+    const q = p.getPointAtLength(len); pts.push([q.x, q.y]); svg.removeChild(p); return pts;
   }
   function bbox(d) { const p = measure(d); const b = p.getBBox(); svg.removeChild(p); return b; }
 
-  /** Hand-drawn polyline: a slow wobble along the normal. */
-  function wobbly(d, amp = 0.9) {
-    const pts = samples(d, 2);
-    const ph1 = rnd() * 6.28, ph2 = rnd() * 6.28;
-    return pts.map(([x, y], i) => {
-      const a = i > 0 ? pts[i - 1] : pts[Math.min(1, pts.length - 1)];
-      let nx = -(y - a[1]), ny = x - a[0];
-      const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
-      const w = amp * (Math.sin(i * 0.09 + ph1) * 0.6 + Math.sin(i * 0.23 + ph2) * 0.4);
-      return [x + nx * w, y + ny * w];
-    });
-  }
-  function polyPath(pts, close) {
-    const p = new Path2D();
-    pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
-    if (close) p.closePath();
-    return p;
-  }
-  function ink(d, w = 3.2, color = C.navy, close = false) {
-    ctx.save();
-    ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.stroke(polyPath(wobbly(d), close));
-    ctx.restore();
-  }
   function fill(d, color) { ctx.fillStyle = color; ctx.fill(new Path2D(d)); }
-  function shape(d, color, w = 3.2) { fill(d, color); ink(d, w, C.navy, true); }
-  function circle(cx, cy, r) {
-    return `M ${cx + r},${cy} A ${r},${r} 0 1 1 ${cx - r},${cy} A ${r},${r} 0 1 1 ${cx + r},${cy} Z`;
+  function ink(d, w = LW, color = C.navy) {
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D(d)); ctx.restore();
   }
+  function shape(d, color, w = LW) { fill(d, color); ink(d, w); }
+  const circle = (cx, cy, r) => `M ${cx + r},${cy} A ${r},${r} 0 1 1 ${cx - r},${cy} A ${r},${r} 0 1 1 ${cx + r},${cy} Z`;
+  const through = (p0, m, p1) => [2 * m[0] - (p0[0] + p1[0]) / 2, 2 * m[1] - (p0[1] + p1[1]) / 2];
+  const curve = (p0, m, p1) => { const c = through(p0, m, p1); return `M ${p0[0]},${p0[1]} Q ${c[0]},${c[1]} ${p1[0]},${p1[1]}`; };
 
-  /** Stipple dots inside `d`, densest near the edge that faces away from the light. */
-  function stipple(d, o = {}) {
-    const dir = o.dir || [0.75, 0.66], reach = o.reach || 54, spacing = o.spacing || 4.2;
-    const r = o.r || 1.05, gain = o.gain || 1.9, curve = o.curve || 2.0;
-    const path = new Path2D(d);
-    const bb = bbox(d);
-    const m = ctx.getTransform();
+  /**
+   * Halftone inside `d`: a regular hex grid (pitch 5) whose dot size grows toward the edge that
+   * faces away from the light (lower right), the same look as the traced mascot.
+   */
+  function halftone(d, o = {}) {
+    const dir = o.dir || [0.75, 0.66], reach = o.reach || 54, rmax = o.rmax || 1.5, pitch = o.pitch || 5;
+    const gain = o.gain || 1.6, curveK = o.curve || 1.3, rmin = 0.42;
+    const path = new Path2D(d); const bb = bbox(d); const m = ctx.getTransform();
     const inside = (x, y) => { const p = m.transformPoint({ x, y }); return ctx.isPointInPath(path, p.x, p.y); };
-    ctx.save();
-    ctx.fillStyle = o.color || C.navy;
-    for (let y = bb.y; y < bb.y + bb.height; y += spacing) {
-      for (let x = bb.x + ((Math.round(y / spacing) % 2) * spacing) / 2; x < bb.x + bb.width; x += spacing) {
-        const px = x + (rnd() - 0.5) * 0.8, py = y + (rnd() - 0.5) * 0.8;
-        if (!inside(px, py)) continue;
+    ctx.save(); ctx.fillStyle = o.color || C.navy;
+    const dy = pitch * Math.sqrt(3) / 2;
+    for (let row = Math.floor(bb.y / dy); row * dy < bb.y + bb.height; row++) {
+      const y = row * dy;
+      for (let x = Math.floor(bb.x / pitch) * pitch + ((row % 2) ? pitch / 2 : 0); x < bb.x + bb.width; x += pitch) {
+        if (!inside(x, y)) continue;
         let k = 0, wsum = 0;
-        for (let t = 6; t <= reach; t += 6) {
-          const wt = 1 - t / (reach + 6);
-          wsum += wt;
-          if (!inside(px + dir[0] * t, py + dir[1] * t)) k += wt;
-        }
-        const prob = Math.pow(Math.min(1, (k / wsum) * gain), curve);
-        if (rnd() < prob) { ctx.beginPath(); ctx.arc(px, py, r, 0, 6.2832); ctx.fill(); }
+        for (let t = 6; t <= reach; t += 6) { const wt = 1 - t / (reach + 6); wsum += wt; if (!inside(x + dir[0] * t, y + dir[1] * t)) k += wt; }
+        const v = Math.pow(Math.min(1, (k / wsum) * gain), curveK);
+        const r = rmax * Math.sqrt(v);
+        if (r >= rmin) { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }
       }
     }
     ctx.restore();
   }
 
-  function sparkle(cx, cy, r, fillColor = null, w = 3) {
+  function sparkle(cx, cy, r, fillColor = null) {
     const k = r * 0.18;
     const d = `M ${cx},${cy - r} Q ${cx + k},${cy - k} ${cx + r * 0.62},${cy} Q ${cx + k},${cy + k} ${cx},${cy + r} ` +
       `Q ${cx - k},${cy + k} ${cx - r * 0.62},${cy} Q ${cx - k},${cy - k} ${cx},${cy - r} Z`;
     if (fillColor) fill(d, fillColor);
-    ink(d, w, fillColor ? C.navy : C.free, true);
+    ink(d, 3.4, fillColor ? C.navy : C.free);
   }
-  function plus(cx, cy, r) {
-    ink(`M ${cx - r},${cy} L ${cx + r},${cy}`, 2.8, C.free);
-    ink(`M ${cx},${cy - r} L ${cx},${cy + r}`, 2.8, C.free);
-  }
+  function plus(cx, cy, r) { ink(`M ${cx - r},${cy} L ${cx + r},${cy} M ${cx},${cy - r} L ${cx},${cy + r}`, 3, C.free); }
   function groundShadow(cx, cy, rx, ry) {
     const d = `M ${cx + rx},${cy} A ${rx},${ry} 0 1 1 ${cx - rx},${cy} A ${rx},${ry} 0 1 1 ${cx + rx},${cy} Z`;
     fill(d, C.ground);
-    stipple(d, { reach: 14, spacing: 4.4, r: 0.9, gain: 1.4, dir: [0, 1], curve: 1.4, color: '#7FA3C2' });
+    halftone(d, { dir: [0, 1], reach: 18, rmax: 1.3, gain: 1.2, color: '#7FA3C2' });
   }
 
-  /** 5-gallon jug, bottom centre (cx, by), width w, height h, rotated `deg`, raised ribs. */
-  function jug(cx, by, w, h, deg = 0, ribs = [0.32, 0.78], empty = false) {
-    ctx.save();
-    ctx.translate(cx, by); ctx.rotate(deg * Math.PI / 180); ctx.translate(-cx, -by);
+  /** 5-gallon jug, bottom centre (cx, by), size w x h, rotated `deg`, with raised ribs. */
+  function jug(cx, by, w, h, deg = 0, empty = false, ribs = [0.3, 0.78]) {
+    ctx.save(); ctx.translate(cx, by); ctx.rotate(deg * Math.PI / 180); ctx.translate(-cx, -by);
     const body0 = empty ? C.pale : C.jug, rib0 = empty ? C.paleDark : C.jugDark;
     const x0 = cx - w / 2, x1 = cx + w / 2, top = by - h;
     const capH = h * 0.075, neckW = w * 0.3, capW = w * 0.36;
     const shoulder = top + h * 0.3, neckBase = top + capH + h * 0.05;
-    const body = `M ${x0 + 14},${by} Q ${x0},${by} ${x0},${by - 14} L ${x0},${shoulder} ` +
+    const body = `M ${x0 + 12},${by} Q ${x0},${by} ${x0},${by - 12} L ${x0},${shoulder} ` +
       `C ${x0},${neckBase + h * 0.05} ${cx - neckW / 2 - w * 0.12},${neckBase + 4} ${cx - neckW / 2},${neckBase} ` +
       `L ${cx - neckW / 2},${top + capH} L ${cx + neckW / 2},${top + capH} L ${cx + neckW / 2},${neckBase} ` +
       `C ${cx + neckW / 2 + w * 0.12},${neckBase + 4} ${x1},${neckBase + h * 0.05} ${x1},${shoulder} ` +
-      `L ${x1},${by - 14} Q ${x1},${by} ${x1 - 14},${by} Z`;
+      `L ${x1},${by - 12} Q ${x1},${by} ${x1 - 12},${by} Z`;
     fill(body, body0);
-    stipple(body, { reach: 36, spacing: 4.0, r: 0.95, gain: 2.0, dir: [1, 0.2], curve: 1.6 });
-    stipple(body, { reach: 20, spacing: 4.2, r: 0.95, gain: 1.6, dir: [0, 1], curve: 1.8 });
-    ink(body, 3.2, C.navy, true);
+    halftone(body, { dir: [1, 0.15], reach: 30, rmax: 1.35, gain: 1.6 });
+    halftone(body, { dir: [0, 1], reach: 18, rmax: 1.2, gain: 1.4 });
+    ink(body, 3.4);
     ribs.forEach((f) => {
       const y = top + h * f;
       const rib = `M ${x0 - 4},${y - 7} Q ${x0 - 6},${y} ${x0 - 4},${y + 7} L ${x1 + 4},${y + 7} Q ${x1 + 6},${y} ${x1 + 4},${y - 7} Z`;
-      fill(rib, rib0);
-      stipple(rib, { reach: 10, spacing: 3.4, r: 0.9, gain: 1.2, dir: [0, 1], curve: 1 });
-      ink(rib, 3, C.navy, true);
+      fill(rib, rib0); halftone(rib, { dir: [0, 1], reach: 12, rmax: 1.1, gain: 1.2 }); ink(rib, 3.2);
     });
-    ink(`M ${x0 + 12},${shoulder + 8} L ${x0 + 12},${shoulder + 24}`, 3.4, C.white);
-    ink(`M ${x0 + 12},${top + h * 0.5} L ${x0 + 12},${top + h * 0.6}`, 3.4, C.white);
-    ink(`M ${cx - neckW / 2 - 6},${neckBase + 10} C ${cx - neckW / 2 - 14},${neckBase + 14} ${x0 + 14},${neckBase + 24} ${x0 + 10},${neckBase + 30}`, 3, C.white);
+    ink(`M ${x0 + 11},${shoulder + 8} L ${x0 + 11},${shoulder + 22}`, 3.4, C.white);
+    ink(`M ${x0 + 11},${top + h * 0.5} L ${x0 + 11},${top + h * 0.6}`, 3.4, C.white);
+    ink(`M ${cx - neckW / 2 - 6},${neckBase + 10} C ${cx - neckW / 2 - 14},${neckBase + 14} ${x0 + 14},${neckBase + 22} ${x0 + 10},${neckBase + 28}`, 3, C.white);
     shape(`M ${cx - capW / 2},${top + capH} L ${cx - capW / 2},${top + 4} Q ${cx - capW / 2},${top} ${cx - capW / 2 + 4},${top} ` +
-      `L ${cx + capW / 2 - 4},${top} Q ${cx + capW / 2},${top} ${cx + capW / 2},${top + 4} L ${cx + capW / 2},${top + capH} Z`, body0, 3);
-    ink(`M ${cx - neckW / 2 - 4},${top + capH + 5} L ${cx + neckW / 2 + 4},${top + capH + 5}`, 3);
+      `L ${cx + capW / 2 - 4},${top} Q ${cx + capW / 2},${top} ${cx + capW / 2},${top + 4} L ${cx + capW / 2},${top + capH} Z`, body0, 3.2);
+    ink(`M ${cx - neckW / 2 - 4},${top + capH + 5} L ${cx + neckW / 2 + 4},${top + capH + 5}`, 3.2);
     ctx.restore();
   }
 
-  /** A soft rounded hand with finger creases; fingers point along `ang` (radians, 0 = right). */
-  function mitten(x, y, ang, s = 1, flip = 1) {
-    ctx.save();
-    ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s, s * flip);
-    const hand = 'M -8,-9 C 0,-15 16,-15 22,-8 C 27,-2 27,8 21,12 C 14,17 -2,16 -8,10 C -12,5 -12,-4 -8,-9 Z';
+  /** Soft rounded hand like the reference: a palm with a thumb bump and one finger crease. */
+  function mitten(x, y, ang, s = 1, flip = 1, pose = 'open') {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s, s * flip);
+    const hand = pose === 'grip'
+      ? 'M -8,-10 C 2,-15 15,-13 19,-6 C 23,1 22,9 16,12 C 9,16 -3,14 -8,9 C -12,4 -12,-5 -8,-10 Z'
+      : 'M -8,-9 C 0,-15 16,-15 22,-8 C 27,-2 27,8 21,12 C 14,17 -2,16 -8,10 C -12,5 -12,-4 -8,-9 Z';
     ctx.fillStyle = C.white; ctx.strokeStyle = C.navy; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.fill(new Path2D(hand));
-    ctx.lineWidth = 3.2; ctx.stroke(new Path2D(hand));
-    ctx.lineWidth = 2.6; ctx.stroke(new Path2D('M 2,-12 C 4,-21 14,-22 16,-15'));
-    ctx.lineWidth = 2.2; ctx.stroke(new Path2D('M 12,-1 C 16,-1 19,1 20,4 M 10,6 C 13,6 16,8 16,10'));
+    ctx.fill(new Path2D(hand)); ctx.lineWidth = 3.4; ctx.stroke(new Path2D(hand));
+    ctx.lineWidth = 2.8; ctx.stroke(new Path2D('M 2,-12 C 4,-21 14,-22 16,-15'));
+    ctx.lineWidth = 2.4; ctx.stroke(new Path2D(pose === 'grip' ? 'M 8,-2 C 12,-2 15,0 16,3 M 6,5 C 9,5 12,7 12,9' : 'M 12,-1 C 16,-1 19,1 20,4'));
     ctx.restore();
   }
 
-  // ---------------------------------------------------------------------------------------------
-  // Mascot. Its body is drawn in the "character frame" of scene 1 (body bottom centre 527,670)
-  // and placed with {x, y, s, rot}. Limbs are given in the character frame too and mapped with T.
-  // ---------------------------------------------------------------------------------------------
-  const BODY = 'M 538,272 C 500,300 455,330 425,380 C 395,425 382,470 383,520 ' +
-    'C 384,580 410,630 455,655 C 490,672 560,675 600,655 C 650,632 690,590 700,540 ' +
-    'C 708,500 700,470 688,440 C 705,440 720,420 716,395 C 712,370 685,360 664,372 ' +
-    'C 660,340 652,300 640,270 C 625,232 605,200 572,190 C 545,183 520,196 513,222 ' +
-    'C 508,245 518,262 530,268 Z';
-  const ANCHOR = [527, 670];
+  /** Small rounded shoe; ankle at (x, y), toe toward `toe` (-1 left, 1 right). */
+  function shoe(x, y, toe, ang = 0) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(toe, 1);
+    const d = 'M -8,-6 C 4,-9 24,-8 32,0 C 37,6 33,12 24,12 L -4,12 C -12,12 -15,-2 -8,-6 Z';
+    fill(d, C.white);
+    halftone(d, { dir: [0, 1], reach: 10, rmax: 1.1, gain: 1.3 });
+    ink(d, 3.4);
+    ctx.restore();
+  }
 
+  /** A noodle limb drawn like the reference: white tube with two outline edges, open at the root. */
+  function limb(d, w = 13) {
+    const pts = samples(d, 1.2);
+    const off = (sgn) => pts.map(([x, y], i) => {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+      return [x + sgn * nx * (w / 2 + LW / 2 - 0.5), y + sgn * ny * (w / 2 + LW / 2 - 0.5)];
+    });
+    const line = (p) => p.map(([x, y], i) => `${i ? 'L' : 'M'} ${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+    ctx.save();
+    ctx.strokeStyle = C.white; ctx.lineWidth = w + 1; ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D(d)); ctx.restore();
+    // shading strip along the lower edge
+    const lower = off(1), upper = off(-1);
+    ctx.save(); ctx.clip(new Path2D(line(upper) + ' ' + line(lower.slice().reverse()).replace(/^M/, 'L') + ' Z'));
+    halftone(line(lower) + ' ' + line(pts.slice().reverse()).replace(/^M/, 'L') + ' Z', { dir: [0.3, 1], reach: 7, rmax: 0.95, gain: 1.1, curve: 1.6 });
+    ctx.restore();
+    ink(line(upper), LW); ink(line(lower), LW);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Mascot: the traced body placed with {x, y, s, rot} (anchor = body bottom centre 527,670).
+  // ---------------------------------------------------------------------------------------------
+  const ANCHOR = [527, 670];
   function placer(pl) {
     const a = (pl.rot || 0) * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
-    return (x, y) => {
-      const dx = (x - ANCHOR[0]) * pl.s, dy = (y - ANCHOR[1]) * pl.s;
-      return [pl.x + dx * cs - dy * sn, pl.y + dx * sn + dy * cs];
-    };
+    return (x, y) => { const dx = (x - ANCHOR[0]) * pl.s, dy = (y - ANCHOR[1]) * pl.s; return [pl.x + dx * cs - dy * sn, pl.y + dx * sn + dy * cs]; };
   }
-  /** Maps every coordinate pair of an absolute M/L/C/Q path through T. */
-  function mapPath(d, T) {
-    return d.replace(/(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/g, (m, x, y) => {
-      const [X, Y] = T(parseFloat(x), parseFloat(y));
-      return `${X.toFixed(1)},${Y.toFixed(1)}`;
-    });
-  }
-
   /**
-   * Draws the mascot.
-   * pl: {x, y, s, rot} placement of the body anchor.
-   * limbs: [{d, w?, world?}] arm/leg centre lines (character frame unless world=true).
-   * shoes: [{d, world?}] shoe outlines. hands: [{x, y, ang, s?, flip?, world?}].
-   * face: {mouth: 'smile'|'open', look: [dx, dy]}. under(): drawn after the silhouette (e.g. a phone).
+   * pl: placement. back/front: limbs [{d, w?}] in scene coordinates (back = behind the body).
+   * hands: [{x, y, ang, s?, flip?, pose?}] in scene coordinates. shoes: [{x, y, toe, ang?}].
+   * face: {mouth?} (the icon face, tilted along the body axis).
    */
-  function mascot(pl, limbs, shoes, hands, face = {}, after = null) {
-    const T = placer(pl);
-    const LW = 3.4;
-    const limbPaths = limbs.map((l) => ({ d: l.world ? l.d : mapPath(l.d, T), w: (l.w || 13) * (l.world ? 1 : pl.s) }));
-    const shoePaths = shoes.map((sh) => (sh.world ? sh.d : mapPath(sh.d, T)));
-    const body = (fn) => {
-      ctx.save();
-      ctx.translate(pl.x, pl.y); ctx.rotate((pl.rot || 0) * Math.PI / 180); ctx.scale(pl.s, pl.s);
-      ctx.translate(-ANCHOR[0], -ANCHOR[1]);
-      fn();
-      ctx.restore();
-    };
+  function mascot(pl, { back = [], front = [], hands = [], shoes = [], face = {} } = {}) {
+    back.forEach((l) => limb(l.d, l.w || 13));
+    shoes.forEach((sh) => shoe(sh.x, sh.y, sh.toe, sh.ang || 0));
+    ctx.save();
+    ctx.translate(pl.x, pl.y); ctx.rotate((pl.rot || 0) * Math.PI / 180); ctx.scale(pl.s, pl.s); ctx.translate(-ANCHOR[0], -ANCHOR[1]);
     const lw = LW / pl.s;
-    // navy pass
-    ctx.save();
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = C.navy; ctx.fillStyle = C.navy;
-    limbPaths.forEach((l) => { ctx.lineWidth = l.w + 2 * LW; ctx.stroke(polyPath(wobbly(l.d, 0.5))); });
-    shoePaths.forEach((d) => { ctx.lineWidth = 2 * LW; const p = polyPath(wobbly(d, 0.4), true); ctx.fill(p); ctx.stroke(p); });
-    ctx.restore();
-    body(() => {
-      ctx.save();
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = C.navy; ctx.fillStyle = C.navy;
-      ctx.lineWidth = 2 * lw;
-      const p = polyPath(wobbly(BODY, 0.8), true); ctx.fill(p); ctx.stroke(p);
+    ctx.save(); ctx.strokeStyle = C.navy; ctx.lineWidth = 2 * lw; ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D(BODY.d)); ctx.restore();
+    fill(BODY.d, C.white);
+    ctx.fillStyle = C.navy;
+    BODY.dots.forEach(([x, y, r]) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); });
+    const [bx, by, br] = BODY.ball;
+    fill(circle(bx, by, br), C.white);
+    halftone(circle(bx, by, br), { dir: [0.4, -0.9], reach: 22, rmax: 1.4, gain: 1.5 });
+    ink(circle(bx, by, br), lw * 0.95);
+    // icon face, tilted along the body axis (base 527,670 -> tip 572,190)
+    const tilt = Math.atan2(572 - 527, 670 - 190), D = 128, L = [452, 468];
+    const R = [L[0] + D * Math.cos(tilt), L[1] + D * Math.sin(tilt)];
+    const dot = (x, y, r, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); };
+    const eye = ([x, y], Rr, pu, hi) => { dot(x, y, Rr, C.face); dot(x, y, Rr * 0.85, C.white); dot(x + pu[0] * Rr, y + pu[1] * Rr, pu[2] * Rr, C.face); dot(x + hi[0] * Rr, y + hi[1] * Rr, hi[2] * Rr, C.white); };
+    eye(L, 0.354 * D, [-0.003, -0.187, 0.695], [0.248, -0.538, 0.237]);
+    eye(R, 0.332 * D, [-0.088, -0.157, 0.733], [0.136, -0.525, 0.252]);
+    const ux = Math.cos(tilt), uy = Math.sin(tilt);
+    const mx = L[0] + ux * 0.514 * D - uy * 0.121 * D, my = L[1] + uy * 0.514 * D + ux * 0.121 * D;
+    ctx.save(); ctx.strokeStyle = C.face; ctx.lineWidth = 0.044 * D; ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (face.mouth === 'open') {
       ctx.restore();
-    });
-    // white pass
-    ctx.save();
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = C.white; ctx.fillStyle = C.white;
-    limbPaths.forEach((l) => { ctx.lineWidth = l.w; ctx.stroke(new Path2D(l.d)); });
-    shoePaths.forEach((d) => ctx.fill(new Path2D(d)));
+      const m = `M ${mx - 18},${my - 4} Q ${mx},${my + 1} ${mx + 18},${my - 4} Q ${mx + 16},${my + 20} ${mx},${my + 21} Q ${mx - 16},${my + 20} ${mx - 18},${my - 4} Z`;
+      fill(m, C.face);
+    } else {
+      ctx.arc(mx, my, 0.083 * D, tilt - 13 * Math.PI / 180, tilt + 158 * Math.PI / 180); ctx.stroke(); ctx.restore();
+    }
     ctx.restore();
-    body(() => {
-      fill(BODY, C.white);
-      stipple(BODY, { reach: 54, spacing: 4.2 / pl.s, r: 1.1 / pl.s, gain: 1.9, curve: 2.2 });
-      stipple(BODY, { reach: 24, spacing: 4.2 / pl.s, r: 1.0 / pl.s, gain: 1.5, dir: [-0.3, 1], curve: 2.4 });
-      ink('M 668,392 C 676,383 692,386 694,398 C 695,406 690,412 684,414', 3 / pl.s);
-      const ball = circle(545, 247, 28);
-      fill(ball, C.white);
-      stipple(ball, { reach: 22, spacing: 3.6 / pl.s, r: 0.9 / pl.s, gain: 1.6, dir: [0.4, -0.9] });
-      ink(ball, LW / pl.s, C.navy, true);
-      const look = face.look || [0, 0];
-      const eye = (cx, cy, px, py) => {
-        shape(circle(cx, cy, 42), C.ring, 3.2 / pl.s);
-        shape(circle(cx, cy, 31), C.white, 2.6 / pl.s);
-        fill(circle(px + look[0], py + look[1], 25), C.navy);
-        fill(circle(px + look[0] + 10, py + look[1] - 8, 11), C.white);
-        ink(`M ${cx - 22},${cy - 12} C ${cx - 26},${cy + 2} ${cx - 20},${cy + 16} ${cx - 8},${cy + 22}`, 2.2 / pl.s, C.white);
-      };
-      eye(455, 466, 463, 472);
-      eye(580, 478, 579, 480);
-      ink('M 498,500 C 499,508 511,510 513,500', 3 / pl.s);
-      if (face.mouth === 'open') {
-        const m = 'M 474,520 C 490,526 530,526 546,518 C 544,546 528,560 510,560 C 492,560 476,546 474,520 Z';
-        fill(m, C.navy);
-        ctx.save(); ctx.clip(new Path2D(m)); fill(circle(511, 562, 18), C.tongue); ctx.restore();
-        ink(m, 3 / pl.s, C.navy, true);
-      } else {
-        ink('M 466,512 C 466,520 472,523 478,522 C 488,536 498,544 512,544 C 526,544 538,536 545,524 C 551,526 556,520 554,512', 3.2 / pl.s);
-      }
-      ink('M 407,512 L 410,518', 2.4 / pl.s); ink('M 415,510 L 418,516', 2.4 / pl.s); ink('M 423,511 L 425,516', 2.2 / pl.s);
-      ink('M 602,528 L 605,534', 2.4 / pl.s); ink('M 610,526 L 613,532', 2.4 / pl.s); ink('M 618,527 L 620,532', 2.2 / pl.s);
-    });
-    if (after) after(T);
-    hands.forEach((h) => {
-      const [x, y] = h.world ? [h.x, h.y] : T(h.x, h.y);
-      const ang = h.world ? h.ang : h.ang + (pl.rot || 0) * Math.PI / 180;
-      mitten(x, y, ang, (h.s || 1.05) * (h.world ? 1 : pl.s / 1), h.flip || 1);
-    });
-    return T;
+    front.forEach((l) => limb(l.d, l.w || 13));
+    hands.forEach((h) => mitten(h.x, h.y, h.ang, h.s || 1.05, h.flip || 1, h.pose || 'open'));
+    return placer(pl);
   }
 
   function begin() {
@@ -269,6 +207,6 @@ function makeKit(canvas, opts) {
     ctx.setTransform(S, 0, 0, S, 0, 0);
   }
 
-  return { ctx, C, rnd, ink, fill, shape, circle, stipple, sparkle, plus, groundShadow, jug, mitten,
-    mascot, mapPath, placer, begin };
+  return { ctx, C, LW, fill, ink, shape, circle, curve, through, halftone, sparkle, plus, groundShadow, jug,
+    mitten, shoe, limb, mascot, placer, begin };
 }
