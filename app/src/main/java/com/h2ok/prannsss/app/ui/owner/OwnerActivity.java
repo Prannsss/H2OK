@@ -6,6 +6,7 @@ import androidx.activity.EdgeToEdge;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
@@ -13,12 +14,14 @@ import androidx.navigation.ui.NavigationUI;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.ActivityOwnerBinding;
 import com.h2ok.prannsss.app.ui.common.EdgeToEdgeInsets;
+import com.h2ok.prannsss.app.ui.common.appearance.AppearanceViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
 /**
  * Home of the station owner: a bottom navigation with Dashboard, Counter, Orders, Customers and
- * More. Only More has content so far; the others show a coming soon screen.
+ * Settings. Only Settings has content so far; the others show a coming soon screen. The bar
+ * follows the navigation appearance chosen in Settings.
  */
 @AndroidEntryPoint
 public class OwnerActivity extends AppCompatActivity {
@@ -34,6 +37,8 @@ public class OwnerActivity extends AppCompatActivity {
         EdgeToEdgeInsets.applyToShell(binding.ownerRoot, binding.ownerBottomNav);
         Fragment host = getSupportFragmentManager().findFragmentById(R.id.ownerNavHost);
         NavController controller = ((NavHostFragment) host).getNavController();
-        NavigationUI.setupWithNavController(binding.ownerBottomNav, controller);
+        NavigationUI.setupWithNavController(binding.ownerBottomNav.getNavigationView(), controller);
+        new ViewModelProvider(this).get(AppearanceViewModel.class).getAppearance()
+                .observe(this, binding.ownerBottomNav::setAppearance);
     }
 }

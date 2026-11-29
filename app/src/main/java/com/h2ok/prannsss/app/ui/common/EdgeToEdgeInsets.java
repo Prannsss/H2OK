@@ -8,6 +8,8 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.h2ok.prannsss.app.ui.components.PillNavigationBar;
+
 import java.util.Objects;
 
 /** Shared system-bar and keyboard inset handling for the edge-to-edge activities. */
@@ -34,8 +36,8 @@ public final class EdgeToEdgeInsets {
 
     /**
      * Insets a shell with a bottom navigation: the root keeps clear of the status bar and,
-     * while the keyboard is open, the keyboard; the navigation bar pads itself for the gesture
-     * area and is hidden while the keyboard is open.
+     * while the keyboard is open, the keyboard; the navigation bar handles the gesture area
+     * itself (a {@link PillNavigationBar} gets the inset, other views are padded) and is hidden while the keyboard is open.
      *
      * @param root the shell's root view, not null
      * @param bottomNav the bottom navigation, or null when the shell has none
@@ -48,7 +50,11 @@ public final class EdgeToEdgeInsets {
             boolean keyboardShown = keyboard > bars.bottom;
             view.setPadding(bars.left, bars.top, bars.right, keyboardShown ? keyboard : 0);
             if (bottomNav != null) {
-                bottomNav.setPadding(0, 0, 0, bars.bottom);
+                if (bottomNav instanceof PillNavigationBar) {
+                    ((PillNavigationBar) bottomNav).setBottomSystemInset(bars.bottom);
+                } else {
+                    bottomNav.setPadding(0, 0, 0, bars.bottom);
+                }
                 bottomNav.setVisibility(keyboardShown ? View.GONE : View.VISIBLE);
             }
             return windowInsets;

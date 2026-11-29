@@ -6,16 +6,21 @@ import androidx.activity.EdgeToEdge;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
 import com.h2ok.prannsss.app.databinding.ActivityBuyerBinding;
 import com.h2ok.prannsss.app.ui.common.EdgeToEdgeInsets;
+import com.h2ok.prannsss.app.ui.common.appearance.AppearanceViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
-/** Buyer shell: bottom navigation with Home, Orders, Schedules and Profile tabs. */
+/**
+ * Buyer shell: bottom navigation with Home, Orders, Schedules and Profile tabs, drawn in the
+ * navigation appearance chosen in Appearance.
+ */
 @AndroidEntryPoint
 public class BuyerActivity extends AppCompatActivity {
 
@@ -31,6 +36,8 @@ public class BuyerActivity extends AppCompatActivity {
 
         Fragment host = getSupportFragmentManager().findFragmentById(binding.buyerNavHost.getId());
         NavController navController = ((NavHostFragment) host).getNavController();
-        NavigationUI.setupWithNavController(binding.buyerBottomNav, navController);
+        NavigationUI.setupWithNavController(binding.buyerBottomNav.getNavigationView(), navController);
+        new ViewModelProvider(this).get(AppearanceViewModel.class).getAppearance()
+                .observe(this, binding.buyerBottomNav::setAppearance);
     }
 }

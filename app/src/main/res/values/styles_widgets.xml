@@ -72,8 +72,8 @@
     <!-- Navigation / app bar -->
     <style name="Widget.H2OK.BottomNavigation" parent="Widget.Material3Expressive.BottomNavigationView">
         <item name="android:background">?attr/colorSurfaceContainer</item>
-        <item name="itemTextAppearanceActive">@style/TextAppearance.H2OK.LabelMedium.Emphasized</item>
-        <item name="itemTextAppearanceInactive">@style/TextAppearance.H2OK.LabelMedium</item>
+        <item name="itemTextAppearanceActive">@style/TextAppearance.H2OK.LabelSmall.Emphasized</item>
+        <item name="itemTextAppearanceInactive">@style/TextAppearance.H2OK.LabelSmall</item>
     </style>
 
     <style name="Widget.H2OK.Toolbar" parent="Widget.Material3.Toolbar">

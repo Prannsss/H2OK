@@ -16,10 +16,9 @@
         app:defaultNavHost="true"
         app:navGraph="@navigation/nav_buyer" />
 
-    <com.google.android.material.bottomnavigation.BottomNavigationView
+    <com.h2ok.prannsss.app.ui.components.PillNavigationBar
         android:id="@+id/buyerBottomNav"
-        style="@style/Widget.H2OK.BottomNavigation"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:menu="@menu/menu_buyer_bottom" />
+        app:pillMenu="@menu/menu_buyer_bottom" />
 </LinearLayout>

@@ -8,4 +8,5 @@
     <attr name="colorWarningContainer" format="color|reference" />
     <attr name="colorOnWarning" format="color|reference" />
     <attr name="colorOnWarningContainer" format="color|reference" />
+    <attr name="shapeAppearanceNavigationCompact" format="reference" />
 </resources>

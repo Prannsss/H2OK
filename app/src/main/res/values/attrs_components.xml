@@ -36,4 +36,9 @@
         <attr name="amount" format="integer" />
         <attr name="animateChanges" format="boolean" />
     </declare-styleable>
+
+    <declare-styleable name="PillNavigationBar">
+        <!-- Menu resource with the navigation destinations. -->
+        <attr name="pillMenu" format="reference" />
+    </declare-styleable>
 </resources>

@@ -20,4 +20,10 @@
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>
     </style>
+
+    <!-- Compact navigation bar: large rounded top corners, flat bottom attached to the screen edge. -->
+    <style name="ShapeAppearance.H2OK.NavigationCompact" parent="ShapeAppearance.H2OK.ExtraLarge">
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
 </resources>

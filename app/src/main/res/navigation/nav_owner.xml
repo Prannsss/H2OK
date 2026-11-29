@@ -45,17 +45,25 @@
     </fragment>
 
     <navigation
-        android:id="@+id/ownerMoreGraph"
-        app:startDestination="@id/ownerMoreFragment">
+        android:id="@+id/ownerSettingsGraph"
+        app:startDestination="@id/ownerSettingsFragment">
 
         <fragment
-            android:id="@+id/ownerMoreFragment"
-            android:name="com.h2ok.prannsss.app.ui.owner.MoreFragment"
-            android:label="@string/owner_nav_more">
+            android:id="@+id/ownerSettingsFragment"
+            android:name="com.h2ok.prannsss.app.ui.owner.SettingsFragment"
+            android:label="@string/owner_nav_settings">
             <action
-                android:id="@+id/actionOwnerMoreToStationDetails"
+                android:id="@+id/actionOwnerSettingsToStationDetails"
                 app:destination="@id/ownerStationDetailsFragment" />
+            <action
+                android:id="@+id/actionOwnerSettingsToAppearance"
+                app:destination="@id/ownerAppearanceFragment" />
         </fragment>
+
+        <fragment
+            android:id="@+id/ownerAppearanceFragment"
+            android:name="com.h2ok.prannsss.app.ui.common.appearance.AppearanceFragment"
+            android:label="@string/appearance_title" />
 
         <fragment
             android:id="@+id/ownerStationDetailsFragment"

@@ -13,7 +13,7 @@
         android:icon="@drawable/ic_schedule"
         android:title="@string/buyer_tab_schedules" />
     <item
-        android:id="@+id/buyerProfileFragment"
+        android:id="@+id/buyerProfileGraph"
         android:icon="@drawable/ic_person"
         android:title="@string/buyer_tab_profile" />
 </menu>

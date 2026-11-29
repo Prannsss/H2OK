@@ -156,13 +156,21 @@
                 android:text="@string/buyer_profile_add_address"
                 app:icon="@drawable/ic_add" />
 
+            <!-- Appearance -->
+            <include
+                android:id="@+id/profileAppearanceRow"
+                layout="@layout/view_appearance_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xxl" />
+
             <!-- Account -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/profileSignOut"
                 style="@style/Widget.H2OK.Button.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xxl"
+                android:layout_marginTop="@dimen/space_md"
                 android:minHeight="@dimen/touch_target_primary"
                 android:text="@string/action_sign_out" />
 

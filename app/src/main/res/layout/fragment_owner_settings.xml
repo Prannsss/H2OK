@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/ownerMoreRoot"
+    android:id="@+id/ownerSettingsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/ownerMoreToolbar"
+        android:id="@+id/ownerSettingsToolbar"
         style="@style/Widget.H2OK.Toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="?attr/actionBarSize"
-        app:title="@string/owner_more_title" />
+        app:title="@string/owner_settings_title" />
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
@@ -30,7 +30,7 @@
             android:paddingBottom="@dimen/space_xxl">
 
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/ownerMoreStationRow"
+                android:id="@+id/ownerSettingsStationRow"
                 style="@style/Widget.H2OK.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -64,22 +64,29 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/owner_more_station"
+                            android:text="@string/owner_settings_station"
                             android:textAppearance="@style/TextAppearance.H2OK.TitleMedium.Emphasized"
                             android:textColor="?attr/colorOnSurface" />
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/owner_more_station_summary"
+                            android:text="@string/owner_settings_station_summary"
                             android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <include
+                android:id="@+id/ownerSettingsAppearanceRow"
+                layout="@layout/view_appearance_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md" />
+
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/ownerMoreSignOutRow"
+                android:id="@+id/ownerSettingsSignOutRow"
                 style="@style/Widget.H2OK.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -75,6 +76,9 @@ public class ProfileFragment extends Fragment {
 
     private void setUpButtons() {
         binding.profileAddAddress.setOnClickListener(v -> showAddressSheet(null));
+        binding.profileAppearanceRow.getRoot().setOnClickListener(v ->
+                NavHostFragment.findNavController(this)
+                        .navigate(R.id.actionBuyerProfileToAppearance));
         binding.profileSignOut.setOnClickListener(v -> confirmSignOut());
         binding.profileDeleteAccount.setOnClickListener(v -> confirmDeleteAccount());
         binding.profileRetry.setOnClickListener(v -> viewModel.retry());

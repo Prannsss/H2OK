@@ -13,33 +13,36 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.h2ok.prannsss.app.R;
-import com.h2ok.prannsss.app.databinding.FragmentOwnerMoreBinding;
+import com.h2ok.prannsss.app.databinding.FragmentOwnerSettingsBinding;
 import com.h2ok.prannsss.app.ui.LauncherActivity;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
-/** The More tab: station details and sign out. */
+/** The Settings tab: station details, appearance and sign out. */
 @AndroidEntryPoint
-public class MoreFragment extends Fragment {
+public class SettingsFragment extends Fragment {
 
-    private FragmentOwnerMoreBinding binding;
-    private MoreViewModel viewModel;
+    private FragmentOwnerSettingsBinding binding;
+    private SettingsViewModel viewModel;
 
     @NonNull
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
             @Nullable Bundle savedInstanceState) {
-        binding = FragmentOwnerMoreBinding.inflate(inflater, container, false);
+        binding = FragmentOwnerSettingsBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(this).get(MoreViewModel.class);
-        binding.ownerMoreStationRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
-                .navigate(R.id.actionOwnerMoreToStationDetails));
-        binding.ownerMoreSignOutRow.setOnClickListener(v -> confirmSignOut());
+        viewModel = new ViewModelProvider(this).get(SettingsViewModel.class);
+        binding.ownerSettingsStationRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
+                .navigate(R.id.actionOwnerSettingsToStationDetails));
+        binding.ownerSettingsAppearanceRow.getRoot().setOnClickListener(
+                v -> NavHostFragment.findNavController(this)
+                        .navigate(R.id.actionOwnerSettingsToAppearance));
+        binding.ownerSettingsSignOutRow.setOnClickListener(v -> confirmSignOut());
         viewModel.getSignedOut().observe(getViewLifecycleOwner(), event -> {
             if (event.consume() != null) {
                 openLauncher();

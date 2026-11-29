@@ -33,8 +33,22 @@
             app:argType="reference" />
     </fragment>
 
-    <fragment
-        android:id="@+id/buyerProfileFragment"
-        android:name="com.h2ok.prannsss.app.ui.buyer.ProfileFragment"
-        android:label="@string/buyer_tab_profile" />
+    <navigation
+        android:id="@+id/buyerProfileGraph"
+        app:startDestination="@id/buyerProfileFragment">
+
+        <fragment
+            android:id="@+id/buyerProfileFragment"
+            android:name="com.h2ok.prannsss.app.ui.buyer.ProfileFragment"
+            android:label="@string/buyer_tab_profile">
+            <action
+                android:id="@+id/actionBuyerProfileToAppearance"
+                app:destination="@id/buyerAppearanceFragment" />
+        </fragment>
+
+        <fragment
+            android:id="@+id/buyerAppearanceFragment"
+            android:name="com.h2ok.prannsss.app.ui.common.appearance.AppearanceFragment"
+            android:label="@string/appearance_title" />
+    </navigation>
 </navigation>
