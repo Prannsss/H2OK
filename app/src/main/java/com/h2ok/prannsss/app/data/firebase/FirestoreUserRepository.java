@@ -65,6 +65,21 @@ public final class FirestoreUserRepository implements UserRepository {
     public void completeOnboarding(@NonNull String uid, @NonNull String fullName,
             @NonNull PhoneNumber mobile, @NonNull Address firstAddress,
             @NonNull Callback<Void> callback) {
+        db.collection(FirestorePaths.STATION).document(FirestorePaths.SETTINGS_DOC).get()
+                .addOnCompleteListener(task -> {
+                    long creditLimit = StationSettings.defaults().getDefaultCreditLimitCentavos();
+                    if (task.isSuccessful() && task.getResult().exists()) {
+                        Long stored = task.getResult().getLong(FirestorePaths.DEFAULT_CREDIT_LIMIT);
+                        if (stored != null) {
+                            creditLimit = stored;
+                        }
+                    }
+                    commitOnboarding(uid, fullName, mobile, firstAddress, creditLimit, callback);
+                });
+    }
+
+    private void commitOnboarding(String uid, String fullName, PhoneNumber mobile,
+            Address firstAddress, long creditLimit, Callback<Void> callback) {
         WriteBatch batch = db.batch();
 
         Map<String, Object> user = new HashMap<>();
@@ -89,8 +104,7 @@ public final class FirestoreUserRepository implements UserRepository {
         customer.put(FirestorePaths.CUSTOMER_ADDRESS, address.singleLine());
         customer.put(FirestorePaths.CUSTOMER_LANDMARK, address.getLandmark());
         customer.put(FirestorePaths.CREDIT_ENABLED, false);
-        customer.put(FirestorePaths.CREDIT_LIMIT,
-                StationSettings.defaults().getDefaultCreditLimitCentavos());
+        customer.put(FirestorePaths.CREDIT_LIMIT, creditLimit);
         customer.put(FirestorePaths.BALANCE, INITIAL_COUNT);
         customer.put(FirestorePaths.GALLONS_HELD, INITIAL_COUNT);
         customer.put(FirestorePaths.TOTAL_SPENT, INITIAL_COUNT);
