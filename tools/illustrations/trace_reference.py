@@ -47,6 +47,31 @@ def trace(mask, turd=8, alpha=1.0, tol=0.3):
     return ''.join(parts)
 
 
+def halftone(coverage, region, pitch=5.0, sigma=5.0, rmin=0.45, rmax=1.9):
+    """Regular hex-grid halftone whose dot size follows the blurred coverage of the traced dots."""
+    reg = region.astype(float)
+    num = ndi.gaussian_filter(coverage.astype(float), sigma * UP)
+    den = ndi.gaussian_filter(reg, sigma * UP) + 1e-6
+    c = num / den
+    cell = pitch * pitch * np.sqrt(3) / 2
+    h, w = coverage.shape
+    out = []
+    row = 0
+    y = 0.0
+    while y < h / UP:
+        x = (pitch / 2) if row % 2 else 0.0
+        while x < w / UP:
+            iy, ix = int(y * UP), int(x * UP)
+            if region[iy, ix]:
+                r = float(np.sqrt(c[iy, ix] * cell / np.pi))
+                if r >= rmin:
+                    out.append([round(x, 2), round(y, 2), round(min(r, rmax), 2)])
+            x += pitch
+        y += pitch * np.sqrt(3) / 2
+        row += 1
+    return out
+
+
 def hexcol(rgb):
     return '#%02x%02x%02x' % tuple(int(v) for v in rgb)
 
@@ -54,6 +79,7 @@ def hexcol(rgb):
 def main():
     src, out = sys.argv[1], sys.argv[2]
     removes, frees = [], []
+    smooth_dots = '--smooth-dots' in sys.argv
     args = sys.argv[3:]
     for i, a in enumerate(args):
         if a in ('--remove', '--free'):
@@ -126,6 +152,9 @@ def main():
     dots = [[round(c[1] / UP, 1), round(c[0] / UP, 1), round(float(np.sqrt(a / np.pi)) / UP, 2)]
             for c, a in zip(centers, dsz)
             if not np.isnan(c[0]) and objects[int(round(c[0])), int(round(c[1]))]]
+
+    if smooth_dots:
+        dots = halftone(dots_mask & objects, objects & ~line_ink)
 
     # coloured fills inside objects: classify non-ink, non-light object pixels by colour
     colour = objects & ~ink & ~light

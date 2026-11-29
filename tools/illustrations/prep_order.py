@@ -87,6 +87,15 @@ def main():
         d.ellipse([(cx - r) * K, (cy - r) * K, (cx + r) * K, (cy + r) * K], fill=(255, 255, 255))
     for box in [(460, 492, 562, 553), (398, 502, 432, 524), (594, 518, 628, 542)]:
         d.rectangle([v * K for v in box], fill=(255, 255, 255))
+    if '--clear-screen' in sys.argv:
+        # erase the water drop on the phone screen (screen centre 263.7,433.7, tilted -10.7 deg);
+        # stop short of the right hand's fingers that overlap the screen edge
+        import math
+        a = math.radians(-10.7)
+        ca, sa = math.cos(a), math.sin(a)
+        loc = [(-44, -86), (39, -86), (39, 86), (-44, 86)]
+        poly = [(263.7 + x * ca - y * sa, 433.7 + x * sa + y * ca) for x, y in loc]
+        d.polygon(S(poly), fill=(255, 255, 255))
     big.resize((w, h), Image.LANCZOS).save(out)
 
 
