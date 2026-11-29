@@ -15,6 +15,7 @@ import com.google.firebase.firestore.WriteBatch;
 import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.core.Callback;
 import com.h2ok.prannsss.app.core.Result;
+import com.h2ok.prannsss.app.data.auth.CredentialStateClearer;
 import com.h2ok.prannsss.app.data.repo.AuthRepository;
 import com.h2ok.prannsss.app.data.repo.StationRepository;
 import com.h2ok.prannsss.app.domain.model.Role;
@@ -32,13 +33,15 @@ public final class FirebaseAuthRepository implements AuthRepository {
     private final FirebaseAuth auth;
     private final FirebaseFirestore db;
     private final StationRepository stationRepository;
+    private final CredentialStateClearer credentialStateClearer;
 
     @Inject
     public FirebaseAuthRepository(FirebaseAuth auth, FirebaseFirestore db,
-            StationRepository stationRepository) {
+            StationRepository stationRepository, CredentialStateClearer credentialStateClearer) {
         this.auth = auth;
         this.db = db;
         this.stationRepository = stationRepository;
+        this.credentialStateClearer = credentialStateClearer;
     }
 
     @Nullable
@@ -58,6 +61,7 @@ public final class FirebaseAuthRepository implements AuthRepository {
     @Override
     public void signOut() {
         auth.signOut();
+        credentialStateClearer.clear();
     }
 
     @Override
@@ -145,13 +149,25 @@ public final class FirebaseAuthRepository implements AuthRepository {
     }
 
     @Override
-    public void deleteAccount(@NonNull Callback<Void> callback) {
+    public void reauthenticateAndDeleteAccount(@NonNull String idToken,
+            @NonNull Callback<Void> callback) {
         FirebaseUser user = auth.getCurrentUser();
         if (user == null) {
             callback.onResult(Result.failure(
                     AppError.of(AppError.Kind.NOT_SIGNED_IN, "Not signed in")));
             return;
         }
+        AuthCredential credential = GoogleAuthProvider.getCredential(idToken, null);
+        user.reauthenticate(credential).addOnCompleteListener(task -> {
+            if (task.isSuccessful()) {
+                deleteUserData(user, callback);
+            } else {
+                TaskResults.fail(callback, task.getException());
+            }
+        });
+    }
+
+    private void deleteUserData(FirebaseUser user, Callback<Void> callback) {
         String uid = user.getUid();
         DocumentReference userRef = db.collection(FirestorePaths.USERS).document(uid);
         userRef.collection(FirestorePaths.ADDRESSES).get().addOnCompleteListener(task -> {
@@ -169,9 +185,20 @@ public final class FirebaseAuthRepository implements AuthRepository {
                 if (!write.isSuccessful()) {
                     TaskResults.fail(callback, write.getException());
                 } else {
-                    TaskResults.deliverVoid(user.delete(), callback);
+                    deleteUser(user, callback);
                 }
             });
+        });
+    }
+
+    private void deleteUser(FirebaseUser user, Callback<Void> callback) {
+        user.delete().addOnCompleteListener(task -> {
+            if (task.isSuccessful()) {
+                credentialStateClearer.clear();
+                callback.onResult(Result.success(null));
+            } else {
+                TaskResults.fail(callback, task.getException());
+            }
         });
     }
 }

@@ -14,9 +14,9 @@ import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.databinding.AuthLauncherErrorBinding;
 import com.h2ok.prannsss.app.ui.auth.AuthDestination;
-import com.h2ok.prannsss.app.ui.auth.AuthErrorMessages;
 import com.h2ok.prannsss.app.ui.auth.AuthRouter;
 import com.h2ok.prannsss.app.ui.auth.LauncherViewModel;
+import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -72,7 +72,7 @@ public class LauncherActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
         binding.launcherErrorMessage.setText(error == null
                 ? R.string.error_generic
-                : AuthErrorMessages.messageFor(error));
+                : ErrorMessages.messageFor(error));
         binding.launcherRetry.setOnClickListener(v -> viewModel.retry());
         binding.launcherSignOut.setOnClickListener(v -> viewModel.signOut());
     }

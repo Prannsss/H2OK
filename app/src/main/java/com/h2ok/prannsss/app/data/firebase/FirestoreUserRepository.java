@@ -47,16 +47,12 @@ public final class FirestoreUserRepository implements UserRepository {
         return new SnapshotLiveData<>(sink -> userRef(uid).addSnapshotListener((snap, error) -> {
             if (error != null) {
                 sink.accept(Result.failure(ErrorMapper.map(error)));
-            } else if (snap == null || !snap.exists()) {
+            } else if (snap == null) {
                 sink.accept(Result.failure(
                         AppError.of(AppError.Kind.NOT_FOUND, "Profile not found")));
             } else {
-                try {
-                    sink.accept(Result.success(
-                            UserProfileMapper.fromMap(snap.getId(), snap.getData())));
-                } catch (RuntimeException e) {
-                    sink.accept(Result.failure(TaskResults.corrupt(e)));
-                }
+                sink.accept(UserProfileMapper.toResult(snap.getId(), snap.exists(),
+                        snap.getMetadata().isFromCache(), snap.getData()));
             }
         }));
     }

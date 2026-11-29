@@ -1,6 +1,5 @@
 package com.h2ok.prannsss.app.ui.owner;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -64,8 +63,6 @@ public class MoreFragment extends Fragment {
     }
 
     private void openLauncher() {
-        Intent intent = new Intent(requireContext(), LauncherActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
+        startActivity(LauncherActivity.restartIntent(requireContext()));
     }
 }

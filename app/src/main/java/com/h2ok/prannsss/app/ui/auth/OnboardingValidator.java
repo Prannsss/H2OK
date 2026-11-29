@@ -1,8 +1,9 @@
 package com.h2ok.prannsss.app.ui.auth;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
-import com.h2ok.prannsss.app.domain.model.PhoneNumber;
+import com.h2ok.prannsss.app.domain.validation.ProfileRules;
 
 import java.util.Objects;
 
@@ -24,14 +25,9 @@ public final class OnboardingValidator {
         Objects.requireNonNull(fullName, "fullName");
         Objects.requireNonNull(mobile, "mobile");
         OnboardingErrors errors = OnboardingErrors.none();
-        if (fullName.trim().isEmpty()) {
-            errors = errors.with(OnboardingErrors.Field.NAME, OnboardingErrors.Problem.REQUIRED);
-        }
-        if (mobile.trim().isEmpty()) {
-            errors = errors.with(OnboardingErrors.Field.MOBILE, OnboardingErrors.Problem.REQUIRED);
-        } else if (!PhoneNumber.isValid(mobile)) {
-            errors = errors.with(OnboardingErrors.Field.MOBILE, OnboardingErrors.Problem.INVALID);
-        }
+        errors = withProblem(errors, OnboardingErrors.Field.NAME, ProfileRules.checkName(fullName));
+        errors = withProblem(errors, OnboardingErrors.Field.MOBILE,
+                ProfileRules.checkMobile(mobile));
         return errors;
     }
 
@@ -51,18 +47,29 @@ public final class OnboardingValidator {
         Objects.requireNonNull(barangay, "barangay");
         Objects.requireNonNull(city, "city");
         OnboardingErrors errors = OnboardingErrors.none();
-        if (line.trim().isEmpty()) {
-            errors = errors.with(OnboardingErrors.Field.LINE, OnboardingErrors.Problem.REQUIRED);
-        }
-        if (barangay.trim().isEmpty()) {
-            errors = errors.with(OnboardingErrors.Field.BARANGAY, OnboardingErrors.Problem.REQUIRED);
-        }
-        if (city.trim().isEmpty()) {
-            errors = errors.with(OnboardingErrors.Field.CITY, OnboardingErrors.Problem.REQUIRED);
-        }
+        errors = withProblem(errors, OnboardingErrors.Field.LINE, ProfileRules.checkRequired(line));
+        errors = withProblem(errors, OnboardingErrors.Field.BARANGAY,
+                ProfileRules.checkRequired(barangay));
+        errors = withProblem(errors, OnboardingErrors.Field.CITY, ProfileRules.checkRequired(city));
         if (!consent) {
             errors = errors.with(OnboardingErrors.Field.CONSENT, OnboardingErrors.Problem.REQUIRED);
         }
         return errors;
+    }
+
+    private static OnboardingErrors withProblem(OnboardingErrors errors,
+            OnboardingErrors.Field field, @Nullable ProfileRules.Problem problem) {
+        if (problem == null) {
+            return errors;
+        }
+        switch (problem) {
+            case REQUIRED:
+                return errors.with(field, OnboardingErrors.Problem.REQUIRED);
+            case TOO_LONG:
+                return errors.with(field, OnboardingErrors.Problem.TOO_LONG);
+            case INVALID:
+            default:
+                return errors.with(field, OnboardingErrors.Problem.INVALID);
+        }
     }
 }

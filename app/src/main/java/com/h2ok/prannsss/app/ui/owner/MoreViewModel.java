@@ -6,6 +6,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.h2ok.prannsss.app.data.repo.AuthRepository;
+import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 
@@ -18,7 +19,7 @@ import javax.inject.Inject;
 public class MoreViewModel extends ViewModel {
 
     private final AuthRepository authRepository;
-    private final MutableLiveData<OwnerEvent<Boolean>> signedOut = new MutableLiveData<>();
+    private final MutableLiveData<ConsumableEvent<Boolean>> signedOut = new MutableLiveData<>();
 
     /**
      * Creates the view model.
@@ -32,13 +33,13 @@ public class MoreViewModel extends ViewModel {
 
     /** Emits once after the owner has been signed out. */
     @NonNull
-    public LiveData<OwnerEvent<Boolean>> getSignedOut() {
+    public LiveData<ConsumableEvent<Boolean>> getSignedOut() {
         return signedOut;
     }
 
     /** Signs the owner out and tells the screen to return to the launcher. */
     public void signOut() {
         authRepository.signOut();
-        signedOut.setValue(new OwnerEvent<>(Boolean.TRUE));
+        signedOut.setValue(new ConsumableEvent<>(Boolean.TRUE));
     }
 }

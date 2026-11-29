@@ -15,7 +15,7 @@ public final class OnboardingErrors {
     public enum Field { NAME, MOBILE, LINE, BARANGAY, CITY, CONSENT }
 
     /** What is wrong with a field. */
-    public enum Problem { REQUIRED, INVALID }
+    public enum Problem { REQUIRED, INVALID, TOO_LONG }
 
     private static final OnboardingErrors NONE = new OnboardingErrors(new EnumMap<>(Field.class));
 

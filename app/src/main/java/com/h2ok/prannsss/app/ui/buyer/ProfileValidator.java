@@ -3,15 +3,10 @@ package com.h2ok.prannsss.app.ui.buyer;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.h2ok.prannsss.app.domain.model.PhoneNumber;
+import com.h2ok.prannsss.app.domain.validation.ProfileRules;
 
-import java.util.Objects;
-
-/** Checks profile field input. Pure Java so it is easy to test. */
+/** Maps the shared {@link ProfileRules} results to the errors the Profile screen shows. */
 public final class ProfileValidator {
-
-    /** Longest accepted full name. */
-    public static final int MAX_NAME_LENGTH = 60;
 
     private ProfileValidator() {
     }
@@ -24,15 +19,12 @@ public final class ProfileValidator {
      */
     @Nullable
     public static ProfileFieldError checkName(@NonNull String name) {
-        Objects.requireNonNull(name, "name");
-        String trimmed = name.trim();
-        if (trimmed.isEmpty()) {
-            return ProfileFieldError.NAME_EMPTY;
+        ProfileRules.Problem problem = ProfileRules.checkName(name);
+        if (problem == null) {
+            return null;
         }
-        if (trimmed.length() > MAX_NAME_LENGTH) {
-            return ProfileFieldError.NAME_TOO_LONG;
-        }
-        return null;
+        return problem == ProfileRules.Problem.TOO_LONG
+                ? ProfileFieldError.NAME_TOO_LONG : ProfileFieldError.NAME_EMPTY;
     }
 
     /**
@@ -43,7 +35,11 @@ public final class ProfileValidator {
      */
     @Nullable
     public static ProfileFieldError checkMobile(@NonNull String mobile) {
-        Objects.requireNonNull(mobile, "mobile");
-        return PhoneNumber.isValid(mobile) ? null : ProfileFieldError.MOBILE_INVALID;
+        ProfileRules.Problem problem = ProfileRules.checkMobile(mobile);
+        if (problem == null) {
+            return null;
+        }
+        return problem == ProfileRules.Problem.REQUIRED
+                ? ProfileFieldError.MOBILE_REQUIRED : ProfileFieldError.MOBILE_INVALID;
     }
 }

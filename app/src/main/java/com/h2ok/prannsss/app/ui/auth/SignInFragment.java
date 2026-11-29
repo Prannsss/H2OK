@@ -13,6 +13,8 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentAuthSignInBinding;
+import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
+import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
 import com.h2ok.prannsss.app.ui.components.BounceTouchHelper;
 
@@ -39,6 +41,7 @@ public class SignInFragment extends Fragment {
         BounceTouchHelper.attach(binding.signInButton);
         binding.signInButton.setOnClickListener(v -> viewModel.signIn(requireActivity()));
         viewModel.getState().observe(getViewLifecycleOwner(), this::render);
+        viewModel.getNavigation().observe(getViewLifecycleOwner(), this::navigate);
     }
 
     private void render(@Nullable UiState<AuthDestination> state) {
@@ -52,13 +55,21 @@ public class SignInFragment extends Fragment {
             return;
         }
         if (state.getStatus() == UiState.Status.ERROR && state.getError() != null) {
-            binding.signInError.setText(AuthErrorMessages.messageFor(state.getError()));
+            binding.signInError.setText(ErrorMessages.signInMessageFor(state.getError()));
             binding.signInError.setVisibility(View.VISIBLE);
             binding.signInButton.setText(R.string.action_retry);
-        } else if (state.getData() == AuthDestination.ONBOARDING) {
+        }
+    }
+
+    private void navigate(@NonNull ConsumableEvent<AuthDestination> event) {
+        AuthDestination destination = event.consume();
+        if (destination == null) {
+            return;
+        }
+        if (destination == AuthDestination.ONBOARDING) {
             NavHostFragment.findNavController(this).navigate(R.id.action_signIn_to_onboarding);
-        } else if (state.getData() != null) {
-            AuthRouter.launch(requireContext(), state.getData());
+        } else {
+            AuthRouter.launch(requireContext(), destination);
             requireActivity().finish();
         }
     }

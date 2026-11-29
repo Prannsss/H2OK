@@ -42,11 +42,13 @@
     <string name="auth_privacy_consent">I agree to H2OK keeping this information for my orders and deliveries.</string>
     <string name="auth_continue">Continue</string>
     <string name="auth_back">Back</string>
+    <string name="auth_use_different_account">Use a different account</string>
     <string name="auth_finish">Finish</string>
     <string name="auth_saving_description">Saving</string>
 
     <!-- Onboarding validation -->
     <string name="auth_error_name_required">Enter your full name.</string>
+    <string name="auth_error_name_too_long">That name is too long. Use up to 60 characters.</string>
     <string name="auth_error_mobile_required">Enter your mobile number.</string>
     <string name="auth_error_mobile_invalid">Enter a Philippine mobile number like 0917 123 4567.</string>
     <string name="auth_error_line_required">Enter your house number and street.</string>

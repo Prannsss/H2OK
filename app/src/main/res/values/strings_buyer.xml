@@ -15,6 +15,7 @@
     <string name="buyer_profile_mobile_empty">Not set yet</string>
     <string name="buyer_profile_error_name_empty">Please enter your name.</string>
     <string name="buyer_profile_error_name_long">That name is too long. Use up to 60 characters.</string>
+    <string name="buyer_profile_error_mobile_required">Please enter your mobile number.</string>
     <string name="buyer_profile_error_mobile_invalid">Enter a Philippine mobile number, like 0917 123 4567.</string>
     <string name="buyer_profile_section_addresses">Delivery addresses</string>
     <string name="buyer_profile_addresses_empty">You have no saved addresses yet. Add one so we know where to deliver.</string>
@@ -24,7 +25,6 @@
     <string name="buyer_profile_delete_account">Delete account</string>
     <string name="buyer_profile_delete_title">Delete your account?</string>
     <string name="buyer_profile_delete_message">This removes your profile, saved addresses and customer record from H2OK, and unlinks your Google sign-in. This cannot be undone.</string>
-    <string name="buyer_profile_delete_recent_login">For your security, sign out and sign in again, then delete your account.</string>
     <string name="buyer_profile_loading">Loading your profile</string>
 
     <!-- Address cards -->

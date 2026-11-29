@@ -9,8 +9,10 @@ import androidx.lifecycle.ViewModel;
 
 import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.core.Result;
+import com.h2ok.prannsss.app.data.auth.GoogleIdTokenProvider;
 import com.h2ok.prannsss.app.data.repo.AuthRepository;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
+import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
@@ -26,6 +28,8 @@ public class SignInViewModel extends ViewModel {
     private final AuthRepository authRepository;
     private final GoogleIdTokenProvider tokenProvider;
     private final MutableLiveData<UiState<AuthDestination>> state = new MutableLiveData<>();
+    private final MutableLiveData<ConsumableEvent<AuthDestination>> navigation =
+            new MutableLiveData<>();
 
     /**
      * Creates the view model.
@@ -49,6 +53,17 @@ public class SignInViewModel extends ViewModel {
     @NonNull
     public LiveData<UiState<AuthDestination>> getState() {
         return state;
+    }
+
+    /**
+     * Returns where to go after a successful sign-in, delivered once so a rotation does not
+     * launch the next screen again.
+     *
+     * @return no value until sign-in succeeds
+     */
+    @NonNull
+    public LiveData<ConsumableEvent<AuthDestination>> getNavigation() {
+        return navigation;
     }
 
     /**
@@ -76,7 +91,9 @@ public class SignInViewModel extends ViewModel {
 
     private void onProfile(@NonNull Result<UserProfile> result) {
         if (result.isSuccess() && result.getValue() != null) {
-            state.setValue(UiState.success(AuthGate.forProfile(result.getValue())));
+            AuthDestination destination = AuthGate.forProfile(result.getValue());
+            state.setValue(UiState.success(destination));
+            navigation.setValue(new ConsumableEvent<>(destination));
         } else if (result.isSuccess()) {
             onFailure(AppError.of(AppError.Kind.UNKNOWN, "Sign-in returned no profile"));
         } else {

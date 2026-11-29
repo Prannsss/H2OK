@@ -2,6 +2,8 @@ package com.h2ok.prannsss.app.ui.buyer;
 
 import androidx.annotation.NonNull;
 
+import com.h2ok.prannsss.app.domain.validation.ProfileRules;
+
 import java.util.Objects;
 
 /** Which address fields are missing. Immutable. */
@@ -24,6 +26,22 @@ public final class AddressFormErrors {
         this.lineMissing = lineMissing;
         this.barangayMissing = barangayMissing;
         this.cityMissing = cityMissing;
+    }
+
+    /**
+     * Checks the three required address fields with the shared rules.
+     *
+     * @param line the street line, not null
+     * @param barangay the barangay, not null
+     * @param city the city, not null
+     * @return which fields are blank
+     */
+    @NonNull
+    public static AddressFormErrors validate(@NonNull String line, @NonNull String barangay,
+            @NonNull String city) {
+        return new AddressFormErrors(ProfileRules.checkRequired(line) != null,
+                ProfileRules.checkRequired(barangay) != null,
+                ProfileRules.checkRequired(city) != null);
     }
 
     /** Returns the summary with no errors. */

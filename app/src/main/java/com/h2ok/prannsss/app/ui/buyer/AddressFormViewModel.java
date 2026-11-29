@@ -65,8 +65,7 @@ public class AddressFormViewModel extends ViewModel {
      */
     public void save(@Nullable String id, @NonNull String line, @NonNull String barangay,
             @NonNull String city, @NonNull String landmark, boolean makeDefault) {
-        AddressFormErrors found = new AddressFormErrors(line.trim().isEmpty(),
-                barangay.trim().isEmpty(), city.trim().isEmpty());
+        AddressFormErrors found = AddressFormErrors.validate(line, barangay, city);
         errors.setValue(found);
         if (found.hasErrors() || isSaving()) {
             return;

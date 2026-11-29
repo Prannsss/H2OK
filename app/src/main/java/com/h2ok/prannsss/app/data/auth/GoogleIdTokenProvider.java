@@ -1,4 +1,4 @@
-package com.h2ok.prannsss.app.ui.auth;
+package com.h2ok.prannsss.app.data.auth;
 
 import android.content.Context;
 
@@ -10,11 +10,12 @@ import com.h2ok.prannsss.app.core.Callback;
 public interface GoogleIdTokenProvider {
 
     /**
-     * Shows the Google account chooser and returns an ID token.
+     * Shows the Google account chooser and returns an ID token. Also used to re-authenticate
+     * before sensitive actions such as deleting the account.
      *
      * <p>Failure kinds: {@code CANCELLED} when the user dismissed the sheet, {@code NOT_FOUND}
-     * when the phone has no Google account, {@code NETWORK} when it could not reach Google,
-     * {@code UNKNOWN} otherwise.
+     * when the phone has no Google account, {@code UNKNOWN} otherwise (including an
+     * interrupted sheet).
      *
      * @param activityContext an activity context to host the sheet; implementations must not
      *                        keep it after the callback

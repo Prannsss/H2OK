@@ -34,13 +34,16 @@ public interface AuthRepository {
      */
     void signInWithGoogleIdToken(@NonNull String idToken, @NonNull Callback<UserProfile> callback);
 
-    /** Signs out the current user. */
+    /** Signs out the current user and forgets the device's Google sign-in state. */
     void signOut();
 
     /**
-     * Deletes the user's data and then the sign-in account.
+     * Re-authenticates the user with a fresh Google ID token, then deletes the user's data and
+     * finally the sign-in account. Nothing is deleted when re-authentication fails, so a failed
+     * attempt never leaves a signed-in user without data.
      *
-     * @param callback receives success, or an error such as REQUIRES_RECENT_LOGIN
+     * @param idToken a fresh Google ID token for the signed-in account, not null
+     * @param callback receives success or an error
      */
-    void deleteAccount(@NonNull Callback<Void> callback);
+    void reauthenticateAndDeleteAccount(@NonNull String idToken, @NonNull Callback<Void> callback);
 }

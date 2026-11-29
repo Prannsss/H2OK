@@ -1,8 +1,11 @@
 package com.h2ok.prannsss.app.data.firebase;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.google.firebase.Timestamp;
+import com.h2ok.prannsss.app.core.AppError;
+import com.h2ok.prannsss.app.core.Result;
 import com.h2ok.prannsss.app.domain.model.PhoneNumber;
 import com.h2ok.prannsss.app.domain.model.Role;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
@@ -68,5 +71,32 @@ public final class UserProfileMapper {
                 .onboardingComplete(MapReader.bool(data, FirestorePaths.ONBOARDING_COMPLETE, false))
                 .privacyConsentAt(consentAt)
                 .build();
+    }
+
+    /**
+     * Turns what a profile snapshot says into a result. A missing document that came only from
+     * the local cache may simply not be downloaded yet, so it is reported as a NETWORK failure
+     * (the launcher offers Retry) and only a confirmed missing document is NOT_FOUND.
+     *
+     * @param uid the document id
+     * @param exists whether the snapshot has a document
+     * @param fromCache whether the snapshot came from the local cache, not the server
+     * @param data the document data, used when it exists
+     * @return the profile, or the matching error
+     */
+    @NonNull
+    public static Result<UserProfile> toResult(@NonNull String uid, boolean exists,
+            boolean fromCache, @Nullable Map<String, Object> data) {
+        if (!exists || data == null) {
+            return fromCache
+                    ? Result.failure(AppError.of(AppError.Kind.NETWORK,
+                            "Profile is not available offline yet"))
+                    : Result.failure(AppError.of(AppError.Kind.NOT_FOUND, "Profile not found"));
+        }
+        try {
+            return Result.success(fromMap(uid, data));
+        } catch (RuntimeException e) {
+            return Result.failure(TaskResults.corrupt(e));
+        }
     }
 }

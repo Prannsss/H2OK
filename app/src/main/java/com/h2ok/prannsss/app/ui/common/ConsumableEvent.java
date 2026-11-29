@@ -1,4 +1,4 @@
-package com.h2ok.prannsss.app.ui.buyer;
+package com.h2ok.prannsss.app.ui.common;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -6,7 +6,8 @@ import androidx.annotation.Nullable;
 import java.util.Objects;
 
 /**
- * Wraps a one-time UI event so it is not replayed after a screen rotation.
+ * Wraps a one-time UI event delivered through LiveData so it is not replayed after a screen
+ * rotation.
  *
  * @param <T> the event type
  */
@@ -30,7 +31,7 @@ public final class ConsumableEvent<T> {
      * @return the payload, or null if already handled
      */
     @Nullable
-    public T consume() {
+    public synchronized T consume() {
         if (handled) {
             return null;
         }
@@ -39,7 +40,7 @@ public final class ConsumableEvent<T> {
     }
 
     /**
-     * Returns the payload without consuming it.
+     * Returns the payload without consuming it, for tests.
      *
      * @return the payload
      */

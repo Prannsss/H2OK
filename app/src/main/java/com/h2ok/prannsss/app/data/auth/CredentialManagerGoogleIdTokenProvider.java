@@ -1,4 +1,4 @@
-package com.h2ok.prannsss.app.ui.auth;
+package com.h2ok.prannsss.app.data.auth;
 
 import android.content.Context;
 import android.os.CancellationSignal;
@@ -82,7 +82,7 @@ public final class CredentialManagerGoogleIdTokenProvider implements GoogleIdTok
             return new AppError(AppError.Kind.NOT_FOUND, "No Google account on this device", e);
         }
         if (e instanceof GetCredentialInterruptedException) {
-            return new AppError(AppError.Kind.NETWORK, "Sign-in was interrupted", e);
+            return new AppError(AppError.Kind.UNKNOWN, "Sign-in was interrupted", e);
         }
         return new AppError(AppError.Kind.UNKNOWN, "Credential Manager failed", e);
     }
