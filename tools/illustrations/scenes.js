@@ -2,6 +2,48 @@
 /* exported SCENES */
 
 const SCENES = {
+  /** Scene 2 from the scooter reference: traced scooter, our mascot riding it. */
+  ride(k, extra) {
+    const { C, fill, ink, shape, circle, curve } = k;
+    const layout = extra.track_layout, bg = extra.track_bg;
+    k.begin();
+    fill(layout.blob, C.ocean);
+    k.groundShadow(548, 694, 158, 12, true);
+    k.drawTraced(bg);
+    // handlebar (it sat under the original hands)
+    ink('M 352,463 L 516,497', 12); ink('M 352,463 L 516,497', 5, C.hub);
+    fill(circle(352, 463, 7), C.navy);
+
+    // mascot seated on the scooter, leaning slightly forward
+    const pl = { x: 540, y: 552, s: 0.66, rot: -6 };
+    const T = k.placer(pl);
+    // wrists on the +x side of each hand; the hands wrap the grips at (400,468) and (500,490)
+    const wristL = [414, 470], wristR = [516, 492];
+    const armL = curve(T(402, 548), [430, 500], wristL);
+    const armR = curve(T(452, 612), [512, 548], wristR);
+    const ankleA = [482, 620], ankleB = [534, 622];
+    const legA = curve(T(470, 650), [470, 596], ankleA), legB = curve(T(560, 658), [542, 598], ankleB);
+    k.mascot(pl, {
+      back: [{ d: legA }, { d: legB }, { d: armL }],
+      front: [{ d: armR }],
+      shoes: [{ x: ankleA[0], y: ankleA[1], toe: -1, leg: legA }, { x: ankleB[0], y: ankleB[1], toe: -1, leg: legB }],
+      hands: [
+        { x: wristL[0], y: wristL[1], ang: 0, s: 1.05, pose: 'wrap', arm: armL },
+        { x: wristR[0], y: wristR[1], ang: 0, s: 1.1, pose: 'wrap', arm: armR },
+      ],
+    });
+
+    // route checkpoints (measured from the reference)
+    const blue = '#0F82BF';
+    layout.checks.slice(0, 2).forEach(([x, y]) => {
+      shape(circle(x, y, 35), blue, 3.8);
+      ink(`M ${x - 14},${y + 1} L ${x - 4},${y + 11} L ${x + 15},${y - 9}`, 6.5, C.white);
+    });
+    const [dx, dy] = layout.checks[2];
+    shape(circle(dx, dy, 34), C.white, 3.8);
+    fill(circle(dx, dy, 18), blue);
+  },
+
   /** Scene 2, "Always know where your water is": riding a scooter with a jug, route below. */
   track(k) {
     const { C, fill, ink, shape, circle, curve, halftone } = k;

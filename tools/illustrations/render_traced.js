@@ -11,7 +11,7 @@ function draw(canvas, data, opts) {
   if (opts.bg) { ctx.fillStyle = opts.bg; ctx.fillRect(0, 0, canvas.width, canvas.height); }
   ctx.setTransform(S, 0, 0, S, 0, 0);
   const fillPath = (d, color) => { ctx.fillStyle = color; ctx.fill(new Path2D(d), 'evenodd'); };
-  fillPath(data.blob.d, data.blob.color);
+  if (!data.noBlob) fillPath(data.blob.d, data.blob.color);
   fillPath(data.objects, '#FFFFFF');
   data.fills.forEach((f) => fillPath(f.d, f.color));
   const inkColor = '#0E212F';

@@ -69,8 +69,9 @@ function makeKit(canvas, opts, BODY) {
     ink(d, 3.4, fillColor ? C.navy : C.free);
   }
   function plus(cx, cy, r) { ink(`M ${cx - r},${cy} L ${cx + r},${cy} M ${cx},${cy - r} L ${cx},${cy + r}`, 3, C.free); }
-  function groundShadow(cx, cy, rx, ry) {
+  function groundShadow(cx, cy, rx, ry, dotsOnly = false) {
     const d = `M ${cx + rx},${cy} A ${rx},${ry} 0 1 1 ${cx - rx},${cy} A ${rx},${ry} 0 1 1 ${cx + rx},${cy} Z`;
+    if (dotsOnly) { halftone(d, { dir: [0, 1], reach: 30, rmax: 1.3, gain: 1.0, curve: 0.8 }); return; }
     fill(d, C.ground);
     halftone(d, { dir: [0, 1], reach: 18, rmax: 1.3, gain: 1.2, color: '#7FA3C2' });
   }
@@ -107,6 +108,7 @@ function makeKit(canvas, opts, BODY) {
 
   /** Soft rounded hand like the reference: a palm with a thumb bump and one finger crease. */
   function mitten(x, y, ang, s = 1, flip = 1, pose = 'open') {
+    if (pose === 'wrap') { wrapHand(x, y, s, flip); return; }
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s, s * flip);
     const hand = pose === 'grip'
       ? 'M -8,-10 C 2,-15 15,-13 19,-6 C 23,1 22,9 16,12 C 9,16 -3,14 -8,9 C -12,4 -12,-5 -8,-10 Z'
@@ -115,6 +117,21 @@ function makeKit(canvas, opts, BODY) {
     ctx.fill(new Path2D(hand)); ctx.lineWidth = 3.4; ctx.stroke(new Path2D(hand));
     ctx.lineWidth = 2.8; ctx.stroke(new Path2D('M 2,-12 C 4,-21 14,-22 16,-15'));
     ctx.lineWidth = 2.4; ctx.stroke(new Path2D(pose === 'grip' ? 'M 8,-2 C 12,-2 15,0 16,3 M 6,5 C 9,5 12,7 12,9' : 'M 12,-1 C 16,-1 19,1 20,4'));
+    ctx.restore();
+  }
+
+  /**
+   * A hand wrapped over a handlebar, seen from the side: knuckles up, fingers curled down in front
+   * of the bar (toward -x), thumb on top. (x, y) is the wrist on the +x side.
+   */
+  function wrapHand(x, y, s = 1, flip = 1) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s * flip, s);
+    const hand = 'M 0,-14 C -10,-20 -30,-20 -38,-10 C -44,-2 -42,10 -34,15 C -26,20 -10,20 -2,14 C 4,9 5,-8 0,-14 Z';
+    fill(hand, C.white);
+    halftone(hand, { dir: [0.3, 1], reach: 12, rmax: 1.1, gain: 1.3 });
+    ink(hand, 3.4);
+    ink('M -30,-2 C -26,2 -26,10 -29,15 M -21,0 C -17,4 -17,12 -20,18 M -12,1 C -8,5 -8,12 -11,17', 2.6);
+    ink('M -14,-17 C -10,-24 0,-23 2,-15', 2.8);
     ctx.restore();
   }
 
@@ -215,6 +232,18 @@ function makeKit(canvas, opts, BODY) {
     return placer(pl);
   }
 
+  /** Draws traced layers (from trace_reference.py) in the 1024 design space. */
+  function drawTraced(data) {
+    const fp = (d, color) => { if (d) { ctx.fillStyle = color; ctx.fill(new Path2D(d), 'evenodd'); } };
+    if (!data.noBlob) fp(data.blob.d, data.blob.color);
+    fp(data.objects, C.white);
+    data.fills.forEach((f) => fp(f.d, f.color));
+    ctx.fillStyle = C.navy;
+    data.dots.forEach(([x, y, r]) => { ctx.beginPath(); ctx.arc(x, y, Math.max(0.8, r), 0, 6.2832); ctx.fill(); });
+    fp(data.ink, C.navy);
+    fp(data.free, C.free);
+  }
+
   function begin() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -223,5 +252,5 @@ function makeKit(canvas, opts, BODY) {
   }
 
   return { ctx, C, LW, fill, ink, shape, circle, curve, through, halftone, sparkle, plus, groundShadow, jug,
-    mitten, shoe, limb, mascot, placer, begin };
+    mitten, shoe, limb, mascot, placer, begin, drawTraced };
 }

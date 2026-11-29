@@ -80,6 +80,10 @@ def main():
     src, out = sys.argv[1], sys.argv[2]
     removes, frees = [], []
     smooth_dots = '--smooth-dots' in sys.argv
+    min_free = 150
+    if '--min-free-ink' in sys.argv:
+        min_free = float(sys.argv[sys.argv.index('--min-free-ink') + 1])
+    auto_free = '--auto-free' in sys.argv
     args = sys.argv[3:]
     for i, a in enumerate(args):
         if a in ('--remove', '--free'):
@@ -145,8 +149,13 @@ def main():
     near_obj = ndi.maximum(ndi.binary_dilation(objects & ~ink, iterations=2), llab, index=np.arange(1, ln + 1)) if ln else []
     keep = np.zeros(ln + 1, bool)
     in_free = ndi.maximum(free_area, llab, index=np.arange(1, ln + 1)) if ln else []
-    keep[1:] = (lsz >= 150 * UP * UP) | np.asarray(near_obj, bool) | np.asarray(in_free, bool)
+    keep[1:] = (lsz >= min_free * UP * UP) | np.asarray(near_obj, bool) | np.asarray(in_free, bool)
     line_ink = keep[llab] & line_ink
+    if auto_free and ln:
+        # strokes standing on the background alone (route dashes, speed lines) become "free"
+        lonely = np.zeros(ln + 1, bool)
+        lonely[1:] = ~np.asarray(near_obj, bool)
+        free_area = free_area | (lonely[llab] & line_ink)
     centers = ndi.center_of_mass(dots_mask, ilab, index=np.nonzero(small)[0])
     dsz = sizes[small[1:]]
     dots = [[round(c[1] / UP, 1), round(c[0] / UP, 1), round(float(np.sqrt(a / np.pi)) / UP, 2)]
@@ -159,7 +168,27 @@ def main():
     # coloured fills inside objects: classify non-ink, non-light object pixels by colour
     colour = objects & ~ink & ~light
     colour = ndi.binary_opening(colour, iterations=1)
-    clab, cn = ndi.label(colour)
+    kmeans_k = int(sys.argv[sys.argv.index('--kmeans') + 1]) if '--kmeans' in sys.argv else 0
+    if kmeans_k:
+        # split touching colour regions (e.g. teal scooter against the blob) by palette cluster
+        px = img[colour].astype(float)
+        rng = np.random.default_rng(1)
+        cent = px[rng.choice(len(px), kmeans_k, replace=False)]
+        for _ in range(25):
+            dd = ((px[:, None, :] - cent[None, :, :]) ** 2).sum(axis=2)
+            lbl = dd.argmin(axis=1)
+            cent = np.array([px[lbl == j].mean(axis=0) if (lbl == j).any() else cent[j] for j in range(kmeans_k)])
+        cmap = np.zeros(colour.shape, np.int32)
+        cmap[colour] = lbl + 1
+        clab = np.zeros(colour.shape, np.int32)
+        cn = 0
+        for j in range(1, kmeans_k + 1):
+            part = ndi.binary_opening(cmap == j, iterations=1)
+            pl_, pn = ndi.label(part)
+            clab[pl_ > 0] = pl_[pl_ > 0] + cn
+            cn += pn
+    else:
+        clab, cn = ndi.label(colour)
     fills = []
     for i in range(1, cn + 1):
         m = clab == i
@@ -168,7 +197,13 @@ def main():
             continue
         mean = img[m].mean(axis=0)
         m = m | (ndi.binary_dilation(m, iterations=3) & dots_mask)
-        holes = ndi.binary_fill_holes(m) & ~m & ~light
+        holes = ndi.binary_fill_holes(m) & ~m
+        hl0, hn0 = ndi.label(holes & light)
+        if hn0:  # keep real highlights (bigger light holes), fill tiny light specks
+            hs0 = ndi.sum(np.ones_like(hl0), hl0, index=np.arange(1, hn0 + 1))
+            big_light = np.zeros(hn0 + 1, bool)
+            big_light[1:] = hs0 >= 40 * UP * UP
+            holes &= ~big_light[hl0]
         hl, hn = ndi.label(holes)
         if hn:
             hs = ndi.sum(np.ones_like(hl), hl, index=np.arange(1, hn + 1))
@@ -182,7 +217,7 @@ def main():
     blob_fill = ndi.binary_dilation(blob, iterations=2) | (blob_closed & obj_fill)
     data = {
         'size': w // UP,
-        'blob': {'color': hexcol(img[blob].mean(axis=0)),
+        'blob': {'color': hexcol(img[blob].mean(axis=0)) if blob.any() else '#016895',
                  'd': trace(ndi.gaussian_filter(blob_fill.astype(float), 2.5) > 0.5, turd=40)},
         'objects': trace(obj_fill & ~blob, turd=30),
         'fills': fills,
