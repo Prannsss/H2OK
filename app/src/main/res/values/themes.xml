@@ -105,6 +105,7 @@
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.H2OK.Medium</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.H2OK.Large</item>
         <item name="shapeAppearanceNavigationCompact">@style/ShapeAppearance.H2OK.NavigationCompact</item>
+        <item name="settingsRowStyle">@style/Widget.H2OK.Card</item>
 
         <!-- Edge-to-edge system bars (icon contrast is flipped in values-night) -->
         <item name="android:statusBarColor">@android:color/transparent</item>

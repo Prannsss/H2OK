@@ -17,6 +17,12 @@ import com.h2ok.prannsss.app.ui.common.appearance.NavigationStyle;
 import com.h2ok.prannsss.app.ui.components.PillNavigationBar;
 import com.h2ok.prannsss.app.ui.owner.OwnerActivity;
 
+import dagger.hilt.android.testing.HiltAndroidRule;
+import dagger.hilt.android.testing.HiltAndroidTest;
+import dagger.hilt.android.testing.HiltTestApplication;
+
+import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -25,9 +31,19 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 /** Previews of the navigation styles in both shells and of the Appearance screen. */
+@HiltAndroidTest
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 36, qualifiers = "w360dp-h780dp-xxhdpi")
+@Config(sdk = 36, qualifiers = "w360dp-h780dp-xxhdpi", application = HiltTestApplication.class)
 public class AppearancePreviewTest {
+
+    @Rule
+    public HiltAndroidRule hiltRule = new HiltAndroidRule(this);
+
+    @Before
+    public void injectHilt() {
+        hiltRule.inject();
+    }
+
 
     private static final int GESTURE_INSET_DP = 16;
 

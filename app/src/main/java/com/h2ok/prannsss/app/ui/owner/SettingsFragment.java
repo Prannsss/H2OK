@@ -18,7 +18,7 @@ import com.h2ok.prannsss.app.ui.LauncherActivity;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
-/** The Settings tab: station details, appearance and sign out. */
+/** The Settings tab: station details, catalog and prices, inventory, appearance and sign out. */
 @AndroidEntryPoint
 public class SettingsFragment extends Fragment {
 
@@ -39,9 +39,13 @@ public class SettingsFragment extends Fragment {
         viewModel = new ViewModelProvider(this).get(SettingsViewModel.class);
         binding.ownerSettingsStationRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
                 .navigate(R.id.actionOwnerSettingsToStationDetails));
-        binding.ownerSettingsAppearanceRow.getRoot().setOnClickListener(
-                v -> NavHostFragment.findNavController(this)
-                        .navigate(R.id.actionOwnerSettingsToAppearance));
+        binding.ownerSettingsCatalogRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
+                .navigate(R.id.actionOwnerSettingsToCatalog));
+        binding.ownerSettingsInventoryRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
+                .navigate(R.id.actionOwnerSettingsToInventory));
+        binding.ownerSettingsAppearanceRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
+                .navigate(R.id.actionOwnerSettingsToAppearance));
+        viewModel.getLowStockCount().observe(getViewLifecycleOwner(), this::renderLowStock);
         binding.ownerSettingsSignOutRow.setOnClickListener(v -> confirmSignOut());
         viewModel.getSignedOut().observe(getViewLifecycleOwner(), event -> {
             if (event.consume() != null) {
@@ -54,6 +58,12 @@ public class SettingsFragment extends Fragment {
     public void onDestroyView() {
         binding = null;
         super.onDestroyView();
+    }
+
+    private void renderLowStock(@Nullable Integer count) {
+        int low = count == null ? 0 : count;
+        binding.ownerSettingsInventoryRow.setStatus(low == 0 ? null
+                : getResources().getQuantityString(R.plurals.owner_settings_low_stock, low, low));
     }
 
     private void confirmSignOut() {

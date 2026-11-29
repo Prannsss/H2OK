@@ -58,7 +58,17 @@
             <action
                 android:id="@+id/actionOwnerSettingsToAppearance"
                 app:destination="@id/ownerAppearanceFragment" />
+            <action
+                android:id="@+id/actionOwnerSettingsToCatalog"
+                app:destination="@id/navOwnerCatalog" />
+            <action
+                android:id="@+id/actionOwnerSettingsToInventory"
+                app:destination="@id/navOwnerInventory" />
         </fragment>
+
+        <include app:graph="@navigation/nav_owner_catalog" />
+
+        <include app:graph="@navigation/nav_owner_inventory" />
 
         <fragment
             android:id="@+id/ownerAppearanceFragment"

@@ -1,0 +1,69 @@
+package com.h2ok.prannsss.app.di;
+
+import com.h2ok.prannsss.app.data.fake.FakeAddressRepository;
+import com.h2ok.prannsss.app.data.fake.FakeAuthRepository;
+import com.h2ok.prannsss.app.data.fake.FakeCatalogRepository;
+import com.h2ok.prannsss.app.data.fake.FakeInventoryRepository;
+import com.h2ok.prannsss.app.data.fake.FakeStationRepository;
+import com.h2ok.prannsss.app.data.fake.FakeUserRepository;
+import com.h2ok.prannsss.app.data.repo.AddressRepository;
+import com.h2ok.prannsss.app.data.repo.AuthRepository;
+import com.h2ok.prannsss.app.data.repo.CatalogRepository;
+import com.h2ok.prannsss.app.data.repo.InventoryRepository;
+import com.h2ok.prannsss.app.data.repo.StationRepository;
+import com.h2ok.prannsss.app.data.repo.UserRepository;
+
+import dagger.Module;
+import dagger.Provides;
+import dagger.hilt.components.SingletonComponent;
+import dagger.hilt.testing.TestInstallIn;
+
+import javax.inject.Singleton;
+
+/**
+ * Replaces the Firebase repositories with in-memory fakes in Hilt tests, so screens that start the
+ * real activity (shell previews) never touch Firebase.
+ */
+@Module
+@TestInstallIn(components = SingletonComponent.class, replaces = RepositoryModule.class)
+public final class FakeRepositoryModule {
+
+    private FakeRepositoryModule() {
+    }
+
+    @Provides
+    @Singleton
+    static AuthRepository provideAuth() {
+        return new FakeAuthRepository();
+    }
+
+    @Provides
+    @Singleton
+    static UserRepository provideUser() {
+        return new FakeUserRepository();
+    }
+
+    @Provides
+    @Singleton
+    static AddressRepository provideAddress() {
+        return new FakeAddressRepository();
+    }
+
+    @Provides
+    @Singleton
+    static StationRepository provideStation() {
+        return new FakeStationRepository();
+    }
+
+    @Provides
+    @Singleton
+    static CatalogRepository provideCatalog() {
+        return new FakeCatalogRepository();
+    }
+
+    @Provides
+    @Singleton
+    static InventoryRepository provideInventory() {
+        return new FakeInventoryRepository();
+    }
+}

@@ -26,6 +26,12 @@ import com.h2ok.prannsss.app.ui.owner.OwnerActivity;
 import com.h2ok.prannsss.app.ui.owner.StationDetailsScreen;
 import com.h2ok.prannsss.app.ui.owner.StationDetailsViewModel;
 
+import dagger.hilt.android.testing.HiltAndroidRule;
+import dagger.hilt.android.testing.HiltAndroidTest;
+import dagger.hilt.android.testing.HiltTestApplication;
+
+import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -41,9 +47,19 @@ import java.time.LocalTime;
 import java.time.ZoneOffset;
 
 /** Stage 1 previews of the owner shell, the Settings tab and the station details screen. */
+@HiltAndroidTest
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 36, qualifiers = "w360dp-h800dp-xxhdpi")
+@Config(sdk = 36, qualifiers = "w360dp-h800dp-xxhdpi", application = HiltTestApplication.class)
 public class OwnerPreviewTest {
+
+    @Rule
+    public HiltAndroidRule hiltRule = new HiltAndroidRule(this);
+
+    @Before
+    public void injectHilt() {
+        hiltRule.inject();
+    }
+
 
     /** A Wednesday at 10:00, so the default hours show "Open now". */
     private static final Instant WEDNESDAY_MORNING = Instant.parse("2026-12-02T10:00:00Z");
