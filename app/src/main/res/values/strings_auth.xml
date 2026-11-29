@@ -1,3 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Intro carousel -->
+    <string name="auth_intro_order_title">Water, ordered from your phone</string>
+    <string name="auth_intro_order_body">Pick your jugs, choose delivery or pickup, and pay on arrival or with GCash or Maya.</string>
+    <string name="auth_intro_track_title">Always know where your water is</string>
+    <string name="auth_intro_track_body">Follow your order from the station to your door, step by step.</string>
+    <string name="auth_intro_schedule_title">No more carrying empties</string>
+    <string name="auth_intro_schedule_body">Set a refill schedule and we\'ll pick up your empty jugs on the days you choose.</string>
+    <string name="auth_skip">Skip</string>
+    <string name="auth_next">Next</string>
+    <string name="auth_get_started">Get started</string>
+    <string name="auth_page_indicator">Page %1$d of %2$d</string>
+
+    <!-- Sign-in -->
+    <string name="auth_welcome_title">Welcome to H2OK</string>
+    <string name="auth_welcome_subtitle">Fresh, clean water from your neighborhood station.</string>
+    <string name="auth_continue_with_google">Continue with Google</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_signing_in_description">Signing in</string>
+    <string name="auth_error_no_google_account">No Google account was found on this phone. Add one in Settings, then try again.</string>
+
+    <!-- Launcher error screen -->
+    <string name="auth_gate_error_title">We couldn\'t open your account</string>
+
+    <!-- Onboarding -->
+    <string name="auth_step_progress">Step %1$d of %2$d</string>
+    <string name="auth_onboarding_about_title">About you</string>
+    <string name="auth_onboarding_about_body">We use these to confirm your orders and reach you about deliveries.</string>
+    <string name="auth_onboarding_address_title">Your address</string>
+    <string name="auth_onboarding_address_body">This is where we deliver your water. You can add more addresses later.</string>
+    <string name="auth_full_name">Full name</string>
+    <string name="auth_mobile">Mobile number</string>
+    <string name="auth_mobile_placeholder">0917 123 4567</string>
+    <string name="auth_address_line">House number and street</string>
+    <string name="auth_barangay">Barangay</string>
+    <string name="auth_city">City or municipality</string>
+    <string name="auth_landmark">Landmark (optional)</string>
+    <string name="auth_landmark_placeholder">e.g. blue gate by the sari-sari store</string>
+    <string name="auth_privacy_title">Your privacy</string>
+    <string name="auth_privacy_body">We store your name, mobile number, email and addresses only to process your orders and deliveries. Only the station owner can see them. You can edit or delete your account anytime in Profile.</string>
+    <string name="auth_privacy_consent">I agree to H2OK keeping this information for my orders and deliveries.</string>
+    <string name="auth_continue">Continue</string>
+    <string name="auth_back">Back</string>
+    <string name="auth_finish">Finish</string>
+    <string name="auth_saving_description">Saving</string>
+
+    <!-- Onboarding validation -->
+    <string name="auth_error_name_required">Enter your full name.</string>
+    <string name="auth_error_mobile_required">Enter your mobile number.</string>
+    <string name="auth_error_mobile_invalid">Enter a Philippine mobile number like 0917 123 4567.</string>
+    <string name="auth_error_line_required">Enter your house number and street.</string>
+    <string name="auth_error_barangay_required">Enter your barangay.</string>
+    <string name="auth_error_city_required">Enter your city or municipality.</string>
+    <string name="auth_error_consent_required">Please agree to continue.</string>
 </resources>

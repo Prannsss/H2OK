@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/navAuth"
+    app:startDestination="@id/signInFragment">
+
+    <fragment
+        android:id="@+id/introFragment"
+        android:name="com.h2ok.prannsss.app.ui.auth.IntroFragment">
+        <action
+            android:id="@+id/action_intro_to_signIn"
+            app:destination="@id/signInFragment"
+            app:popUpTo="@id/introFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/signInFragment"
+        android:name="com.h2ok.prannsss.app.ui.auth.SignInFragment">
+        <action
+            android:id="@+id/action_signIn_to_onboarding"
+            app:destination="@id/onboardingFragment"
+            app:popUpTo="@id/signInFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/onboardingFragment"
+        android:name="com.h2ok.prannsss.app.ui.auth.OnboardingFragment" />
+</navigation>

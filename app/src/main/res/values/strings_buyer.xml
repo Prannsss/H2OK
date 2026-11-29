@@ -1,3 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Shell -->
+    <string name="buyer_tab_home">Home</string>
+    <string name="buyer_tab_orders">Orders</string>
+    <string name="buyer_tab_schedules">Schedules</string>
+    <string name="buyer_tab_profile">Profile</string>
+
+    <!-- Profile -->
+    <string name="buyer_profile_avatar_description">Profile picture showing the letter %1$s</string>
+    <string name="buyer_profile_section_details">Your details</string>
+    <string name="buyer_profile_name_label">Full name</string>
+    <string name="buyer_profile_mobile_label">Mobile number</string>
+    <string name="buyer_profile_email_label">Email from Google</string>
+    <string name="buyer_profile_mobile_empty">Not set yet</string>
+    <string name="buyer_profile_error_name_empty">Please enter your name.</string>
+    <string name="buyer_profile_error_name_long">That name is too long. Use up to 60 characters.</string>
+    <string name="buyer_profile_error_mobile_invalid">Enter a Philippine mobile number, like 0917 123 4567.</string>
+    <string name="buyer_profile_section_addresses">Delivery addresses</string>
+    <string name="buyer_profile_addresses_empty">You have no saved addresses yet. Add one so we know where to deliver.</string>
+    <string name="buyer_profile_add_address">Add address</string>
+    <string name="buyer_profile_sign_out_title">Sign out of H2OK?</string>
+    <string name="buyer_profile_sign_out_message">You can sign back in with Google any time.</string>
+    <string name="buyer_profile_delete_account">Delete account</string>
+    <string name="buyer_profile_delete_title">Delete your account?</string>
+    <string name="buyer_profile_delete_message">This removes your profile, saved addresses and customer record from H2OK, and unlinks your Google sign-in. This cannot be undone.</string>
+    <string name="buyer_profile_delete_recent_login">For your security, sign out and sign in again, then delete your account.</string>
+    <string name="buyer_profile_loading">Loading your profile</string>
+
+    <!-- Address cards -->
+    <string name="buyer_address_default_chip">Default</string>
+    <string name="buyer_address_landmark">Landmark: %1$s</string>
+    <string name="buyer_address_barangay_city">%1$s, %2$s</string>
+    <string name="buyer_address_set_default">Set as default</string>
+    <string name="buyer_address_edit_description">Edit address %1$s</string>
+    <string name="buyer_address_delete_description">Delete address %1$s</string>
+    <string name="buyer_address_delete_title">Delete this address?</string>
+    <string name="buyer_address_delete_message">%1$s will be removed from your saved addresses.</string>
+
+    <!-- Address sheet -->
+    <string name="buyer_address_sheet_title_add">Add address</string>
+    <string name="buyer_address_sheet_title_edit">Edit address</string>
+    <string name="buyer_address_line_label">House no., street</string>
+    <string name="buyer_address_barangay_label">Barangay</string>
+    <string name="buyer_address_city_label">City</string>
+    <string name="buyer_address_landmark_label">Landmark (optional)</string>
+    <string name="buyer_address_landmark_hint">e.g. blue gate by the sari-sari store</string>
+    <string name="buyer_address_make_default">Make this my default</string>
+    <string name="buyer_address_error_line">Please enter your house number and street.</string>
+    <string name="buyer_address_error_barangay">Please enter your barangay.</string>
+    <string name="buyer_address_error_city">Please enter your city.</string>
 </resources>

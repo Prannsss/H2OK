@@ -23,6 +23,7 @@ firebaseBom = "35.2.0"
 credentials = "1.6.0"
 googleid = "1.2.1"
 coreTesting = "2.2.0"
+viewpager2 = "1.1.0"
 
 [libraries]
 material = { module = "com.google.android.material:material", version.ref = "material" }
@@ -34,6 +35,7 @@ lifecycle-livedata = { module = "androidx.lifecycle:lifecycle-livedata", version
 navigation-fragment = { module = "androidx.navigation:navigation-fragment", version.ref = "navigation" }
 navigation-ui = { module = "androidx.navigation:navigation-ui", version.ref = "navigation" }
 constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "constraintlayout" }
+viewpager2 = { module = "androidx.viewpager2:viewpager2", version.ref = "viewpager2" }
 recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "recyclerview" }
 coordinatorlayout = { module = "androidx.coordinatorlayout:coordinatorlayout", version.ref = "coordinatorlayout" }
 splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashscreen" }

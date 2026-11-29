@@ -69,6 +69,7 @@ dependencies {
     implementation libs.navigation.ui
     implementation libs.constraintlayout
     implementation libs.recyclerview
+    implementation libs.viewpager2
     implementation libs.coordinatorlayout
     implementation libs.splashscreen
     implementation libs.dynamicanimation

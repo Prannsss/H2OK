@@ -1,0 +1,44 @@
+package com.h2ok.prannsss.app.ui.owner;
+
+import androidx.annotation.NonNull;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.ViewModel;
+
+import com.h2ok.prannsss.app.data.repo.AuthRepository;
+
+import dagger.hilt.android.lifecycle.HiltViewModel;
+
+import java.util.Objects;
+
+import javax.inject.Inject;
+
+/** Actions of the More tab. */
+@HiltViewModel
+public class MoreViewModel extends ViewModel {
+
+    private final AuthRepository authRepository;
+    private final MutableLiveData<OwnerEvent<Boolean>> signedOut = new MutableLiveData<>();
+
+    /**
+     * Creates the view model.
+     *
+     * @param authRepository the sign-in store
+     */
+    @Inject
+    public MoreViewModel(@NonNull AuthRepository authRepository) {
+        this.authRepository = Objects.requireNonNull(authRepository, "authRepository");
+    }
+
+    /** Emits once after the owner has been signed out. */
+    @NonNull
+    public LiveData<OwnerEvent<Boolean>> getSignedOut() {
+        return signedOut;
+    }
+
+    /** Signs the owner out and tells the screen to return to the launcher. */
+    public void signOut() {
+        authRepository.signOut();
+        signedOut.setValue(new OwnerEvent<>(Boolean.TRUE));
+    }
+}

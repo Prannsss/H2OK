@@ -1,0 +1,290 @@
+package com.h2ok.prannsss.app.ui.owner;
+
+import android.content.Context;
+import android.view.View;
+
+import androidx.annotation.AttrRes;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
+import androidx.lifecycle.LifecycleOwner;
+
+import com.google.android.material.color.MaterialColors;
+import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.core.AppError;
+import com.h2ok.prannsss.app.databinding.FragmentOwnerStationDetailsBinding;
+import com.h2ok.prannsss.app.domain.model.StationSettings;
+import com.h2ok.prannsss.app.ui.common.UiState;
+
+import java.time.DayOfWeek;
+import java.time.LocalTime;
+import java.time.format.TextStyle;
+import java.util.Locale;
+import java.util.Objects;
+
+/**
+ * Renders {@link StationDetailsViewModel} into the station details layout and forwards the
+ * owner's actions to it. The fragment supplies a {@link Host} for the parts that need a window
+ * (time picker, Snackbar).
+ */
+public final class StationDetailsScreen {
+
+    /** Receives the time the owner picked. */
+    @FunctionalInterface
+    public interface OnTimePickedListener {
+        /**
+         * Called when a time was picked.
+         *
+         * @param time the picked time
+         */
+        void onTimePicked(@NonNull LocalTime time);
+    }
+
+    /** What the screen needs from the window it lives in. */
+    public interface Host {
+        /**
+         * Shows a short message, for example in a Snackbar.
+         *
+         * @param messageRes the message
+         */
+        void showMessage(@StringRes int messageRes);
+
+        /**
+         * Shows a time picker.
+         *
+         * @param titleRes the picker title
+         * @param initial the time to start from
+         * @param listener called with the picked time
+         */
+        void pickTime(@StringRes int titleRes, @NonNull LocalTime initial,
+                @NonNull OnTimePickedListener listener);
+    }
+
+    private final FragmentOwnerStationDetailsBinding binding;
+    private final StationDetailsViewModel viewModel;
+    private final Host host;
+    private final Context context;
+    @Nullable
+    private StationSettings latest;
+
+    private StationDetailsScreen(FragmentOwnerStationDetailsBinding binding,
+            StationDetailsViewModel viewModel, Host host) {
+        this.binding = binding;
+        this.viewModel = viewModel;
+        this.host = host;
+        this.context = binding.getRoot().getContext();
+    }
+
+    /**
+     * Connects a layout to a view model for as long as the lifecycle lives.
+     *
+     * @param binding the inflated layout
+     * @param viewModel the state holder
+     * @param owner the lifecycle that limits the observers
+     * @param host the window helper
+     */
+    public static void bind(@NonNull FragmentOwnerStationDetailsBinding binding,
+            @NonNull StationDetailsViewModel viewModel, @NonNull LifecycleOwner owner,
+            @NonNull Host host) {
+        StationDetailsScreen screen = new StationDetailsScreen(
+                Objects.requireNonNull(binding, "binding"),
+                Objects.requireNonNull(viewModel, "viewModel"),
+                Objects.requireNonNull(host, "host"));
+        screen.setUp(Objects.requireNonNull(owner, "owner"));
+    }
+
+    private void setUp(LifecycleOwner owner) {
+        binding.ownerNameField.setOnSaveListener((view, value) -> {
+            InputError error = viewModel.submitName(value);
+            view.setError(error == null ? null : errorText(error));
+            view.post(this::renderFields);
+            return error == null;
+        });
+        binding.ownerPhoneField.setOnSaveListener((view, value) -> {
+            InputError error = viewModel.submitPhone(value);
+            view.setError(error == null ? null : errorText(error));
+            view.post(this::renderFields);
+            return error == null;
+        });
+        binding.ownerClosedTodaySwitch.setOnCheckedChangeListener(
+                (button, checked) -> viewModel.setClosedToday(checked));
+        binding.ownerHoursEditor.setOnOpenChangedListener(viewModel::setDayOpen);
+        binding.ownerHoursEditor.setOnBreakChangedListener(viewModel::setBreakEnabled);
+        binding.ownerHoursEditor.setOnTimeRequestListener(this::requestTime);
+        binding.ownerHoursSave.setOnClickListener(v -> viewModel.saveHours());
+        binding.ownerDetailsRetry.setOnClickListener(v -> viewModel.retry());
+
+        viewModel.getSettingsState().observe(owner, this::renderSettings);
+        viewModel.getStatus().observe(owner, this::renderStatus);
+        viewModel.getClosedToday().observe(owner, this::renderClosedToday);
+        viewModel.getHoursEditor().observe(owner, this::renderEditor);
+        viewModel.getMessages().observe(owner, event -> {
+            StationMessage message = event.consume();
+            if (message != null) {
+                host.showMessage(messageText(message));
+            }
+        });
+    }
+
+    private void requestTime(DayOfWeek day, HoursField field, LocalTime current) {
+        host.pickTime(pickerTitle(field), current,
+                time -> viewModel.setTime(day, field, time));
+    }
+
+    private void renderSettings(UiState<StationSettings> state) {
+        boolean hasData = state.getStatus() == UiState.Status.SUCCESS && state.getData() != null;
+        binding.ownerDetailsScroll.setVisibility(hasData ? View.VISIBLE : View.GONE);
+        binding.ownerDetailsLoading.setVisibility(
+                state.getStatus() == UiState.Status.LOADING ? View.VISIBLE : View.GONE);
+        boolean failed = state.getStatus() == UiState.Status.ERROR;
+        binding.ownerDetailsError.setVisibility(failed ? View.VISIBLE : View.GONE);
+        if (failed) {
+            AppError error = Objects.requireNonNull(state.getError(), "error");
+            binding.ownerDetailsErrorText.setText(error.getKind() == AppError.Kind.NETWORK
+                    ? R.string.error_needs_internet : R.string.error_generic);
+        }
+        if (hasData) {
+            latest = state.getData();
+            renderFields();
+        }
+    }
+
+    private void renderFields() {
+        if (latest == null) {
+            return;
+        }
+        if (!binding.ownerNameField.isEditing()) {
+            binding.ownerNameField.setValue(latest.getName());
+        }
+        if (!binding.ownerPhoneField.isEditing()) {
+            binding.ownerPhoneField.setValue(latest.getPhone().display());
+        }
+    }
+
+    private void renderClosedToday(Boolean closed) {
+        binding.ownerClosedTodaySwitch.setOnCheckedChangeListener(null);
+        binding.ownerClosedTodaySwitch.setChecked(Boolean.TRUE.equals(closed));
+        binding.ownerClosedTodaySwitch.setOnCheckedChangeListener(
+                (button, checked) -> viewModel.setClosedToday(checked));
+    }
+
+    private void renderEditor(HoursEditorState state) {
+        binding.ownerHoursEditor.render(state);
+        binding.ownerHoursSave.setEnabled(state.canSave());
+        binding.ownerHoursProgress.setVisibility(state.isSaving() ? View.VISIBLE : View.GONE);
+    }
+
+    private void renderStatus(StationStatusUi status) {
+        @AttrRes int container;
+        @AttrRes int onContainer;
+        @StringRes int title;
+        switch (status.getState()) {
+            case OPEN:
+                container = R.attr.colorSuccessContainer;
+                onContainer = R.attr.colorOnSuccessContainer;
+                title = R.string.owner_status_open;
+                break;
+            case ON_BREAK:
+                container = R.attr.colorWarningContainer;
+                onContainer = R.attr.colorOnWarningContainer;
+                title = R.string.owner_status_on_break;
+                break;
+            case CLOSED_TODAY:
+                container = com.google.android.material.R.attr.colorErrorContainer;
+                onContainer = com.google.android.material.R.attr.colorOnErrorContainer;
+                title = R.string.owner_status_closed_today;
+                break;
+            case CLOSED:
+            default:
+                container = com.google.android.material.R.attr.colorSurfaceContainerHighest;
+                onContainer = com.google.android.material.R.attr.colorOnSurface;
+                title = R.string.owner_status_closed;
+                break;
+        }
+        int textColor = MaterialColors.getColor(binding.ownerStatusCard, onContainer);
+        binding.ownerStatusCard.setCardBackgroundColor(
+                MaterialColors.getColor(binding.ownerStatusCard, container));
+        binding.ownerStatusOverline.setTextColor(textColor);
+        binding.ownerStatusTitle.setTextColor(textColor);
+        binding.ownerStatusNext.setTextColor(textColor);
+        binding.ownerStatusIcon.setImageTintList(
+                android.content.res.ColorStateList.valueOf(textColor));
+        binding.ownerStatusTitle.setText(title);
+        binding.ownerStatusNext.setText(nextChangeText(status));
+    }
+
+    private String nextChangeText(StationStatusUi status) {
+        LocalTime time = status.getChangeTime();
+        String formatted = time == null ? "" : TimeFormats.format(time);
+        switch (status.getChange()) {
+            case CLOSES:
+                return context.getString(R.string.owner_next_closes, formatted);
+            case BREAK_STARTS:
+                return context.getString(R.string.owner_next_break_starts, formatted);
+            case REOPENS:
+                return context.getString(R.string.owner_next_reopens, formatted);
+            case OPENS:
+                if (status.getDaysAhead() == 0) {
+                    return context.getString(R.string.owner_next_opens_today, formatted);
+                }
+                if (status.getDaysAhead() == 1) {
+                    return context.getString(R.string.owner_next_opens_tomorrow, formatted);
+                }
+                return context.getString(R.string.owner_next_opens_day,
+                        status.getChangeDay().getDisplayName(TextStyle.FULL, Locale.ENGLISH),
+                        formatted);
+            case NONE:
+            default:
+                return context.getString(R.string.owner_next_none);
+        }
+    }
+
+    private String errorText(InputError error) {
+        switch (error) {
+            case NAME_EMPTY:
+                return context.getString(R.string.owner_error_name_empty);
+            case NAME_TOO_LONG:
+                return context.getString(R.string.owner_error_name_too_long,
+                        StationDetailsViewModel.MAX_NAME_LENGTH);
+            case PHONE_INVALID:
+            default:
+                return context.getString(R.string.owner_error_phone_invalid);
+        }
+    }
+
+    @StringRes
+    private static int messageText(StationMessage message) {
+        switch (message) {
+            case HOURS_SAVED:
+                return R.string.owner_hours_saved;
+            case NAME_SAVED:
+                return R.string.owner_name_saved;
+            case PHONE_SAVED:
+                return R.string.owner_phone_saved;
+            case CLOSED_TODAY_ON:
+                return R.string.owner_closed_today_on;
+            case CLOSED_TODAY_OFF:
+                return R.string.owner_closed_today_off;
+            case ERROR_NEEDS_INTERNET:
+                return R.string.error_needs_internet;
+            case ERROR_GENERIC:
+            default:
+                return R.string.error_generic;
+        }
+    }
+
+    @StringRes
+    private static int pickerTitle(HoursField field) {
+        switch (field) {
+            case OPEN:
+                return R.string.owner_picker_opens;
+            case CLOSE:
+                return R.string.owner_picker_closes;
+            case BREAK_START:
+                return R.string.owner_picker_break_start;
+            case BREAK_END:
+            default:
+                return R.string.owner_picker_break_end;
+        }
+    }
+}

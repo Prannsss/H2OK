@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:startDestination="@id/buyerHomeFragment">
+
+    <fragment
+        android:id="@+id/buyerHomeFragment"
+        android:name="com.h2ok.prannsss.app.ui.common.ComingSoonFragment"
+        android:label="@string/buyer_tab_home">
+        <argument
+            android:name="titleRes"
+            android:defaultValue="@string/buyer_tab_home"
+            app:argType="reference" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/buyerOrdersFragment"
+        android:name="com.h2ok.prannsss.app.ui.common.ComingSoonFragment"
+        android:label="@string/buyer_tab_orders">
+        <argument
+            android:name="titleRes"
+            android:defaultValue="@string/buyer_tab_orders"
+            app:argType="reference" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/buyerSchedulesFragment"
+        android:name="com.h2ok.prannsss.app.ui.common.ComingSoonFragment"
+        android:label="@string/buyer_tab_schedules">
+        <argument
+            android:name="titleRes"
+            android:defaultValue="@string/buyer_tab_schedules"
+            app:argType="reference" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/buyerProfileFragment"
+        android:name="com.h2ok.prannsss.app.ui.buyer.ProfileFragment"
+        android:label="@string/buyer_tab_profile" />
+</navigation>
