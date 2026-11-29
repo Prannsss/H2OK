@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coming_soon_title">Coming soon</string>
+    <string name="coming_soon_body">We\'re still building this part of H2OK. Check back after the next update.</string>
+    <string name="error_needs_internet">You\'re offline. Connect to the internet and try again.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_sign_out">Sign out</string>
+</resources>

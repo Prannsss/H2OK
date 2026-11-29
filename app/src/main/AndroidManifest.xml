@@ -24,5 +24,17 @@
             android:name=".ui.gallery.ComponentGalleryActivity"
             android:exported="false"
             android:theme="@style/Theme.H2OK.Gallery" />
+        <activity
+            android:name=".ui.auth.AuthActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.buyer.BuyerActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.owner.OwnerActivity"
+            android:exported="false" />
     </application>
 </manifest>
