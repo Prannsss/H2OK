@@ -1,6 +1,7 @@
 rules_version = '2';
 
-// H2OK Firestore security rules v2 (Stage 1: accounts and profiles; Stage 2: catalog and stock).
+// H2OK Firestore security rules v3 (Stage 1: accounts and profiles; Stage 2: catalog and stock;
+// Stage 3: counter sales, customers, credit ledger, order counter).
 // Spark plan: no Cloud Functions, so these rules are the only server-side protection.
 // Anything not matched below is denied by default.
 service cloud.firestore {
@@ -116,9 +117,46 @@ service cloud.firestore {
           && (!('createdAt' in d) || d.createdAt is timestamp);
       }
 
+      // Stage 3: the owner adds customers at the counter and moves their running totals.
+      function ownerCustomerKeys() {
+        return ['uid', 'name', 'mobile', 'address', 'landmark', 'creditEnabled', 'creditLimit',
+                'balance', 'gallonsHeld', 'totalSpent', 'orderCount', 'createdAt'];
+      }
+
+      function validOwnerNewCustomer(d) {
+        return d.keys().hasOnly(ownerCustomerKeys())
+          && d.keys().hasAll(['name', 'creditEnabled', 'creditLimit', 'balance', 'totalSpent',
+                              'orderCount'])
+          && d.name is string && d.name.size() >= 1 && d.name.size() <= 100
+          && (!('mobile' in d) || (d.mobile is string && d.mobile.size() <= 20))
+          && (!('address' in d) || (d.address is string && d.address.size() <= 500))
+          && (!('landmark' in d) || (d.landmark is string && d.landmark.size() <= 200))
+          && d.creditEnabled is bool
+          && d.creditLimit is int && d.creditLimit >= 0
+          && d.balance == 0
+          && d.totalSpent == 0
+          && d.orderCount == 0
+          && (!('gallonsHeld' in d) || d.gallonsHeld == 0)
+          && (!('createdAt' in d) || d.createdAt is timestamp);
+      }
+
+      // Credit limit (spec criterion 7): any write that raises the balance needs credit on and
+      // the new balance within the limit. Payments and voids (balance goes down) are always fine.
+      function validOwnerCustomerUpdate(o, n) {
+        return n.keys().hasOnly(ownerCustomerKeys())
+          && n.name is string && n.name.size() >= 1 && n.name.size() <= 100
+          && n.creditEnabled is bool
+          && n.creditLimit is int && n.creditLimit >= 0
+          && n.balance is int
+          && n.totalSpent is int && n.totalSpent >= 0
+          && n.orderCount is int && n.orderCount >= 0
+          && (n.balance <= o.balance || (n.creditEnabled == true && n.balance <= n.creditLimit));
+      }
+
       allow read: if isOwner() || isSelf(cid);
-      allow create: if isOwner() || (isSelf(cid) && validNewCustomer(request.resource.data));
-      allow update: if isOwner()
+      allow create: if (isOwner() && validOwnerNewCustomer(request.resource.data))
+        || (isSelf(cid) && validNewCustomer(request.resource.data));
+      allow update: if (isOwner() && validOwnerCustomerUpdate(resource.data, request.resource.data))
         || (isSelf(cid)
             && request.resource.data.diff(resource.data).affectedKeys()
                  .hasOnly(['name', 'mobile', 'address', 'landmark'])
@@ -220,18 +258,190 @@ service cloud.firestore {
         return d.keys().hasOnly(['itemId', 'type', 'qtyMilli', 'cost', 'reason', 'note', 'at'])
           && d.keys().hasAll(['itemId', 'type', 'qtyMilli', 'at'])
           && d.itemId is string && d.itemId.size() > 0
-          && d.type in ['in', 'adjust']
+          && d.type in ['in', 'adjust', 'sale', 'void_reversal']
           && d.qtyMilli is int && d.qtyMilli != 0
           && (d.type != 'in' || d.qtyMilli > 0)
           && (d.type != 'adjust'
               || ('reason' in d && d.reason in ['damaged', 'lost', 'count_correction', 'other']))
-          && (d.type != 'in' || !('reason' in d))
+          && (d.type != 'sale' || d.qtyMilli < 0)
+          && (d.type != 'void_reversal' || d.qtyMilli > 0)
+          && (d.type == 'adjust' || !('reason' in d))
           && (!('cost' in d) || (d.type == 'in' && validMoney(d.cost)))
           && (!('note' in d) || (d.note is string && d.note.size() <= 200))
           && d.at is timestamp;
       }
       allow read: if isOwner();
       allow create: if isOwner() && validMovement(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // ---------- station/counters (order number counter, Stage 3) ----------
+    // nextOrderNumber is the number the next sale will take. A sale transaction reads it, uses it
+    // for the order, and writes it back plus one. The first transaction creates the document
+    // already advanced to 2 (it took number 1 in the same transaction); a bare seed of 1 is
+    // allowed too. Updates must move it up by exactly 1, so it can never skip or go backwards.
+    match /station/counters {
+      allow get: if isOwner();
+      allow create: if isOwner()
+        && request.resource.data.keys().hasOnly(['nextOrderNumber'])
+        && request.resource.data.nextOrderNumber is int
+        && request.resource.data.nextOrderNumber in [1, 2];
+      allow update: if isOwner()
+        && request.resource.data.keys().hasOnly(['nextOrderNumber'])
+        && request.resource.data.nextOrderNumber is int
+        && request.resource.data.nextOrderNumber == resource.data.nextOrderNumber + 1;
+      allow delete: if false;
+    }
+
+    // ---------- orders (Stage 3: owner walk-in sales; buyers arrive in Stage 4) ----------
+    match /orders/{oid} {
+      function customerPath(cid) {
+        return /databases/$(database)/documents/customers/$(cid);
+      }
+
+      // Money integrity matters most: qty and unitPrice must be whole numbers, qty at least 1, price
+      // not negative. (Kept lean: rules stop evaluating after 1000 expressions, and this runs once
+      // per line, so a sale may have at most 6 lines. Names are text only and are not checked.)
+      function validLine(l) {
+        return l.keys().hasOnly(['kind', 'refId', 'name', 'qty', 'unitPrice'])
+          && l.kind in ['refill', 'addon']
+          && l.qty is int && l.qty >= 1 && l.unitPrice is int && l.unitPrice >= 0;
+      }
+
+      // Rules have no loops, so a bounded list is checked by index. A counter sale may have at
+      // most 6 distinct lines (the size check below); each index is a no-op past the end.
+      function lineOk(lines, i) {
+        return i >= lines.size() || validLine(lines[i]);
+      }
+
+      function lineTotal(lines, i) {
+        return i < lines.size() ? lines[i].qty * lines[i].unitPrice : 0;
+      }
+
+      function linesSum(l) {
+        return lineTotal(l, 0) + lineTotal(l, 1) + lineTotal(l, 2) + lineTotal(l, 3)
+          + lineTotal(l, 4) + lineTotal(l, 5);
+      }
+
+      function validLines(l) {
+        return l is list && l.size() >= 1 && l.size() <= 6
+          && lineOk(l, 0) && lineOk(l, 1) && lineOk(l, 2) && lineOk(l, 3) && lineOk(l, 4)
+          && lineOk(l, 5);
+      }
+
+      // An utang sale must raise the customer's balance by exactly its total in the same batch,
+      // and leave credit on and the balance within the limit (spec criterion 7).
+      function utangApplied(d) {
+        return d.customerId is string && d.customerId.size() > 0
+          && getAfter(customerPath(d.customerId)).data.creditEnabled == true
+          && getAfter(customerPath(d.customerId)).data.balance
+               <= getAfter(customerPath(d.customerId)).data.creditLimit
+          && getAfter(customerPath(d.customerId)).data.balance
+               == get(customerPath(d.customerId)).data.balance + d.total;
+      }
+
+      function validWalkInSale(d) {
+        return d.keys().hasOnly(['number', 'channel', 'fulfilment', 'status', 'paymentStatus',
+                                 'paymentMethod', 'paymentRef', 'isDemoPayment', 'lines', 'subtotal',
+                                 'total', 'customerId', 'customerName', 'createdAt', 'statusHistory',
+                                 'stockUsed', 'voidNote', 'numberPending', 'cashReceived', 'change'])
+          && d.channel == 'walk_in'
+          && d.fulfilment == 'pickup'
+          && d.status == 'COMPLETED'
+          && d.paymentStatus in ['PAID', 'ON_CREDIT']
+          && d.paymentMethod in ['CASH', 'GCASH', 'MAYA', 'UTANG']
+          && ((d.paymentMethod == 'UTANG') == (d.paymentStatus == 'ON_CREDIT'))
+          && d.number is string
+          && d.number.matches('^(WR-[0-9]{4,9}|OFF-[A-Z0-9]{6})$')
+          && d.numberPending is bool
+          && d.numberPending == d.number.matches('^OFF-.*')
+          && validLines(d.lines)
+          && d.subtotal is int && d.subtotal == linesSum(d.lines)
+          && d.total is int && d.total == d.subtotal && d.total > 0
+          && d.createdAt is timestamp
+          && d.statusHistory is list && d.statusHistory.size() == 1
+          && d.statusHistory[0].status == 'COMPLETED' && d.statusHistory[0].at is timestamp
+          && d.isDemoPayment is bool
+          && (d.isDemoPayment == (d.paymentMethod in ['GCASH', 'MAYA']))
+          && (d.isDemoPayment == ('paymentRef' in d))
+          && (!('paymentRef' in d) || (d.paymentRef is string && d.paymentRef.size() <= 40))
+          && (!('customerId' in d) || (d.customerId is string && d.customerId.size() > 0))
+          && (!('customerName' in d) || (d.customerName is string && d.customerName.size() <= 100))
+          && (d.paymentMethod != 'UTANG' || utangApplied(d))
+          && (!('stockUsed' in d) || d.stockUsed is map)
+          && (!('voidNote' in d) || (d.voidNote is string && d.voidNote.size() <= 200))
+          && (('cashReceived' in d) == ('change' in d))
+          && (!('cashReceived' in d)
+              || (d.paymentMethod == 'CASH'
+                  && d.cashReceived is int && d.change is int && d.change >= 0
+                  && d.cashReceived - d.change == d.total));
+      }
+
+      // COMPLETED -> VOIDED, with a reason (a note is required for 'OTHER'), the time, and one
+      // more status history entry. Nothing else may change. An utang order must also take its
+      // total back off the customer's balance in the same batch.
+      function validVoid(o, n) {
+        return o.status == 'COMPLETED' && o.channel == 'walk_in'
+          && n.status == 'VOIDED'
+          && n.diff(o).affectedKeys()
+               .hasOnly(['status', 'voidReason', 'voidNote', 'voidedAt', 'statusHistory'])
+          && n.voidReason in ['WRONG_ITEM', 'WRONG_AMOUNT', 'CUSTOMER_RETURNED', 'OTHER']
+          && n.voidNote is string && n.voidNote.size() <= 200
+          && (n.voidReason != 'OTHER' || n.voidNote.size() > 0)
+          && n.voidedAt is timestamp
+          && n.statusHistory is list && n.statusHistory.size() == o.statusHistory.size() + 1
+          && n.statusHistory[n.statusHistory.size() - 1].status == 'VOIDED'
+          && (o.paymentStatus != 'ON_CREDIT'
+              || getAfter(customerPath(o.customerId)).data.balance
+                   == get(customerPath(o.customerId)).data.balance - o.total);
+      }
+
+      // A pending OFF- number may be replaced by a real WR- number, and nothing else changes.
+      function validNumberAssign(o, n) {
+        return o.numberPending == true
+          && n.numberPending == false
+          && n.diff(o).affectedKeys().hasOnly(['number', 'numberPending'])
+          && n.number is string && n.number.matches('^WR-[0-9]{4,9}$');
+      }
+
+      allow read: if isOwner()
+        || (signedIn() && resource.data.get('buyerUid', null) == request.auth.uid);
+      allow create: if isOwner() && validWalkInSale(request.resource.data);
+      allow update: if isOwner()
+        && (validVoid(resource.data, request.resource.data)
+            || validNumberAssign(resource.data, request.resource.data));
+      allow delete: if false;
+    }
+
+    // ---------- creditLedger (owner only until Stage 7) ----------
+    match /creditLedger/{id} {
+      function validEntry(d) {
+        return d.keys().hasOnly(['customerId', 'type', 'amount', 'orderId', 'method', 'ref', 'note', 'at'])
+          && d.keys().hasAll(['customerId', 'type', 'amount', 'at'])
+          && d.customerId is string && d.customerId.size() > 0
+          && d.type in ['charge', 'payment', 'adjust']
+          && d.amount is int
+          && (d.type != 'charge' || d.amount > 0)
+          && (d.type != 'payment' || d.amount < 0)
+          && (d.type != 'adjust' || (d.amount != 0 && 'note' in d && d.note is string && d.note.size() > 0))
+          && (!('orderId' in d) || (d.orderId is string && d.orderId.size() > 0))
+          && (!('method' in d) || d.method is string)
+          && (!('ref' in d) || d.ref is string)
+          && (!('note' in d) || (d.note is string && d.note.size() <= 200))
+          && d.at is timestamp;
+      }
+
+      // A charge only goes through when the customer's balance after the batch is within the limit.
+      function chargeAllowed(d) {
+        return d.type != 'charge'
+          || (getAfter(/databases/$(database)/documents/customers/$(d.customerId)).data.creditEnabled == true
+              && getAfter(/databases/$(database)/documents/customers/$(d.customerId)).data.balance
+                   <= getAfter(/databases/$(database)/documents/customers/$(d.customerId)).data.creditLimit);
+      }
+
+      allow read: if isOwner();
+      allow create: if isOwner() && validEntry(request.resource.data)
+        && chargeAllowed(request.resource.data);
       allow update, delete: if false;
     }
 

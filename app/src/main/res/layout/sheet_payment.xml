@@ -1,0 +1,402 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/paymentSheetRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/space_xl"
+        android:paddingTop="@dimen/space_sm"
+        android:paddingBottom="@dimen/space_xl">
+
+        <TextView
+            android:id="@+id/paymentTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/counter_payment_title"
+            android:textAppearance="@style/TextAppearance.H2OK.HeadlineSmall.Emphasized"
+            android:textColor="?attr/colorOnSurface" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_sm"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/counter_payment_total_label"
+                android:textAppearance="@style/TextAppearance.H2OK.TitleMedium"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <com.h2ok.prannsss.app.ui.components.MoneyTextView
+                android:id="@+id/paymentTotal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.H2OK.HeadlineMedium.Emphasized"
+                android:textColor="?attr/colorOnSurface" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/paymentMethodGroup"
+                style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_lg"
+                app:checkedButton="@id/paymentMethodCash"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/paymentMethodCash"
+                    style="@style/Widget.H2OK.Button.Toggle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:paddingHorizontal="0dp"
+                    android:minWidth="0dp"
+                    android:textAppearance="@style/TextAppearance.H2OK.LabelMedium.Emphasized"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_primary"
+                    android:text="@string/counter_pay_cash" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/paymentMethodGcash"
+                    style="@style/Widget.H2OK.Button.Toggle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:paddingHorizontal="0dp"
+                    android:minWidth="0dp"
+                    android:textAppearance="@style/TextAppearance.H2OK.LabelMedium.Emphasized"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_primary"
+                    android:text="@string/counter_pay_gcash" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/paymentMethodMaya"
+                    style="@style/Widget.H2OK.Button.Toggle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:paddingHorizontal="0dp"
+                    android:minWidth="0dp"
+                    android:textAppearance="@style/TextAppearance.H2OK.LabelMedium.Emphasized"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_primary"
+                    android:text="@string/counter_pay_maya" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/paymentMethodUtang"
+                    style="@style/Widget.H2OK.Button.Toggle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:paddingHorizontal="0dp"
+                    android:minWidth="0dp"
+                    android:textAppearance="@style/TextAppearance.H2OK.LabelMedium.Emphasized"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_primary"
+                    android:text="@string/counter_pay_utang" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <!-- Cash -->
+        <LinearLayout
+            android:id="@+id/paymentCashSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_lg"
+            android:orientation="vertical">
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/paymentCashLayout"
+                style="@style/Widget.H2OK.TextInputLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/counter_cash_received_label"
+                app:prefixText="@string/counter_peso_prefix">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/paymentCashInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionDone"
+                    android:inputType="numberDecimal"
+                    android:minHeight="@dimen/touch_target_primary" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/paymentQuickChips"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_sm"
+                app:chipSpacingHorizontal="@dimen/space_sm"
+                app:chipSpacingVertical="@dimen/space_xs" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/paymentChangeCard"
+                style="@style/Widget.H2OK.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                app:cardBackgroundColor="?attr/colorSurfaceContainer">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:minHeight="@dimen/touch_target_primary"
+                    android:orientation="horizontal"
+                    android:padding="@dimen/space_lg">
+
+                    <TextView
+                        android:id="@+id/paymentChangeLabel"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/counter_cash_change_label"
+                        android:textAppearance="@style/TextAppearance.H2OK.TitleMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+
+                    <TextView
+                        android:id="@+id/paymentChangeValue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_sm"
+                        android:gravity="end"
+                        android:textAppearance="@style/TextAppearance.H2OK.DisplaySmall.Emphasized"
+                        android:textColor="?attr/colorPrimary" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- GCash and Maya demo -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/paymentDemoSection"
+            style="@style/Widget.H2OK.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_lg"
+            android:visibility="gone"
+            app:cardBackgroundColor="?attr/colorSurfaceContainer">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/space_lg">
+
+                <com.h2ok.prannsss.app.ui.components.StatusChip
+                    android:id="@+id/paymentDemoBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/counter_demo_badge"
+                    app:chipTone="warning" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:text="@string/counter_demo_note"
+                    android:textAppearance="@style/TextAppearance.H2OK.BodyLarge"
+                    android:textColor="?attr/colorOnSurface" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Utang -->
+        <LinearLayout
+            android:id="@+id/paymentUtangSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_lg"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/paymentPickCustomer"
+                style="@style/Widget.H2OK.Button.Tonal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/touch_target_primary"
+                android:text="@string/counter_utang_choose" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/paymentCustomerCard"
+                style="@style/Widget.H2OK.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                app:cardBackgroundColor="?attr/colorSurfaceContainer">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_lg">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/paymentCustomerName"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="@style/TextAppearance.H2OK.TitleMedium.Emphasized"
+                                android:textColor="?attr/colorOnSurface" />
+
+                            <TextView
+                                android:id="@+id/paymentCustomerMobile"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
+                                android:textColor="?attr/colorOnSurfaceVariant" />
+                        </LinearLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/paymentChangeCustomer"
+                            style="@style/Widget.H2OK.Button.Text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/counter_utang_change" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_md"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/counter_utang_balance"
+                            android:textAppearance="@style/TextAppearance.H2OK.BodyLarge"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
+
+                        <TextView
+                            android:id="@+id/paymentCustomerBalance"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_sm"
+                            android:textAppearance="@style/TextAppearance.H2OK.BodyLarge.Emphasized"
+                            android:textColor="?attr/colorOnSurface" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/counter_utang_limit"
+                            android:textAppearance="@style/TextAppearance.H2OK.BodyLarge"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
+
+                        <TextView
+                            android:id="@+id/paymentCustomerLimit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_sm"
+                            android:textAppearance="@style/TextAppearance.H2OK.BodyLarge.Emphasized"
+                            android:textColor="?attr/colorOnSurface" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/counter_utang_would_be"
+                            android:textAppearance="@style/TextAppearance.H2OK.BodyLarge"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
+
+                        <TextView
+                            android:id="@+id/paymentCustomerWouldBe"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_sm"
+                            android:textAppearance="@style/TextAppearance.H2OK.TitleMedium.Emphasized"
+                            android:textColor="?attr/colorOnSurface" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/paymentUtangWarning"
+                style="@style/Widget.H2OK.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                android:visibility="gone"
+                app:cardBackgroundColor="?attr/colorErrorContainer">
+
+                <TextView
+                    android:id="@+id/paymentUtangWarningText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="@dimen/space_lg"
+                    android:textAppearance="@style/TextAppearance.H2OK.BodyLarge.Emphasized"
+                    android:textColor="?attr/colorOnErrorContainer" />
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/paymentSaving"
+            style="@style/Widget.H2OK.LinearProgress.Wavy"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_md"
+            android:contentDescription="@string/counter_saving_description"
+            android:indeterminate="true"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_lg"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/paymentCancel"
+                style="@style/Widget.H2OK.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/action_cancel" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/paymentCharge"
+                style="@style/Widget.H2OK.Button.Large"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_sm"
+                android:layout_weight="1"
+                android:minHeight="@dimen/touch_target_primary"
+                android:text="@string/counter_charge_action" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

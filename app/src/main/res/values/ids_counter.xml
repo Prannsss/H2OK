@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Items of the long-press menu on a product tile. -->
+    <item name="counterTileRemoveOne" type="id" />
+    <item name="counterTileRemoveAll" type="id" />
+</resources>

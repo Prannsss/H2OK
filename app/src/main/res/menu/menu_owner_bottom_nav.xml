@@ -5,7 +5,7 @@
         android:icon="@drawable/ic_home"
         android:title="@string/owner_nav_dashboard" />
     <item
-        android:id="@+id/ownerCounterFragment"
+        android:id="@+id/navOwnerCounter"
         android:icon="@drawable/ic_payments"
         android:title="@string/owner_nav_counter" />
     <item
