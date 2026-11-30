@@ -203,6 +203,74 @@
                             android:text="@string/owner_hours_save" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
+                <LinearLayout
+                    android:id="@+id/ownerSlotsSection"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xl"
+                        android:layout_marginBottom="@dimen/space_sm"
+                        android:accessibilityHeading="true"
+                        android:text="@string/owner_section_slots"
+                        android:textAppearance="@style/TextAppearance.H2OK.Overline"
+                        android:textColor="?attr/colorPrimary" />
+
+                    <com.google.android.material.card.MaterialCardView
+                        style="@style/Widget.H2OK.Card"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:padding="@dimen/space_lg">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="@dimen/space_md"
+                                android:text="@string/owner_slots_body"
+                                android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
+                                android:textColor="?attr/colorOnSurfaceVariant" />
+
+                            <com.h2ok.prannsss.app.ui.owner.SlotsEditorView
+                                android:id="@+id/ownerSlotsEditor"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/ownerSlotsAdd"
+                                style="@style/Widget.H2OK.Button.Tonal"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/space_md"
+                                android:text="@string/owner_slots_add"
+                                app:icon="@drawable/ic_add" />
+
+                            <com.google.android.material.progressindicator.LinearProgressIndicator
+                                android:id="@+id/ownerSlotsProgress"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/space_lg"
+                                android:contentDescription="@string/owner_slots_saving"
+                                android:indeterminate="true"
+                                android:visibility="gone" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/ownerSlotsSave"
+                                style="@style/Widget.H2OK.Button.Large"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/space_lg"
+                                android:text="@string/owner_slots_save" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 

@@ -26,6 +26,7 @@ import com.h2ok.prannsss.app.data.fake.FakeUserRepository;
 import com.h2ok.prannsss.app.data.repo.AuthRepository;
 import com.h2ok.prannsss.app.data.repo.UserRepository;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerProfileBinding;
+import com.h2ok.prannsss.app.domain.model.DeliverySlot;
 import com.h2ok.prannsss.app.domain.model.Role;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
 import com.h2ok.prannsss.app.ui.owner.SettingsViewModel;
@@ -342,6 +343,10 @@ public class OwnerPreviewTest {
         @Override
         public void pickTime(@StringRes int titleRes, @NonNull LocalTime initial,
                 @NonNull StationDetailsScreen.OnTimePickedListener listener) {
+        }
+
+        @Override
+        public void confirmDeleteSlot(@NonNull DeliverySlot slot, @NonNull Runnable onConfirm) {
         }
     }
 }

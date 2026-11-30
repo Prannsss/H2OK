@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Buyer Home -->
+    <string name="buyer_home_greeting_morning">Good morning, %1$s</string>
+    <string name="buyer_home_greeting_afternoon">Good afternoon, %1$s</string>
+    <string name="buyer_home_greeting_evening">Good evening, %1$s</string>
+    <string name="buyer_home_greeting_morning_anon">Good morning</string>
+    <string name="buyer_home_greeting_afternoon_anon">Good afternoon</string>
+    <string name="buyer_home_greeting_evening_anon">Good evening</string>
+    <string name="buyer_home_station_open">Open</string>
+    <string name="buyer_home_station_closed">Closed</string>
+    <string name="buyer_home_station_break">On a break</string>
+    <string name="buyer_home_station_closed_today">Closed today</string>
+    <string name="buyer_home_loading">Loading your home screen</string>
+    <string name="buyer_home_active_overline">%1$s · %2$s</string>
+    <string name="buyer_home_active_progress">Order progress: %1$s</string>
+    <string name="buyer_home_track_order">Track this order</string>
+    <string name="buyer_home_one_on_the_way">One order is already on the way. You can still place another one.</string>
+    <string name="buyer_home_reorder_title">Reorder last</string>
+    <string name="buyer_home_reorder_action">Reorder</string>
+    <string name="buyer_home_reorder_meta">%1$s · %2$s</string>
+    <string name="buyer_home_empty_title">No orders yet</string>
+    <string name="buyer_home_empty_body">Order water in a few taps. Your order will show up here.</string>
+    <string name="buyer_home_prices_title">Today\'s prices</string>
+    <string name="buyer_home_prices_addons">Add-ons</string>
+    <string name="buyer_home_prices_empty">Prices are not available yet.</string>
+    <string name="buyer_home_price_chip">%1$s %2$s</string>
+    <string name="buyer_home_order_water">Order water</string>
+    <string name="buyer_home_hook_tracking">Order tracking opens from here soon.</string>
+    <string name="buyer_home_hook_reorder">Reordering opens from here soon.</string>
+    <string name="buyer_home_hook_new_order">Ordering opens from here soon.</string>
+</resources>
