@@ -140,5 +140,5 @@ ui/owner/          Station details: Delivery slots editor
 ---
 
 ## 9. What I need from you
-- **Now:** approve this plan (and D1–D7), or tell me what to change.
+- **Approved 2026-11-30** with every recommendation (D1–D7).
 - **Before testing on your phone:** deploy the rules again, or set up automatic deploys (option A).
