@@ -1,6 +1,7 @@
 package com.h2ok.prannsss.app.ui.components;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.TypedArray;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
@@ -8,8 +9,10 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.widget.ImageViewCompat;
 
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.color.MaterialColors;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.ViewSettingsRowBinding;
 
@@ -59,6 +62,7 @@ public class SettingsRowView extends MaterialCardView {
             binding.settingsRowIcon.setImageDrawable(a.getDrawable(R.styleable.SettingsRowView_rowIcon));
             binding.settingsRowTitle.setText(a.getText(R.styleable.SettingsRowView_rowTitle));
             setSummary(a.getText(R.styleable.SettingsRowView_rowSummary));
+            setDestructive(a.getBoolean(R.styleable.SettingsRowView_rowDestructive, false));
         } finally {
             a.recycle();
         }
@@ -82,6 +86,24 @@ public class SettingsRowView extends MaterialCardView {
     public void setStatus(@Nullable CharSequence status) {
         binding.settingsRowStatus.setText(status);
         binding.settingsRowStatus.setVisibility(isEmpty(status) ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * Shows the row in the error colors, for actions that cannot be undone such as signing out
+     * or deleting an account.
+     *
+     * @param destructive true for the error look
+     */
+    public void setDestructive(boolean destructive) {
+        binding.settingsRowIcon.setBackgroundResource(destructive
+                ? R.drawable.bg_owner_icon_circle_error : R.drawable.bg_owner_icon_circle);
+        ImageViewCompat.setImageTintList(binding.settingsRowIcon, ColorStateList.valueOf(
+                MaterialColors.getColor(this, destructive
+                        ? androidx.appcompat.R.attr.colorError
+                        : com.google.android.material.R.attr.colorOnSecondaryContainer)));
+        binding.settingsRowTitle.setTextColor(MaterialColors.getColor(this, destructive
+                ? androidx.appcompat.R.attr.colorError
+                : com.google.android.material.R.attr.colorOnSurface));
     }
 
     private static boolean isEmpty(@Nullable CharSequence text) {

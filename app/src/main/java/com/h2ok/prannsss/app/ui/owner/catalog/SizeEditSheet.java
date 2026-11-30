@@ -12,6 +12,7 @@ import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.SheetCatalogSizeBinding;
 import com.h2ok.prannsss.app.domain.model.Catalog;
 import com.h2ok.prannsss.app.domain.model.ContainerSize;
+import com.h2ok.prannsss.app.ui.common.DirtyTracker;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
 /** Bottom sheet to add a container size or edit one: name, short name and liters. */
@@ -69,10 +70,23 @@ public class SizeEditSheet extends CatalogSheet {
             litersTouched = true;
             render();
         });
-        binding.catalogSizeCancel.setOnClickListener(v -> dismiss());
+        DirtyTracker tracker = savedValues(id);
+        guardUnsavedChanges(() -> tracker.isDirty(textOf(binding.catalogSizeNameInput),
+                textOf(binding.catalogSizeShortNameInput), textOf(binding.catalogSizeLitersInput)));
+        binding.catalogSizeCancel.setOnClickListener(v -> closeAskingIfDirty());
         binding.catalogSizeSave.setOnClickListener(v -> submit(id));
         observeWrites(binding.getRoot(), binding.catalogSizeSave, binding.catalogSizeSaving);
         render();
+    }
+
+    @NonNull
+    private DirtyTracker savedValues(@Nullable String id) {
+        UiState<Catalog> state = viewModel.getState().getValue();
+        ContainerSize size = id == null || state == null || state.getData() == null
+                ? null : state.getData().findSize(id).orElse(null);
+        return size == null ? DirtyTracker.startingWith("", "", "")
+                : DirtyTracker.startingWith(size.getName(), size.getShortName(),
+                        size.getLiters().toPlainString());
     }
 
     private void prefill(String id) {
@@ -110,6 +124,7 @@ public class SizeEditSheet extends CatalogSheet {
                 ? errorText(requireContext(), errors.getAmount(), false) : null);
         boolean busy = Boolean.TRUE.equals(viewModel.getSaving().getValue());
         binding.catalogSizeSave.setEnabled(errors.isValid() && !busy);
+        refreshDiscardGuard();
     }
 
     @Override

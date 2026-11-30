@@ -14,6 +14,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.SheetInventoryItemBinding;
 import com.h2ok.prannsss.app.domain.model.QuantityUnit;
+import com.h2ok.prannsss.app.ui.common.DirtyTracker;
 
 /** Bottom sheet to add a new inventory item: name, unit and reorder level. */
 public class ItemSheet extends BaseInventorySheet {
@@ -40,7 +41,10 @@ public class ItemSheet extends BaseInventorySheet {
         binding.inventoryItemUnitGroup.addOnButtonCheckedListener(
                 (group, checkedId, isChecked) -> applyUnit());
         applyUnit();
-        binding.inventoryItemCancel.setOnClickListener(v -> dismiss());
+        DirtyTracker tracker = DirtyTracker.startingWith("", QuantityUnit.PIECES.name(), "");
+        guardUnsavedChanges(() -> tracker.isDirty(textOf(binding.inventoryItemNameInput),
+                selectedUnit().name(), textOf(binding.inventoryItemReorderInput)));
+        binding.inventoryItemCancel.setOnClickListener(v -> closeAskingIfDirty());
         binding.inventoryItemSave.setOnClickListener(v -> submit());
         observeViewModel();
     }

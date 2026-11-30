@@ -13,6 +13,7 @@ import com.h2ok.prannsss.app.core.PesoFormatter;
 import com.h2ok.prannsss.app.databinding.SheetCatalogAddonBinding;
 import com.h2ok.prannsss.app.domain.model.AddonProduct;
 import com.h2ok.prannsss.app.domain.model.Catalog;
+import com.h2ok.prannsss.app.ui.common.DirtyTracker;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
 /** Bottom sheet to add an add-on product or edit one: name, price and recipe. */
@@ -83,7 +84,12 @@ public class AddonEditSheet extends CatalogSheet {
             priceTouched = true;
             render();
         });
-        binding.catalogAddonCancel.setOnClickListener(v -> dismiss());
+        DirtyTracker tracker = existing == null ? DirtyTracker.startingWith("", "")
+                : DirtyTracker.startingWith(existing.getName(),
+                        priceInput(existing.getPriceCentavos()));
+        guardUnsavedChanges(() -> tracker.isDirty(textOf(binding.catalogAddonNameInput),
+                textOf(binding.catalogAddonPriceInput)));
+        binding.catalogAddonCancel.setOnClickListener(v -> closeAskingIfDirty());
         binding.catalogAddonSave.setOnClickListener(v -> submit(id));
         observeWrites(binding.getRoot(), binding.catalogAddonSave, binding.catalogAddonSaving);
         render();
@@ -137,6 +143,7 @@ public class AddonEditSheet extends CatalogSheet {
                 ? errorText(requireContext(), errors.getAmount(), true) : null);
         boolean busy = Boolean.TRUE.equals(viewModel.getSaving().getValue());
         binding.catalogAddonSave.setEnabled(errors.isValid() && !busy);
+        refreshDiscardGuard();
     }
 
     @Override

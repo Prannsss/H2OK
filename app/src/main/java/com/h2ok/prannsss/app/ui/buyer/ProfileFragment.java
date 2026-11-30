@@ -13,7 +13,6 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.core.AppError;
@@ -23,6 +22,8 @@ import com.h2ok.prannsss.app.domain.model.UserProfile;
 import com.h2ok.prannsss.app.ui.LauncherActivity;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
+import com.h2ok.prannsss.app.ui.components.ScreenDiscardGuard;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -48,6 +49,8 @@ public class ProfileFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(ProfileViewModel.class);
+        ScreenDiscardGuard.attach(this, () -> binding != null
+                && (binding.profileNameField.isDirty() || binding.profileMobileField.isDirty()));
         setUpAddressList();
         setUpFields();
         setUpButtons();
@@ -189,32 +192,32 @@ public class ProfileFragment extends Fragment {
     }
 
     private void confirmDeleteAddress(@NonNull Address address) {
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.buyer_address_delete_title)
-                .setMessage(getString(R.string.buyer_address_delete_message, address.getLine()))
-                .setNegativeButton(R.string.action_cancel, null)
-                .setPositiveButton(R.string.action_delete,
-                        (dialog, which) -> viewModel.deleteAddress(address.getId()))
+        ConfirmDialog.with(requireContext())
+                .action(R.string.confirm_action_delete_address)
+                .message(R.string.buyer_address_delete_message, address.getLine())
+                .confirmLabel(R.string.action_delete)
+                .destructive(true)
+                .onConfirm(() -> viewModel.deleteAddress(address.getId()))
                 .show();
     }
 
     private void confirmSignOut() {
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.buyer_profile_sign_out_title)
-                .setMessage(R.string.buyer_profile_sign_out_message)
-                .setNegativeButton(R.string.action_cancel, null)
-                .setPositiveButton(R.string.action_sign_out,
-                        (dialog, which) -> viewModel.signOut())
+        ConfirmDialog.with(requireContext())
+                .action(R.string.confirm_action_sign_out)
+                .message(R.string.buyer_profile_sign_out_message)
+                .confirmLabel(R.string.action_sign_out)
+                .destructive(true)
+                .onConfirm(viewModel::signOut)
                 .show();
     }
 
     private void confirmDeleteAccount() {
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.buyer_profile_delete_title)
-                .setMessage(R.string.buyer_profile_delete_message)
-                .setNegativeButton(R.string.action_cancel, null)
-                .setPositiveButton(R.string.buyer_profile_delete_account,
-                        (dialog, which) -> viewModel.deleteAccount(requireActivity()))
+        ConfirmDialog.with(requireContext())
+                .action(R.string.confirm_action_delete_account)
+                .message(R.string.buyer_profile_delete_message)
+                .confirmLabel(R.string.buyer_profile_delete_account)
+                .destructive(true)
+                .onConfirm(() -> viewModel.deleteAccount(requireActivity()))
                 .show();
     }
 

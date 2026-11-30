@@ -19,6 +19,8 @@ import com.h2ok.prannsss.app.domain.model.AdjustReason;
 import com.h2ok.prannsss.app.domain.model.InventoryItem;
 import com.h2ok.prannsss.app.domain.model.Quantity;
 import com.h2ok.prannsss.app.domain.model.QuantityUnit;
+import com.h2ok.prannsss.app.ui.common.DirtyTracker;
+import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
 
 /** Bottom sheet to correct stock by hand: add or remove, quantity, reason and note. */
 public class AdjustSheet extends BaseInventorySheet {
@@ -71,8 +73,13 @@ public class AdjustSheet extends BaseInventorySheet {
                 (group, checkedId, isChecked) -> refreshWarning());
         binding.inventoryAdjustReasons.setOnCheckedStateChangeListener(
                 (group, checkedIds) -> refreshNoteHint());
-        binding.inventoryAdjustCancel.setOnClickListener(v -> dismiss());
-        binding.inventoryAdjustSave.setOnClickListener(v -> submit());
+        DirtyTracker tracker = DirtyTracker.startingWith("", "", String.valueOf(true),
+                String.valueOf((Object) null));
+        guardUnsavedChanges(() -> tracker.isDirty(textOf(binding.inventoryAdjustQtyInput),
+                textOf(binding.inventoryAdjustNoteInput), String.valueOf(isAdding()),
+                String.valueOf(selectedReason())));
+        binding.inventoryAdjustCancel.setOnClickListener(v -> closeAskingIfDirty());
+        binding.inventoryAdjustSave.setOnClickListener(v -> onSaveClicked());
         refreshWarning();
         refreshNoteHint();
         observeViewModel();
@@ -118,7 +125,36 @@ public class AdjustSheet extends BaseInventorySheet {
         binding.inventoryAdjustReasonError.setVisibility(View.GONE);
     }
 
+    /** Adding stock saves at once; removing stock asks "Are you sure?" when the form is valid. */
+    private void onSaveClicked() {
+        if (isAdding()) {
+            submit();
+            return;
+        }
+        String typed = textOf(binding.inventoryAdjustQtyInput);
+        FormErrors found = viewModel.validateAdjust(false, typed, selectedReason(),
+                textOf(binding.inventoryAdjustNoteInput));
+        Quantity amount = InventoryInput.parseAmount(typed, unit);
+        InventoryItem item = viewModel.getItem().getValue() == null
+                ? null : viewModel.getItem().getValue().getData();
+        if (!found.isEmpty() || amount == null || item == null) {
+            submit();
+            return;
+        }
+        ConfirmDialog.with(requireContext())
+                .action(R.string.confirm_action_remove_stock)
+                .message(R.string.confirm_remove_stock_message,
+                        QuantityFormat.withUnit(amount, unit), item.getName())
+                .confirmLabel(R.string.confirm_remove)
+                .destructive(true)
+                .onConfirm(this::submit)
+                .show();
+    }
+
     private void submit() {
+        if (binding == null) {
+            return;
+        }
         FormErrors errors = viewModel.adjust(isAdding(), textOf(binding.inventoryAdjustQtyInput),
                 selectedReason(), textOf(binding.inventoryAdjustNoteInput));
         binding.inventoryAdjustQtyLayout.setError(quantityError(errors));

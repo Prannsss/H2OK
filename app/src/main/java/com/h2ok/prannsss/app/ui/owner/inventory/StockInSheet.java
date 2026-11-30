@@ -19,6 +19,7 @@ import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.SheetInventoryStockInBinding;
 import com.h2ok.prannsss.app.domain.model.InventoryItem;
 import com.h2ok.prannsss.app.domain.model.QuantityUnit;
+import com.h2ok.prannsss.app.ui.common.DirtyTracker;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -71,7 +72,11 @@ public class StockInSheet extends BaseInventorySheet {
         showDate();
         binding.inventoryStockInDateInput.setOnClickListener(v -> pickDate());
         binding.inventoryStockInDateLayout.setEndIconOnClickListener(v -> pickDate());
-        binding.inventoryStockInCancel.setOnClickListener(v -> dismiss());
+        DirtyTracker tracker = DirtyTracker.startingWith("", viewModel.today().toString(), "", "");
+        guardUnsavedChanges(() -> tracker.isDirty(textOf(binding.inventoryStockInQtyInput),
+                date.toString(), textOf(binding.inventoryStockInCostInput),
+                textOf(binding.inventoryStockInNoteInput)));
+        binding.inventoryStockInCancel.setOnClickListener(v -> closeAskingIfDirty());
         binding.inventoryStockInSave.setOnClickListener(v -> submit());
         reattachPickerListener();
         observeViewModel();

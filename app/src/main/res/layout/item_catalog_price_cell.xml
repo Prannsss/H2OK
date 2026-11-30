@@ -3,18 +3,17 @@
     style="@style/Widget.H2OK.Card"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:layout_margin="@dimen/space_xs"
     android:clickable="true"
     android:focusable="true">
 
     <TextView
         android:id="@+id/catalogPriceCellText"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:gravity="center"
-        android:minWidth="96dp"
-        android:minHeight="@dimen/touch_target_primary"
-        android:paddingHorizontal="@dimen/space_lg"
+        android:minHeight="@dimen/touch_target_min"
+        android:paddingHorizontal="@dimen/space_xs"
         android:paddingVertical="@dimen/space_md"
+        android:textAlignment="center"
         android:textAppearance="@style/TextAppearance.H2OK.TitleMedium.Emphasized" />
 </com.google.android.material.card.MaterialCardView>

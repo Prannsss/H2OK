@@ -5,6 +5,7 @@
     <string name="action_edit">Edit</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_save">Save</string>
+    <string name="locked_field_not_set">Not set</string>
     <string name="locked_field_locked">Locked</string>
     <string name="locked_field_edit_description">Edit %1$s</string>
     <string name="timeline_state_done">done</string>

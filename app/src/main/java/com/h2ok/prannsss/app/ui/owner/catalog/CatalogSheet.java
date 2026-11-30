@@ -22,6 +22,7 @@ import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.ui.components.SheetDiscardGuard;
 
 import java.util.Objects;
 
@@ -53,6 +54,41 @@ public abstract class CatalogSheet extends BottomSheetDialogFragment {
     protected interface OnTextChanged {
         /** Called after every change of the text. */
         void onChanged();
+    }
+
+    @Nullable
+    private SheetDiscardGuard discardGuard;
+
+    /**
+     * Makes the sheet ask "Discard your changes?" before it closes with unsaved changes. Call it
+     * once from onViewCreated, after the fields are filled.
+     *
+     * @param source tells whether the fields differ from what they started with
+     */
+    protected void guardUnsavedChanges(@NonNull SheetDiscardGuard.DirtySource source) {
+        discardGuard = SheetDiscardGuard.attach(this, source);
+    }
+
+    /** Closes the sheet, asking first when it holds unsaved changes. For the Cancel button. */
+    protected void closeAskingIfDirty() {
+        if (discardGuard != null) {
+            discardGuard.requestClose();
+        } else {
+            dismiss();
+        }
+    }
+
+    /** Tells the guard that the fields changed. Call it after every change of a field. */
+    protected void refreshDiscardGuard() {
+        if (discardGuard != null) {
+            discardGuard.refresh();
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        discardGuard = null;
+        super.onDestroyView();
     }
 
     /** Returns the catalog view model of the parent fragment. */

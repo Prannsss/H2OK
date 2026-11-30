@@ -14,6 +14,7 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.databinding.FragmentCatalogRecipeEditorBinding;
+import com.h2ok.prannsss.app.ui.components.ScreenDiscardGuard;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -59,8 +60,11 @@ public class RecipeEditorFragment extends Fragment implements RecipeEditorScreen
         super.onViewCreated(view, savedInstanceState);
         RecipeEditorViewModel viewModel =
                 new ViewModelProvider(this).get(RecipeEditorViewModel.class);
-        binding.catalogRecipeToolbar.setNavigationOnClickListener(
-                v -> NavHostFragment.findNavController(this).navigateUp());
+        ScreenDiscardGuard guard = ScreenDiscardGuard.attach(this, () -> {
+            RecipeFormState form = viewModel.getForm().getValue();
+            return form != null && form.isDirty();
+        });
+        binding.catalogRecipeToolbar.setNavigationOnClickListener(v -> guard.requestLeave());
         RecipeEditorScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);
     }
 

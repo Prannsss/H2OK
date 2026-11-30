@@ -11,9 +11,38 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.textfield.TextInputEditText;
+import com.h2ok.prannsss.app.ui.components.SheetDiscardGuard;
 
 /** Shared setup of the inventory bottom sheets: keyboard resizing and an expanded start. */
 abstract class BaseInventorySheet extends BottomSheetDialogFragment {
+
+    @Nullable
+    private SheetDiscardGuard discardGuard;
+
+    /**
+     * Makes the sheet ask "Discard your changes?" before it closes with unsaved changes. Call it
+     * once from onViewCreated.
+     *
+     * @param source tells whether the fields differ from what they started with
+     */
+    void guardUnsavedChanges(@NonNull SheetDiscardGuard.DirtySource source) {
+        discardGuard = SheetDiscardGuard.attach(this, source);
+    }
+
+    /** Closes the sheet, asking first when it holds unsaved changes. For the Cancel button. */
+    void closeAskingIfDirty() {
+        if (discardGuard != null) {
+            discardGuard.requestClose();
+        } else {
+            dismiss();
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        discardGuard = null;
+        super.onDestroyView();
+    }
 
     @NonNull
     @Override

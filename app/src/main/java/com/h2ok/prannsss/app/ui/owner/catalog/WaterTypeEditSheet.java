@@ -12,6 +12,7 @@ import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.SheetCatalogWaterBinding;
 import com.h2ok.prannsss.app.domain.model.Catalog;
 import com.h2ok.prannsss.app.domain.model.WaterType;
+import com.h2ok.prannsss.app.ui.common.DirtyTracker;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
 /** Bottom sheet to add a water type or rename one. */
@@ -59,10 +60,20 @@ public class WaterTypeEditSheet extends CatalogSheet {
             nameTouched = true;
             render();
         });
-        binding.catalogWaterCancel.setOnClickListener(v -> dismiss());
+        DirtyTracker tracker = DirtyTracker.startingWith(savedName(id));
+        guardUnsavedChanges(() -> tracker.isDirty(textOf(binding.catalogWaterNameInput)));
+        binding.catalogWaterCancel.setOnClickListener(v -> closeAskingIfDirty());
         binding.catalogWaterSave.setOnClickListener(v -> submit(id));
         observeWrites(binding.getRoot(), binding.catalogWaterSave, binding.catalogWaterSaving);
         render();
+    }
+
+    @NonNull
+    private String savedName(@Nullable String id) {
+        UiState<Catalog> state = viewModel.getState().getValue();
+        WaterType type = id == null || state == null || state.getData() == null
+                ? null : state.getData().findWaterType(id).orElse(null);
+        return type == null ? "" : type.getName();
     }
 
     private void prefill(String id) {
@@ -90,6 +101,7 @@ public class WaterTypeEditSheet extends CatalogSheet {
                 ? nameErrorText(requireContext(), errors.getName()) : null);
         boolean busy = Boolean.TRUE.equals(viewModel.getSaving().getValue());
         binding.catalogWaterSave.setEnabled(errors.isValid() && !busy);
+        refreshDiscardGuard();
     }
 
     @Override

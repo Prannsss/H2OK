@@ -11,10 +11,10 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerSettingsBinding;
 import com.h2ok.prannsss.app.ui.LauncherActivity;
+import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -71,11 +71,12 @@ public class SettingsFragment extends Fragment {
     }
 
     private void confirmSignOut() {
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.owner_sign_out_confirm_title)
-                .setMessage(R.string.owner_sign_out_confirm_message)
-                .setNegativeButton(R.string.action_cancel, null)
-                .setPositiveButton(R.string.action_sign_out, (dialog, which) -> viewModel.signOut())
+        ConfirmDialog.with(requireContext())
+                .action(R.string.confirm_action_sign_out)
+                .message(R.string.owner_sign_out_confirm_message)
+                .confirmLabel(R.string.action_sign_out)
+                .destructive(true)
+                .onConfirm(viewModel::signOut)
                 .show();
     }
 

@@ -21,6 +21,7 @@ import com.h2ok.prannsss.app.domain.model.Catalog;
 import com.h2ok.prannsss.app.domain.model.StationSettings;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
 
 import java.util.Objects;
 
@@ -153,15 +154,18 @@ public final class CatalogScreen {
     private void wireLists() {
         sizesPage.getAdapter().setOnRowClickListener(row -> host.editSize(row.getId()));
         sizesPage.getAdapter().setOnActiveChangedListener(
-                (row, active) -> viewModel.setSizeActive(row.getId(), active));
+                (row, active) -> confirmTurnOff(row, active, R.string.confirm_catalog_size_message,
+                        () -> viewModel.setSizeActive(row.getId(), active)));
         sizesPage.getAdapter().setOnOrderChangedListener(viewModel::reorderSizes);
         waterPage.getAdapter().setOnRowClickListener(row -> host.editWaterType(row.getId()));
         waterPage.getAdapter().setOnActiveChangedListener(
-                (row, active) -> viewModel.setWaterTypeActive(row.getId(), active));
+                (row, active) -> confirmTurnOff(row, active, R.string.confirm_catalog_water_message,
+                        () -> viewModel.setWaterTypeActive(row.getId(), active)));
         waterPage.getAdapter().setOnOrderChangedListener(viewModel::reorderWaterTypes);
         addonsPage.getAdapter().setOnRowClickListener(row -> host.editAddon(row.getId()));
         addonsPage.getAdapter().setOnActiveChangedListener(
-                (row, active) -> viewModel.setAddonActive(row.getId(), active));
+                (row, active) -> confirmTurnOff(row, active, R.string.confirm_catalog_addon_message,
+                        () -> viewModel.setAddonActive(row.getId(), active)));
         addonsPage.getAdapter().setOnOrderChangedListener(viewModel::reorderAddons);
     }
 
@@ -307,6 +311,26 @@ public final class CatalogScreen {
             default:
                 break;
         }
+    }
+
+    /**
+     * Turning an item on needs no question; turning it off asks first and, when the owner
+     * cancels, puts the switch back where it was.
+     */
+    private void confirmTurnOff(CatalogRow row, boolean active, @StringRes int message,
+            Runnable apply) {
+        if (active) {
+            apply.run();
+            return;
+        }
+        ConfirmDialog.with(context)
+                .action(R.string.confirm_action_turn_off, row.getTitle())
+                .message(message, row.getTitle())
+                .confirmLabel(R.string.confirm_turn_off)
+                .destructive(true)
+                .onConfirm(apply::run)
+                .onCancel(this::refreshLists)
+                .show();
     }
 
     private void refreshLists() {

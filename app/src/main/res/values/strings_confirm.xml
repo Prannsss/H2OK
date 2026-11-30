@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared confirm dialog -->
+    <string name="confirm_title_pattern">Are you sure you want to %1$s?</string>
+    <string name="confirm_action_sign_out">sign out</string>
+    <string name="confirm_action_delete_account">delete your account</string>
+    <string name="confirm_action_delete_address">delete this address</string>
+    <string name="confirm_action_turn_off">turn off %1$s</string>
+    <string name="confirm_action_turn_off_price">stop offering %1$s in %2$s water</string>
+    <string name="confirm_action_remove_stock">remove stock</string>
+    <string name="confirm_turn_off">Turn off</string>
+    <string name="confirm_remove">Remove</string>
+    <string name="confirm_catalog_size_message">%1$s will no longer be offered in new orders. You can turn it back on any time.</string>
+    <string name="confirm_catalog_water_message">%1$s water will no longer be offered in new orders. You can turn it back on any time.</string>
+    <string name="confirm_catalog_addon_message">%1$s will no longer be offered in new orders. You can turn it back on any time.</string>
+    <string name="confirm_catalog_price_message">%1$s in %2$s water will show as Not offered and cannot be ordered.</string>
+    <string name="confirm_remove_stock_message">Remove %1$s of %2$s?</string>
+    <string name="confirm_discard_title">Discard your changes?</string>
+    <string name="confirm_discard_message">What you typed has not been saved and will be lost.</string>
+    <string name="confirm_discard_action">Discard</string>
+    <string name="confirm_keep_editing">Keep editing</string>
+</resources>

@@ -20,7 +20,9 @@ import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.SheetBuyerAddressBinding;
 import com.h2ok.prannsss.app.domain.model.Address;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
+import com.h2ok.prannsss.app.ui.common.DirtyTracker;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.ui.components.SheetDiscardGuard;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -40,6 +42,7 @@ public class AddressSheet extends BottomSheetDialogFragment {
 
     private SheetBuyerAddressBinding binding;
     private AddressFormViewModel viewModel;
+    private SheetDiscardGuard discardGuard;
 
     /**
      * Creates the sheet.
@@ -93,7 +96,16 @@ public class AddressSheet extends BottomSheetDialogFragment {
         if (savedInstanceState == null && editing) {
             fillFromArguments(args);
         }
-        binding.addressCancel.setOnClickListener(v -> dismiss());
+        DirtyTracker tracker = editing
+                ? DirtyTracker.startingWith(args.getString(ARG_LINE), args.getString(ARG_BARANGAY),
+                        args.getString(ARG_CITY), args.getString(ARG_LANDMARK),
+                        String.valueOf(args.getBoolean(ARG_DEFAULT)))
+                : DirtyTracker.startingWith("", "", "", "", String.valueOf(false));
+        discardGuard = SheetDiscardGuard.attach(this, () -> tracker.isDirty(
+                textOf(binding.addressLineInput), textOf(binding.addressBarangayInput),
+                textOf(binding.addressCityInput), textOf(binding.addressLandmarkInput),
+                String.valueOf(binding.addressDefaultSwitch.isChecked())));
+        binding.addressCancel.setOnClickListener(v -> discardGuard.requestClose());
         binding.addressSave.setOnClickListener(v -> submit(editing ? args.getString(ARG_ID) : null));
         observeViewModel();
     }
@@ -156,6 +168,7 @@ public class AddressSheet extends BottomSheetDialogFragment {
 
     @Override
     public void onDestroyView() {
+        discardGuard = null;
         binding = null;
         super.onDestroyView();
     }

@@ -181,6 +181,20 @@ public class InventoryItemViewModelTest {
     }
 
     @Test
+    public void validateAdjustChecksWithoutRecording() {
+        InventoryItemViewModel vm = viewModel("caps");
+
+        assertTrue(vm.validateAdjust(false, "3", AdjustReason.LOST, "").isEmpty());
+        assertEquals("nothing is recorded by a check", 0, vm.getHistory().getValue().size());
+        assertTrue(vm.validateAdjust(false, "x", AdjustReason.LOST, "")
+                .has(InventoryInputError.QUANTITY_INVALID));
+        assertTrue(vm.validateAdjust(false, "3", null, "")
+                .has(InventoryInputError.REASON_REQUIRED));
+        assertTrue(vm.validateAdjust(false, "3", AdjustReason.OTHER, " ")
+                .has(InventoryInputError.NOTE_REQUIRED));
+    }
+
+    @Test
     public void adjustOtherNeedsANote() {
         InventoryItemViewModel vm = viewModel("caps");
 

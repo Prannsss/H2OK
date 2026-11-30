@@ -50,6 +50,7 @@ public class LockedFieldView extends MaterialCardView {
     private final ViewLockedFieldBinding binding;
     private CharSequence label = "";
     private String value = "";
+    private CharSequence emptyText = "";
     private boolean editing;
     @Nullable
     private OnSaveListener saveListener;
@@ -85,6 +86,7 @@ public class LockedFieldView extends MaterialCardView {
         super(context, attrs, defStyleAttr);
         binding = ViewLockedFieldBinding.inflate(LayoutInflater.from(context), this);
 
+        emptyText = context.getString(R.string.locked_field_not_set);
         String initialLabel = "";
         String initialValue = "";
         int inputType = InputType.TYPE_CLASS_TEXT;
@@ -96,6 +98,8 @@ public class LockedFieldView extends MaterialCardView {
                 String v = a.getString(R.styleable.LockedFieldView_fieldValue);
                 initialLabel = l == null ? "" : l;
                 initialValue = v == null ? "" : v;
+                String empty = a.getString(R.styleable.LockedFieldView_emptyText);
+                emptyText = empty == null ? context.getString(R.string.locked_field_not_set) : empty;
                 inputType = toInputType(a.getInt(R.styleable.LockedFieldView_fieldInputType, 0));
             } finally {
                 a.recycle();
@@ -171,10 +175,15 @@ public class LockedFieldView extends MaterialCardView {
 
     private void applyValue(@Nullable String newValue) {
         value = newValue == null ? "" : newValue;
-        binding.lockedValue.setText(value);
+        showValue();
         if (editing) {
             binding.lockedInput.setText(value);
         }
+    }
+
+    /** Shows the saved value in read mode, or the "not set" text when it is empty. */
+    private void showValue() {
+        binding.lockedValue.setText(value.isEmpty() ? emptyText : value);
     }
 
     /**
@@ -244,7 +253,29 @@ public class LockedFieldView extends MaterialCardView {
         binding.lockedInputLayout.setError(error);
     }
 
+    /**
+     * Tells whether the field is being edited and the typed text differs from the saved value.
+     *
+     * @return true when leaving edit mode now would lose typed text
+     */
+    public boolean isDirty() {
+        if (!editing) {
+            return false;
+        }
+        CharSequence typed = binding.lockedInput.getText();
+        return !value.equals(typed == null ? "" : typed.toString().trim());
+    }
+
+    /** Leaves edit mode, asking "Discard your changes?" first when text was typed. */
     private void cancel() {
+        if (isDirty()) {
+            ConfirmDialog.confirmDiscard(getContext(), this::discardEdit);
+        } else {
+            discardEdit();
+        }
+    }
+
+    private void discardEdit() {
         binding.lockedInput.setText(value);
         setEditing(false);
     }
@@ -254,7 +285,7 @@ public class LockedFieldView extends MaterialCardView {
         String newValue = text == null ? "" : text.toString().trim();
         if (saveListener == null || saveListener.onSave(this, newValue)) {
             value = newValue;
-            binding.lockedValue.setText(value);
+            showValue();
             setEditing(false);
         }
     }

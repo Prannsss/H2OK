@@ -25,7 +25,6 @@
         <item quantity="other">%d items are low on stock</item>
     </plurals>
     <string name="owner_sign_out_summary">Return to the sign-in screen</string>
-    <string name="owner_sign_out_confirm_title">Sign out of H2OK?</string>
     <string name="owner_sign_out_confirm_message">You will need to sign in with Google again to manage the station.</string>
 
     <!-- Station details: status -->

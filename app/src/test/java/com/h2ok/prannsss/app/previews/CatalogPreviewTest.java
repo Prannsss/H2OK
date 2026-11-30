@@ -145,7 +145,22 @@ public class CatalogPreviewTest {
         renderRecipeEditor("+night", "catalog_recipe_editor_dark");
     }
 
+    @Test
+    public void pricesFourTypesLight() throws Exception {
+        renderTab("", CatalogTab.PRICES, "catalog_prices_4types_light", true);
+    }
+
+    @Test
+    public void pricesFourTypesDark() throws Exception {
+        renderTab("+night", CatalogTab.PRICES, "catalog_prices_4types_dark", true);
+    }
+
     private void renderTab(String qualifiers, CatalogTab tab, String name) throws Exception {
+        renderTab(qualifiers, tab, name, false);
+    }
+
+    private void renderTab(String qualifiers, CatalogTab tab, String name, boolean extraType)
+            throws Exception {
         applyQualifiers(qualifiers);
         Activity context = attached();
         FakeCatalogRepository catalogRepository = new FakeCatalogRepository();
@@ -156,6 +171,9 @@ public class CatalogPreviewTest {
         // Show a hidden size and water type so the dimmed state is visible.
         viewModel.setSizeActive("jug10", false);
         viewModel.setWaterTypeActive("alkaline", false);
+        if (extraType) {
+            viewModel.saveWaterType(null, "Distilled");
+        }
         FeesViewModel feesViewModel = new FeesViewModel(stationRepository, network);
         FragmentCatalogBinding binding = FragmentCatalogBinding.inflate(LayoutInflater.from(context));
         CatalogScreen.bind(binding, viewModel, feesViewModel, startedOwner(), new IdleHost());

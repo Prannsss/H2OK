@@ -12,12 +12,12 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.timepicker.MaterialTimePicker;
 import com.google.android.material.timepicker.TimeFormat;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerStationDetailsBinding;
+import com.h2ok.prannsss.app.ui.components.ScreenDiscardGuard;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -52,10 +52,20 @@ public class StationDetailsFragment extends Fragment implements StationDetailsSc
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(StationDetailsViewModel.class);
-        binding.ownerDetailsToolbar.setNavigationOnClickListener(
-                v -> NavHostFragment.findNavController(this).navigateUp());
+        ScreenDiscardGuard guard = ScreenDiscardGuard.attach(this, this::hasUnsavedChanges);
+        binding.ownerDetailsToolbar.setNavigationOnClickListener(v -> guard.requestLeave());
         StationDetailsScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);
         reattachPickerListener();
+    }
+
+    /** True while the weekly hours, or a name or phone being typed, differ from what is saved. */
+    private boolean hasUnsavedChanges() {
+        if (binding == null) {
+            return false;
+        }
+        HoursEditorState hours = viewModel.getHoursEditor().getValue();
+        return (hours != null && hours.isDirty()) || binding.ownerNameField.isDirty()
+                || binding.ownerPhoneField.isDirty();
     }
 
     /**

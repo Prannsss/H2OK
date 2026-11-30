@@ -15,6 +15,9 @@ final class CatalogAttrs {
     /** Container color of a cell that is not offered. */
     @AttrRes
     static final int SURFACE_CONTAINER = com.google.android.material.R.attr.colorSurfaceContainer;
+    /** Page background, used for the fading edge of the scrolling grid. */
+    @AttrRes
+    static final int SURFACE = com.google.android.material.R.attr.colorSurface;
     /** Muted content color. */
     @AttrRes
     static final int ON_SURFACE_VARIANT = com.google.android.material.R.attr.colorOnSurfaceVariant;

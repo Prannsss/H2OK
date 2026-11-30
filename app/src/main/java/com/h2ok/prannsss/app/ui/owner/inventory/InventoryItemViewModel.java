@@ -219,6 +219,35 @@ public class InventoryItemViewModel extends ViewModel {
     }
 
     /**
+     * Checks a manual correction without recording it, so the screen can ask for confirmation
+     * only when the form is valid.
+     *
+     * @param add true to add stock, false to remove it
+     * @param rawQuantity the typed amount
+     * @param reason why; null when none was chosen
+     * @param rawNote the typed note
+     * @return the problems found; empty when {@link #adjust} would accept it
+     */
+    @NonNull
+    public FormErrors validateAdjust(boolean add, @NonNull String rawQuantity,
+            @Nullable AdjustReason reason, @NonNull String rawNote) {
+        Objects.requireNonNull(rawQuantity, "rawQuantity");
+        Objects.requireNonNull(rawNote, "rawNote");
+        Set<InventoryInputError> errors = EnumSet.noneOf(InventoryInputError.class);
+        checkQuantity(rawQuantity, requireItem(), errors);
+        String note = rawNote.trim();
+        if (reason == null) {
+            errors.add(InventoryInputError.REASON_REQUIRED);
+        } else if (reason == AdjustReason.OTHER && note.isEmpty()) {
+            errors.add(InventoryInputError.NOTE_REQUIRED);
+        }
+        if (note.length() > MAX_NOTE_LENGTH) {
+            errors.add(InventoryInputError.NOTE_TOO_LONG);
+        }
+        return errors.isEmpty() ? FormErrors.none() : FormErrors.of(errors);
+    }
+
+    /**
      * Validates and records a manual correction.
      *
      * @param add true to add stock, false to remove it
@@ -230,26 +259,15 @@ public class InventoryItemViewModel extends ViewModel {
     @NonNull
     public FormErrors adjust(boolean add, @NonNull String rawQuantity, @Nullable AdjustReason reason,
             @NonNull String rawNote) {
-        Objects.requireNonNull(rawQuantity, "rawQuantity");
-        Objects.requireNonNull(rawNote, "rawNote");
-        InventoryItem target = requireItem();
-        Set<InventoryInputError> errors = EnumSet.noneOf(InventoryInputError.class);
-        Quantity qty = checkQuantity(rawQuantity, target, errors);
-        String note = rawNote.trim();
-        if (reason == null) {
-            errors.add(InventoryInputError.REASON_REQUIRED);
-        } else if (reason == AdjustReason.OTHER && note.isEmpty()) {
-            errors.add(InventoryInputError.NOTE_REQUIRED);
+        FormErrors found = validateAdjust(add, rawQuantity, reason, rawNote);
+        if (!found.isEmpty()) {
+            return found;
         }
-        if (note.length() > MAX_NOTE_LENGTH) {
-            errors.add(InventoryInputError.NOTE_TOO_LONG);
-        }
-        if (!errors.isEmpty()) {
-            return FormErrors.of(errors);
-        }
-        Quantity signed = add ? Objects.requireNonNull(qty) : Objects.requireNonNull(qty).negate();
-        record(StockMovement.adjust(itemId, signed, Objects.requireNonNull(reason), note,
-                clock.instant()));
+        Quantity qty = Objects.requireNonNull(
+                InventoryInput.parseAmount(rawQuantity, requireItem().getUnit()));
+        Quantity signed = add ? qty : qty.negate();
+        record(StockMovement.adjust(itemId, signed, Objects.requireNonNull(reason),
+                rawNote.trim(), clock.instant()));
         return FormErrors.none();
     }
 

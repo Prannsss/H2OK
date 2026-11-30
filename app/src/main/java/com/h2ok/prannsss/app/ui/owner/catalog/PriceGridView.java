@@ -22,12 +22,16 @@ import com.h2ok.prannsss.app.domain.model.ContainerSize;
 import com.h2ok.prannsss.app.domain.model.RefillPrice;
 import com.h2ok.prannsss.app.domain.model.WaterType;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
  * The price grid: container sizes down the side, water types across the top, and the refill
- * price (or "Not offered") in each cell. It scrolls sideways when the columns do not fit, and
- * every cell grows with the font size.
+ * price (or "Not offered") in each cell. Every water type column is equally wide and its text
+ * is centered; the size column only takes the room its labels need. When the columns do not fit
+ * at their minimum width the grid scrolls sideways with a fading edge. Every cell grows with the
+ * font size.
  */
 public class PriceGridView extends HorizontalScrollView {
 
@@ -45,6 +49,9 @@ public class PriceGridView extends HorizontalScrollView {
 
     private final GridLayout table;
     private final LayoutInflater inflater;
+    private final List<View> sizeColumnCells = new ArrayList<>();
+    private final List<View> typeColumnCells = new ArrayList<>();
+    private int typeCount;
     @Nullable
     private OnCellClickListener listener;
 
@@ -67,6 +74,8 @@ public class PriceGridView extends HorizontalScrollView {
         super(context, attrs);
         inflater = LayoutInflater.from(context);
         setHorizontalScrollBarEnabled(false);
+        setHorizontalFadingEdgeEnabled(true);
+        setFadingEdgeLength(getResources().getDimensionPixelSize(R.dimen.price_grid_fade_length));
         setClipToPadding(false);
         table = new GridLayout(context);
         addView(table, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
@@ -89,6 +98,9 @@ public class PriceGridView extends HorizontalScrollView {
     public void setCatalog(@NonNull Catalog catalog) {
         Objects.requireNonNull(catalog, "catalog");
         table.removeAllViews();
+        sizeColumnCells.clear();
+        typeColumnCells.clear();
+        typeCount = catalog.allWaterTypes().size();
         if (catalog.allSizes().isEmpty() || catalog.allWaterTypes().isEmpty()) {
             return;
         }
@@ -107,12 +119,55 @@ public class PriceGridView extends HorizontalScrollView {
             }
             row++;
         }
+        requestLayout();
+    }
+
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (typeCount > 0 && MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+            int available = MeasureSpec.getSize(widthMeasureSpec) - getPaddingLeft()
+                    - getPaddingRight();
+            applyColumnWidths(available);
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+    }
+
+    /**
+     * Gives every water type column the same width: the room left by the size column divided
+     * evenly, but never less than the minimum cell width (then the grid scrolls).
+     */
+    private void applyColumnWidths(int available) {
+        int gap = getResources().getDimensionPixelSize(R.dimen.price_grid_gap);
+        int minCell = getResources().getDimensionPixelSize(R.dimen.price_grid_cell_min_width);
+        int sizeColumn = 0;
+        for (View cell : sizeColumnCells) {
+            cell.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            sizeColumn = Math.max(sizeColumn, cell.getMeasuredWidth());
+        }
+        int typeColumn = Math.max(minCell, (available - sizeColumn - gap) / typeCount - gap);
+        for (View cell : typeColumnCells) {
+            GridLayout.LayoutParams params = (GridLayout.LayoutParams) cell.getLayoutParams();
+            if (params.width != typeColumn) {
+                params.width = typeColumn;
+                cell.setLayoutParams(params);
+            }
+        }
+    }
+
+    @Override
+    public int getSolidColor() {
+        return MaterialColors.getColor(this, CatalogAttrs.SURFACE);
     }
 
     private void addCell(View cell, int row, int column) {
+        int half = getResources().getDimensionPixelSize(R.dimen.price_grid_gap) / 2;
         GridLayout.LayoutParams params = new GridLayout.LayoutParams(
-                GridLayout.spec(row), GridLayout.spec(column, GridLayout.FILL));
-        params.setGravity(android.view.Gravity.FILL_HORIZONTAL | android.view.Gravity.CENTER_VERTICAL);
+                GridLayout.spec(row, GridLayout.FILL), GridLayout.spec(column, GridLayout.FILL,
+                        column == 0 ? 0f : 1f));
+        params.setMargins(half, half, half, half);
+        params.setGravity(android.view.Gravity.FILL);
+        (column == 0 ? sizeColumnCells : typeColumnCells).add(cell);
         table.addView(cell, params);
     }
 
@@ -132,6 +187,9 @@ public class PriceGridView extends HorizontalScrollView {
                 ? PesoFormatter.format(price.getPriceCentavos())
                 : getContext().getString(R.string.catalog_price_not_offered);
         cell.catalogPriceCellText.setText(text);
+        cell.catalogPriceCellText.setTextAppearance(offered
+                ? R.style.TextAppearance_H2OK_TitleMedium_Emphasized
+                : R.style.TextAppearance_H2OK_LabelMedium);
         MaterialCardView card = cell.getRoot();
         card.setCardBackgroundColor(MaterialColors.getColor(card, offered
                 ? CatalogAttrs.SECONDARY_CONTAINER : CatalogAttrs.SURFACE_CONTAINER));

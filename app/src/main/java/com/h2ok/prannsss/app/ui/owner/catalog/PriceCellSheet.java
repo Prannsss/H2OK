@@ -14,7 +14,9 @@ import com.h2ok.prannsss.app.domain.model.Catalog;
 import com.h2ok.prannsss.app.domain.model.ContainerSize;
 import com.h2ok.prannsss.app.domain.model.RefillPrice;
 import com.h2ok.prannsss.app.domain.model.WaterType;
+import com.h2ok.prannsss.app.ui.common.DirtyTracker;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
 
 /** Bottom sheet for one cell of the price grid: price, "Offered" switch and recipe. */
 public class PriceCellSheet extends CatalogSheet {
@@ -87,8 +89,19 @@ public class PriceCellSheet extends CatalogSheet {
             priceTouched = true;
             render();
         });
-        binding.catalogPriceOfferedSwitch.setOnCheckedChangeListener((button, checked) -> render());
-        binding.catalogPriceCancel.setOnClickListener(v -> dismiss());
+        binding.catalogPriceOfferedSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (!checked && button.isPressed()) {
+                confirmNotOffered(size, type);
+            }
+            render();
+        });
+        DirtyTracker tracker = DirtyTracker.startingWith(
+                price != null && price.getPriceCentavos() > 0
+                        ? AddonEditSheet.priceInput(price.getPriceCentavos()) : "",
+                String.valueOf(price == null || price.isActive()));
+        guardUnsavedChanges(() -> tracker.isDirty(textOf(binding.catalogPricePriceInput),
+                String.valueOf(binding.catalogPriceOfferedSwitch.isChecked())));
+        binding.catalogPriceCancel.setOnClickListener(v -> closeAskingIfDirty());
         binding.catalogPriceSave.setOnClickListener(v -> submit());
         binding.catalogPriceRecipeRow.setOnClickListener(v -> {
             Host host = host();
@@ -99,6 +112,23 @@ public class PriceCellSheet extends CatalogSheet {
         });
         observeWrites(binding.getRoot(), binding.catalogPriceSave, binding.catalogPriceSaving);
         render();
+    }
+
+    /** Turning "Offered" off asks first; cancelling puts the switch back on. */
+    private void confirmNotOffered(@NonNull ContainerSize size, @NonNull WaterType type) {
+        ConfirmDialog.with(requireContext())
+                .action(R.string.confirm_action_turn_off_price, size.getShortName(), type.getName())
+                .message(R.string.confirm_catalog_price_message, size.getShortName(),
+                        type.getName())
+                .confirmLabel(R.string.confirm_turn_off)
+                .destructive(true)
+                .onConfirm(this::render)
+                .onCancel(() -> {
+                    if (binding != null) {
+                        binding.catalogPriceOfferedSwitch.setChecked(true);
+                    }
+                })
+                .show();
     }
 
     private void renderRecipeRow(@Nullable RefillPrice price) {
@@ -126,6 +156,7 @@ public class PriceCellSheet extends CatalogSheet {
                 ? errorText(requireContext(), errors.getAmount(), true) : null);
         boolean busy = Boolean.TRUE.equals(viewModel.getSaving().getValue());
         binding.catalogPriceSave.setEnabled(errors.isValid() && !busy);
+        refreshDiscardGuard();
     }
 
     @Override

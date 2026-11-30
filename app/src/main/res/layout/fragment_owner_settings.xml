@@ -75,6 +75,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_md"
+                app:rowDestructive="true"
                 app:rowIcon="@drawable/ic_owner_logout"
                 app:rowSummary="@string/owner_sign_out_summary"
                 app:rowTitle="@string/action_sign_out" />
