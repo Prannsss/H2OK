@@ -9,4 +9,5 @@
     <attr name="colorOnWarning" format="color|reference" />
     <attr name="colorOnWarningContainer" format="color|reference" />
     <attr name="shapeAppearanceNavigationCompact" format="reference" />
+    <attr name="settingsRowStyle" format="reference" />
 </resources>

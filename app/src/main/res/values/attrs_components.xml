@@ -21,6 +21,7 @@
     <declare-styleable name="LockedFieldView">
         <attr name="label" format="string" />
         <attr name="fieldValue" format="string" />
+        <attr name="emptyText" format="string" />
         <attr name="fieldInputType" format="enum">
             <enum name="text" value="0" />
             <enum name="number" value="1" />
@@ -40,5 +41,12 @@
     <declare-styleable name="PillNavigationBar">
         <!-- Menu resource with the navigation destinations. -->
         <attr name="pillMenu" format="reference" />
+    </declare-styleable>
+
+    <declare-styleable name="SettingsRowView">
+        <attr name="rowIcon" format="reference" />
+        <attr name="rowTitle" format="string" />
+        <attr name="rowSummary" format="string" />
+        <attr name="rowDestructive" format="boolean" />
     </declare-styleable>
 </resources>

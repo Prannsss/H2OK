@@ -11,6 +11,8 @@ import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 
+import com.google.android.material.badge.BadgeDrawable;
+import com.google.android.material.navigation.NavigationBarView;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.ActivityOwnerBinding;
 import com.h2ok.prannsss.app.ui.common.EdgeToEdgeInsets;
@@ -21,7 +23,8 @@ import dagger.hilt.android.AndroidEntryPoint;
 /**
  * Home of the station owner: a bottom navigation with Dashboard, Counter, Orders, Customers and
  * Settings. Only Settings has content so far; the others show a coming soon screen. The bar
- * follows the navigation appearance chosen in Settings.
+ * follows the navigation appearance chosen in Settings, and the Settings tab shows a badge with
+ * the number of inventory items that are low.
  */
 @AndroidEntryPoint
 public class OwnerActivity extends AppCompatActivity {
@@ -40,5 +43,19 @@ public class OwnerActivity extends AppCompatActivity {
         NavigationUI.setupWithNavController(binding.ownerBottomNav.getNavigationView(), controller);
         new ViewModelProvider(this).get(AppearanceViewModel.class).getAppearance()
                 .observe(this, binding.ownerBottomNav::setAppearance);
+        new ViewModelProvider(this).get(OwnerShellViewModel.class).getLowStockCount()
+                .observe(this, this::renderLowStockBadge);
+    }
+
+    private void renderLowStockBadge(@Nullable Integer count) {
+        NavigationBarView bar = binding.ownerBottomNav.getNavigationView();
+        int low = count == null ? 0 : count;
+        if (low == 0) {
+            bar.removeBadge(R.id.ownerSettingsGraph);
+            return;
+        }
+        BadgeDrawable badge = bar.getOrCreateBadge(R.id.ownerSettingsGraph);
+        badge.setNumber(low);
+        badge.setContentDescriptionQuantityStringsResource(R.plurals.owner_nav_settings_badge);
     }
 }

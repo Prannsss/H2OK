@@ -20,10 +20,10 @@
     <string name="buyer_profile_section_addresses">Delivery addresses</string>
     <string name="buyer_profile_addresses_empty">You have no saved addresses yet. Add one so we know where to deliver.</string>
     <string name="buyer_profile_add_address">Add address</string>
-    <string name="buyer_profile_sign_out_title">Sign out of H2OK?</string>
     <string name="buyer_profile_sign_out_message">You can sign back in with Google any time.</string>
     <string name="buyer_profile_delete_account">Delete account</string>
-    <string name="buyer_profile_delete_title">Delete your account?</string>
+    <string name="buyer_profile_delete_account_summary">Remove your profile and saved addresses</string>
+    <string name="buyer_profile_sign_out_summary">Return to the sign-in screen</string>
     <string name="buyer_profile_delete_message">This removes your profile, saved addresses and customer record from H2OK, and unlinks your Google sign-in. This cannot be undone.</string>
     <string name="buyer_profile_loading">Loading your profile</string>
 
@@ -34,7 +34,6 @@
     <string name="buyer_address_set_default">Set as default</string>
     <string name="buyer_address_edit_description">Edit address %1$s</string>
     <string name="buyer_address_delete_description">Delete address %1$s</string>
-    <string name="buyer_address_delete_title">Delete this address?</string>
     <string name="buyer_address_delete_message">%1$s will be removed from your saved addresses.</string>
 
     <!-- Address sheet -->

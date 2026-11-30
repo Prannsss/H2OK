@@ -18,6 +18,7 @@ import com.h2ok.prannsss.app.domain.model.UserProfile;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import javax.inject.Inject;
 
@@ -114,20 +115,49 @@ public final class FirestoreUserRepository implements UserRepository {
     @Override
     public void updateFullName(@NonNull String uid, @NonNull String fullName,
             @NonNull Callback<Void> callback) {
-        WriteBatch batch = db.batch();
-        batch.update(userRef(uid), FirestorePaths.FULL_NAME, fullName.trim(),
-                FirestorePaths.UPDATED_AT, FieldValue.serverTimestamp());
-        batch.update(customerRef(uid), FirestorePaths.CUSTOMER_NAME, fullName.trim());
-        TaskResults.deliverVoid(batch.commit(), callback);
+        String name = fullName.trim();
+        commitProfileChange(uid, callback,
+                batch -> batch.update(userRef(uid), FirestorePaths.FULL_NAME, name,
+                        FirestorePaths.UPDATED_AT, FieldValue.serverTimestamp()),
+                batch -> batch.update(customerRef(uid), FirestorePaths.CUSTOMER_NAME, name));
     }
 
     @Override
     public void updateMobile(@NonNull String uid, @NonNull PhoneNumber mobile,
             @NonNull Callback<Void> callback) {
+        commitProfileChange(uid, callback,
+                batch -> batch.update(userRef(uid), FirestorePaths.MOBILE, mobile.e164(),
+                        FirestorePaths.UPDATED_AT, FieldValue.serverTimestamp()),
+                batch -> batch.update(customerRef(uid), FirestorePaths.CUSTOMER_MOBILE,
+                        mobile.e164()));
+    }
+
+    @Override
+    public void clearMobile(@NonNull String uid, @NonNull Callback<Void> callback) {
         WriteBatch batch = db.batch();
-        batch.update(userRef(uid), FirestorePaths.MOBILE, mobile.e164(),
+        batch.update(userRef(uid), FirestorePaths.MOBILE, FieldValue.delete(),
                 FirestorePaths.UPDATED_AT, FieldValue.serverTimestamp());
-        batch.update(customerRef(uid), FirestorePaths.CUSTOMER_MOBILE, mobile.e164());
         TaskResults.deliverVoid(batch.commit(), callback);
+    }
+
+    /**
+     * Applies a change to the user document and, only when the person has a customer record (a
+     * buyer), to that record in the same batch. An owner has no customer record, and updating a
+     * missing document would fail the whole batch.
+     */
+    private void commitProfileChange(String uid, Callback<Void> callback,
+            Consumer<WriteBatch> userChange, Consumer<WriteBatch> customerChange) {
+        customerRef(uid).get().addOnCompleteListener(task -> {
+            if (!task.isSuccessful()) {
+                TaskResults.fail(callback, task.getException());
+                return;
+            }
+            WriteBatch batch = db.batch();
+            userChange.accept(batch);
+            if (task.getResult().exists()) {
+                customerChange.accept(batch);
+            }
+            TaskResults.deliverVoid(batch.commit(), callback);
+        });
     }
 }

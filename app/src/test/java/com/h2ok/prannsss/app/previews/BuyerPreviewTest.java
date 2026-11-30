@@ -2,7 +2,10 @@ package com.h2ok.prannsss.app.previews;
 
 import static org.junit.Assert.assertTrue;
 
+import static org.robolectric.Shadows.shadowOf;
+
 import android.content.Context;
+import android.os.Looper;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
@@ -110,6 +113,9 @@ public class BuyerPreviewTest {
     private void renderProfileFull(String qualifiers, String name) throws Exception {
         BuyerActivity activity = openShell(qualifiers);
         FragmentBuyerProfileBinding profile = inflateProfile(activity);
+        // Attach to the activity window so the icon buttons of the address cards draw.
+        activity.setContentView(profile.getRoot());
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
         int width = activity.getResources().getDisplayMetrics().widthPixels;
         assertTrue(PreviewRenderer.renderFullHeight(profile.profileContent, width, surface(activity),
                 name).exists());

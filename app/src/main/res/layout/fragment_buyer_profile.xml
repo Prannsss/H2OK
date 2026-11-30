@@ -157,31 +157,35 @@
                 app:icon="@drawable/ic_add" />
 
             <!-- Appearance -->
-            <include
+            <com.h2ok.prannsss.app.ui.components.SettingsRowView
                 android:id="@+id/profileAppearanceRow"
-                layout="@layout/view_appearance_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xxl" />
+                android:layout_marginTop="@dimen/space_xxl"
+                app:rowIcon="@drawable/ic_palette"
+                app:rowSummary="@string/appearance_row_summary"
+                app:rowTitle="@string/appearance_title" />
 
             <!-- Account -->
-            <com.google.android.material.button.MaterialButton
+            <com.h2ok.prannsss.app.ui.components.SettingsRowView
                 android:id="@+id/profileSignOut"
-                style="@style/Widget.H2OK.Button.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_md"
-                android:minHeight="@dimen/touch_target_primary"
-                android:text="@string/action_sign_out" />
+                app:rowDestructive="true"
+                app:rowIcon="@drawable/ic_owner_logout"
+                app:rowSummary="@string/buyer_profile_sign_out_summary"
+                app:rowTitle="@string/action_sign_out" />
 
-            <com.google.android.material.button.MaterialButton
+            <com.h2ok.prannsss.app.ui.components.SettingsRowView
                 android:id="@+id/profileDeleteAccount"
-                style="@style/Widget.H2OK.Button.Text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_sm"
-                android:text="@string/buyer_profile_delete_account"
-                android:textColor="?attr/colorError" />
+                android:layout_marginTop="@dimen/space_md"
+                app:rowDestructive="true"
+                app:rowIcon="@drawable/buyer_ic_delete"
+                app:rowSummary="@string/buyer_profile_delete_account_summary"
+                app:rowTitle="@string/buyer_profile_delete_account" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

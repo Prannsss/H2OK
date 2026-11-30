@@ -12,8 +12,19 @@
     <string name="owner_settings_title">Settings</string>
     <string name="owner_settings_station">Station details</string>
     <string name="owner_settings_station_summary">Name, phone and weekly hours</string>
+    <string name="owner_settings_catalog">Catalog &amp; prices</string>
+    <string name="owner_settings_catalog_summary">Containers, water, prices, add-ons and fees</string>
+    <string name="owner_settings_inventory">Inventory</string>
+    <string name="owner_settings_inventory_summary">Stock on hand, stock in and adjustments</string>
+    <plurals name="owner_settings_low_stock">
+        <item quantity="one">%d low</item>
+        <item quantity="other">%d low</item>
+    </plurals>
+    <plurals name="owner_nav_settings_badge">
+        <item quantity="one">%d item is low on stock</item>
+        <item quantity="other">%d items are low on stock</item>
+    </plurals>
     <string name="owner_sign_out_summary">Return to the sign-in screen</string>
-    <string name="owner_sign_out_confirm_title">Sign out of H2OK?</string>
     <string name="owner_sign_out_confirm_message">You will need to sign in with Google again to manage the station.</string>
 
     <!-- Station details: status -->

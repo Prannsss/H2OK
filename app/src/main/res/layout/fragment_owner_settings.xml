@@ -29,111 +29,56 @@
             android:paddingEnd="@dimen/screen_margin"
             android:paddingBottom="@dimen/space_xxl">
 
-            <com.google.android.material.card.MaterialCardView
+            <com.h2ok.prannsss.app.ui.components.ProfileCardView
+                android:id="@+id/ownerSettingsProfileCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <com.h2ok.prannsss.app.ui.components.SettingsRowView
                 android:id="@+id/ownerSettingsStationRow"
-                style="@style/Widget.H2OK.Card"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:minHeight="@dimen/touch_target_primary"
-                    android:orientation="horizontal"
-                    android:padding="@dimen/space_lg">
-
-                    <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_owner_icon_circle"
-                        android:importantForAccessibility="no"
-                        android:padding="12dp"
-                        android:src="@drawable/ic_storefront"
-                        app:tint="?attr/colorOnSecondaryContainer" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/space_lg"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/owner_settings_station"
-                            android:textAppearance="@style/TextAppearance.H2OK.TitleMedium.Emphasized"
-                            android:textColor="?attr/colorOnSurface" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/owner_settings_station_summary"
-                            android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <include
-                android:id="@+id/ownerSettingsAppearanceRow"
-                layout="@layout/view_appearance_row"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_md" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/ownerSettingsSignOutRow"
-                style="@style/Widget.H2OK.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_md"
-                android:clickable="true"
-                android:focusable="true">
+                app:rowIcon="@drawable/ic_storefront"
+                app:rowSummary="@string/owner_settings_station_summary"
+                app:rowTitle="@string/owner_settings_station" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:minHeight="@dimen/touch_target_primary"
-                    android:orientation="horizontal"
-                    android:padding="@dimen/space_lg">
+            <com.h2ok.prannsss.app.ui.components.SettingsRowView
+                android:id="@+id/ownerSettingsCatalogRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                app:rowIcon="@drawable/ic_water_drop"
+                app:rowSummary="@string/owner_settings_catalog_summary"
+                app:rowTitle="@string/owner_settings_catalog" />
 
-                    <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_owner_icon_circle"
-                        android:importantForAccessibility="no"
-                        android:padding="12dp"
-                        android:src="@drawable/ic_owner_logout"
-                        app:tint="?attr/colorOnSecondaryContainer" />
+            <com.h2ok.prannsss.app.ui.components.SettingsRowView
+                android:id="@+id/ownerSettingsInventoryRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                app:rowIcon="@drawable/ic_inventory"
+                app:rowSummary="@string/owner_settings_inventory_summary"
+                app:rowTitle="@string/owner_settings_inventory" />
 
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/space_lg"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+            <com.h2ok.prannsss.app.ui.components.SettingsRowView
+                android:id="@+id/ownerSettingsAppearanceRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                app:rowIcon="@drawable/ic_palette"
+                app:rowSummary="@string/appearance_row_summary"
+                app:rowTitle="@string/appearance_title" />
 
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/action_sign_out"
-                            android:textAppearance="@style/TextAppearance.H2OK.TitleMedium.Emphasized"
-                            android:textColor="?attr/colorOnSurface" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/owner_sign_out_summary"
-                            android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            <com.h2ok.prannsss.app.ui.components.SettingsRowView
+                android:id="@+id/ownerSettingsSignOutRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                app:rowDestructive="true"
+                app:rowIcon="@drawable/ic_owner_logout"
+                app:rowSummary="@string/owner_sign_out_summary"
+                app:rowTitle="@string/action_sign_out" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

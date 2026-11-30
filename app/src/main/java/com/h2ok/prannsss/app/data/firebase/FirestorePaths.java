@@ -16,6 +16,53 @@ public final class FirestorePaths {
     /** The station settings document id inside {@link #STATION}. */
     public static final String SETTINGS_DOC = "settings";
 
+    /** The one-time catalog seed marker document id inside {@link #STATION}. */
+    public static final String CATALOG_SEED_DOC = "catalogSeed";
+    /** Container sizes collection. */
+    public static final String CONTAINER_SIZES = "containerSizes";
+    /** Water types collection. */
+    public static final String WATER_TYPES = "waterTypes";
+    /** Refill prices collection; document id is {@code sizeId_waterTypeId}. */
+    public static final String REFILL_PRICES = "refillPrices";
+    /** Add-on products collection. */
+    public static final String ADDON_PRODUCTS = "addonProducts";
+    /** Inventory items collection. */
+    public static final String INVENTORY = "inventory";
+    /** Stock movements collection. */
+    public static final String STOCK_MOVEMENTS = "stockMovements";
+
+    // containerSizes/{id}, waterTypes/{id}, addonProducts/{id}
+    public static final String NAME = "name";
+    public static final String SHORT_NAME = "shortName";
+    public static final String LITERS_MILLI = "litersMilli";
+    public static final String ICON = "icon";
+    public static final String SORT_ORDER = "sortOrder";
+    public static final String ACTIVE = "active";
+    public static final String PRICE = "price";
+    public static final String RECIPE = "recipe";
+
+    // refillPrices/{sizeId_typeId}
+    public static final String SIZE_ID = "sizeId";
+    public static final String WATER_TYPE_ID = "waterTypeId";
+
+    // inventory/{id}
+    public static final String UNIT = "unit";
+    public static final String ON_HAND_MILLI = "onHandMilli";
+    public static final String REORDER_LEVEL_MILLI = "reorderLevelMilli";
+    public static final String LAST_STOCK_IN_AT = "lastStockInAt";
+
+    // stockMovements/{id}
+    public static final String ITEM_ID = "itemId";
+    public static final String TYPE = "type";
+    public static final String QTY_MILLI = "qtyMilli";
+    public static final String COST = "cost";
+    public static final String REASON = "reason";
+    public static final String NOTE = "note";
+    public static final String AT = "at";
+
+    // station/catalogSeed
+    public static final String SEEDED_AT = "seededAt";
+
     // users/{uid}
     public static final String ROLE = "role";
     public static final String FULL_NAME = "fullName";

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="@dimen/space_sm"
+        android:paddingBottom="@dimen/space_xxl">
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.H2OK.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/screen_margin"
+            app:cardBackgroundColor="?attr/colorTertiaryContainer">
+
+            <TextView
+                android:id="@+id/catalogPricesNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="@dimen/space_lg"
+                android:text="@string/catalog_prices_note"
+                android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
+                android:textColor="?attr/colorOnTertiaryContainer" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.h2ok.prannsss.app.ui.owner.catalog.PriceGridView
+            android:id="@+id/catalogPriceGrid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_lg"
+            android:paddingHorizontal="@dimen/space_md" />
+
+        <TextView
+            android:id="@+id/catalogPricesEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="@dimen/space_xl"
+            android:gravity="center"
+            android:text="@string/catalog_prices_empty"
+            android:textAppearance="@style/TextAppearance.H2OK.BodyLarge"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:visibility="gone" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

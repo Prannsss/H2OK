@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/navOwnerInventory"
+    app:startDestination="@id/inventoryListFragment">
+
+    <fragment
+        android:id="@+id/inventoryListFragment"
+        android:name="com.h2ok.prannsss.app.ui.owner.inventory.InventoryListFragment"
+        android:label="@string/inventory_title">
+        <action
+            android:id="@+id/actionInventoryListToItem"
+            app:destination="@id/inventoryItemFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/inventoryItemFragment"
+        android:name="com.h2ok.prannsss.app.ui.owner.inventory.InventoryItemFragment"
+        android:label="@string/inventory_item_title">
+        <argument
+            android:name="itemId"
+            app:argType="string" />
+    </fragment>
+</navigation>

@@ -58,12 +58,30 @@
             <action
                 android:id="@+id/actionOwnerSettingsToAppearance"
                 app:destination="@id/ownerAppearanceFragment" />
+            <action
+                android:id="@+id/actionOwnerSettingsToCatalog"
+                app:destination="@id/navOwnerCatalog" />
+            <action
+                android:id="@+id/actionOwnerSettingsToInventory"
+                app:destination="@id/navOwnerInventory" />
+            <action
+                android:id="@+id/actionOwnerSettingsToProfile"
+                app:destination="@id/ownerProfileFragment" />
         </fragment>
+
+        <include app:graph="@navigation/nav_owner_catalog" />
+
+        <include app:graph="@navigation/nav_owner_inventory" />
 
         <fragment
             android:id="@+id/ownerAppearanceFragment"
             android:name="com.h2ok.prannsss.app.ui.common.appearance.AppearanceFragment"
             android:label="@string/appearance_title" />
+
+        <fragment
+            android:id="@+id/ownerProfileFragment"
+            android:name="com.h2ok.prannsss.app.ui.owner.profile.OwnerProfileFragment"
+            android:label="@string/owner_profile_title" />
 
         <fragment
             android:id="@+id/ownerStationDetailsFragment"

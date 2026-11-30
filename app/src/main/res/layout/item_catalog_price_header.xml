@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:minHeight="@dimen/touch_target_min"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/space_xxs"
+    android:paddingVertical="@dimen/space_sm">
+
+    <TextView
+        android:id="@+id/catalogPriceHeaderText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textAlignment="center"
+        android:textAppearance="@style/TextAppearance.H2OK.LabelMedium"
+        android:textStyle="bold"
+        android:textColor="?attr/colorOnSurface" />
+
+    <TextView
+        android:id="@+id/catalogPriceHeaderHidden"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/catalog_price_hidden"
+        android:textAlignment="center"
+        android:textAppearance="@style/TextAppearance.H2OK.LabelSmall"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:visibility="gone" />
+</LinearLayout>

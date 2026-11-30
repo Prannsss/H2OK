@@ -7,6 +7,7 @@ const {
 } = require('@firebase/rules-unit-testing');
 const {
   doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, serverTimestamp, setLogLevel,
+  addDoc, increment, writeBatch,
 } = require('firebase/firestore');
 
 const PROJECT = 'demo-h2ok';
@@ -49,7 +50,7 @@ async function seedOwnerList() {
   await seed((db) => setDoc(doc(db, 'owners', OWNER_EMAIL), { name: 'Boss' }));
 }
 
-describe('H2OK Firestore rules v1', () => {
+describe('H2OK Firestore rules v2', () => {
   before(async () => {
     env = await initializeTestEnvironment({
       projectId: PROJECT,
@@ -351,6 +352,160 @@ describe('H2OK Firestore rules v1', () => {
     it('owner can create settings when missing (first sign-in seeding)', async () => {
       await seed((db) => deleteDoc(ref(db)));
       await assertSucceeds(setDoc(ref(owner()), settings()));
+    });
+  });
+
+  describe('catalog (Stage 2)', () => {
+    const size = (over = {}) => ({
+      name: 'Round 5-gallon', shortName: 'Round 5-gal', litersMilli: 18900, icon: 'round5',
+      sortOrder: 0, active: true, ...over,
+    });
+    const type = (over = {}) => ({ name: 'Purified', sortOrder: 0, active: true, ...over });
+    const price = (over = {}) => ({
+      sizeId: 'round5', waterTypeId: 'purified', price: 3000, active: true,
+      recipe: { caps: 1000, water_purified: 18900 }, ...over,
+    });
+    const addon = (over = {}) => ({
+      name: 'Cap', price: 500, active: true, sortOrder: 1, recipe: { caps: 1000 }, ...over,
+    });
+    beforeEach(async () => {
+      await seedOwnerList();
+      await seed(async (db) => {
+        await setDoc(doc(db, 'containerSizes', 'round5'), size());
+        await setDoc(doc(db, 'waterTypes', 'purified'), type());
+        await setDoc(doc(db, 'refillPrices', 'round5_purified'), price());
+        await setDoc(doc(db, 'addonProducts', 'cap'), addon());
+      });
+    });
+    it('buyer can read prices and the rest of the catalog', async () => {
+      const db = buyer('b1');
+      await assertSucceeds(getDoc(doc(db, 'refillPrices', 'round5_purified')));
+      await assertSucceeds(getDocs(collection(db, 'containerSizes')));
+      await assertSucceeds(getDocs(collection(db, 'waterTypes')));
+      await assertSucceeds(getDocs(collection(db, 'addonProducts')));
+    });
+    it('unauthenticated cannot read the catalog', async () => {
+      await assertFails(getDoc(doc(anon(), 'refillPrices', 'round5_purified')));
+    });
+    it('buyer cannot write any catalog collection', async () => {
+      const db = buyer('b1');
+      await assertFails(setDoc(doc(db, 'refillPrices', 'round5_purified'), price({ price: 1 })));
+      await assertFails(updateDoc(doc(db, 'refillPrices', 'round5_purified'), { price: 1 }));
+      await assertFails(setDoc(doc(db, 'containerSizes', 'x'), size()));
+      await assertFails(setDoc(doc(db, 'waterTypes', 'x'), type()));
+      await assertFails(setDoc(doc(db, 'addonProducts', 'x'), addon()));
+      await assertFails(deleteDoc(doc(db, 'refillPrices', 'round5_purified')));
+    });
+    it('owner can write valid catalog documents', async () => {
+      const db = owner();
+      await assertSucceeds(setDoc(doc(db, 'containerSizes', 'jug4'), size({ name: '4 L jug', shortName: '4 L', litersMilli: 4000 })));
+      await assertSucceeds(setDoc(doc(db, 'waterTypes', 'mineral'), type({ name: 'Mineral', sortOrder: 1 })));
+      await assertSucceeds(setDoc(doc(db, 'refillPrices', 'round5_purified'), price({ price: 3200 })));
+      await assertSucceeds(setDoc(doc(db, 'addonProducts', 'seal'), addon({ name: 'Seal' })));
+      await assertSucceeds(updateDoc(doc(db, 'containerSizes', 'round5'), { sortOrder: 3 }));
+    });
+    it('refillPrices doc id must equal sizeId_waterTypeId', async () => {
+      await assertFails(setDoc(doc(owner(), 'refillPrices', 'wrong'), price()));
+      await assertFails(setDoc(doc(owner(), 'refillPrices', 'round5_mineral'), price()));
+    });
+    it('owner writes are validated (name, price, types)', async () => {
+      const db = owner();
+      await assertFails(setDoc(doc(db, 'containerSizes', 'x'), size({ name: '' })));
+      await assertFails(setDoc(doc(db, 'containerSizes', 'x'), size({ name: 'x'.repeat(41) })));
+      await assertFails(setDoc(doc(db, 'containerSizes', 'x'), size({ litersMilli: 0 })));
+      await assertFails(setDoc(doc(db, 'containerSizes', 'x'), size({ extra: 1 })));
+      await assertFails(setDoc(doc(db, 'waterTypes', 'x'), type({ active: 'yes' })));
+      await assertFails(setDoc(doc(db, 'waterTypes', 'x'), type({ sortOrder: 1.5 })));
+      await assertFails(setDoc(doc(db, 'refillPrices', 'round5_purified'), price({ price: -1 })));
+      await assertFails(setDoc(doc(db, 'refillPrices', 'round5_purified'), price({ price: 30.5 })));
+      await assertFails(setDoc(doc(db, 'refillPrices', 'round5_purified'), price({ recipe: 'none' })));
+      await assertFails(setDoc(doc(db, 'addonProducts', 'x'), addon({ price: -5 })));
+      await assertFails(setDoc(doc(db, 'addonProducts', 'x'), addon({ name: 7 })));
+    });
+  });
+
+  describe('inventory and stockMovements (Stage 2)', () => {
+    const item = (over = {}) => ({
+      name: 'Caps', unit: 'pieces', onHandMilli: 0, reorderLevelMilli: 0, ...over,
+    });
+    const mv = (over = {}) => ({
+      itemId: 'caps', type: 'in', qtyMilli: 100000, at: serverTimestamp(), ...over,
+    });
+    beforeEach(async () => {
+      await seedOwnerList();
+      await seed((db) => setDoc(doc(db, 'inventory', 'caps'), item()));
+    });
+    it('buyer cannot read or write inventory', async () => {
+      await assertFails(getDoc(doc(buyer('b1'), 'inventory', 'caps')));
+      await assertFails(getDocs(collection(buyer('b1'), 'inventory')));
+      await assertFails(setDoc(doc(buyer('b1'), 'inventory', 'caps'), item()));
+    });
+    it('owner can read and write inventory', async () => {
+      await assertSucceeds(getDoc(doc(owner(), 'inventory', 'caps')));
+      await assertSucceeds(setDoc(doc(owner(), 'inventory', 'seals'), { name: 'Seals', unit: 'pieces', reorderLevelMilli: 5000 }));
+      await assertSucceeds(updateDoc(doc(owner(), 'inventory', 'caps'), { onHandMilli: increment(5000) }));
+    });
+    it('inventory writes are validated', async () => {
+      await assertFails(setDoc(doc(owner(), 'inventory', 'x'), item({ unit: 'gallons' })));
+      await assertFails(setDoc(doc(owner(), 'inventory', 'x'), item({ name: '' })));
+      await assertFails(setDoc(doc(owner(), 'inventory', 'x'), item({ reorderLevelMilli: -1 })));
+    });
+    it('buyer cannot read or create stock movements', async () => {
+      await assertFails(addDoc(collection(buyer('b1'), 'stockMovements'), mv()));
+      await seed((db) => setDoc(doc(db, 'stockMovements', 'm1'), { ...mv(), at: new Date() }));
+      await assertFails(getDoc(doc(buyer('b1'), 'stockMovements', 'm1')));
+    });
+    it('owner stock in succeeds (with and without cost)', async () => {
+      await assertSucceeds(addDoc(collection(owner(), 'stockMovements'), mv()));
+      await assertSucceeds(addDoc(collection(owner(), 'stockMovements'), mv({ cost: 2500, note: 'Delivery' })));
+    });
+    it('owner stock in must be positive', async () => {
+      await assertFails(addDoc(collection(owner(), 'stockMovements'), mv({ qtyMilli: -1000 })));
+      await assertFails(addDoc(collection(owner(), 'stockMovements'), mv({ qtyMilli: 0 })));
+    });
+    it('owner adjust with a valid reason succeeds, positive or negative', async () => {
+      await assertSucceeds(addDoc(collection(owner(), 'stockMovements'), mv({ type: 'adjust', qtyMilli: -3000, reason: 'damaged' })));
+      await assertSucceeds(addDoc(collection(owner(), 'stockMovements'), mv({ type: 'adjust', qtyMilli: 2000, reason: 'count_correction' })));
+    });
+    it('owner adjust without a reason or with a bad reason is denied', async () => {
+      await assertFails(addDoc(collection(owner(), 'stockMovements'), mv({ type: 'adjust', qtyMilli: -3000 })));
+      await assertFails(addDoc(collection(owner(), 'stockMovements'), mv({ type: 'adjust', qtyMilli: -3000, reason: 'stolen' })));
+    });
+    it('movement qty must be a non-zero int; sale types are not open yet', async () => {
+      await assertFails(addDoc(collection(owner(), 'stockMovements'), mv({ type: 'adjust', qtyMilli: 0, reason: 'lost' })));
+      await assertFails(addDoc(collection(owner(), 'stockMovements'), mv({ qtyMilli: 10.5 })));
+      await assertFails(addDoc(collection(owner(), 'stockMovements'), mv({ type: 'sale', qtyMilli: -1000 })));
+      await assertFails(addDoc(collection(owner(), 'stockMovements'), mv({ type: 'void_reversal' })));
+    });
+    it('owner cannot update or delete a movement', async () => {
+      await seed((db) => setDoc(doc(db, 'stockMovements', 'm1'), { ...mv(), at: new Date() }));
+      await assertFails(updateDoc(doc(owner(), 'stockMovements', 'm1'), { qtyMilli: 5 }));
+      await assertFails(deleteDoc(doc(owner(), 'stockMovements', 'm1')));
+      await assertSucceeds(getDoc(doc(owner(), 'stockMovements', 'm1')));
+    });
+    it('movement plus on-hand increment works as one batch', async () => {
+      const db = owner();
+      const batch = writeBatch(db);
+      batch.set(doc(collection(db, 'stockMovements')), mv({ cost: 100 }));
+      batch.update(doc(db, 'inventory', 'caps'), { onHandMilli: increment(100000), lastStockInAt: serverTimestamp() });
+      await assertSucceeds(batch.commit());
+    });
+  });
+
+  describe('station/catalogSeed (Stage 2)', () => {
+    const ref = (db) => doc(db, 'station', 'catalogSeed');
+    beforeEach(seedOwnerList);
+    it('owner can create the marker; any signed-in user can read it', async () => {
+      await assertSucceeds(setDoc(ref(owner()), { seededAt: serverTimestamp() }));
+      await assertSucceeds(getDoc(ref(buyer('b1'))));
+    });
+    it('buyer cannot create the marker', async () => {
+      await assertFails(setDoc(ref(buyer('b1')), { seededAt: serverTimestamp() }));
+    });
+    it('marker cannot be updated or deleted', async () => {
+      await seed((db) => setDoc(ref(db), { seededAt: new Date() }));
+      await assertFails(updateDoc(ref(owner()), { seededAt: serverTimestamp() }));
+      await assertFails(deleteDoc(ref(owner())));
     });
   });
 

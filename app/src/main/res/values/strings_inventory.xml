@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- List -->
+    <string name="inventory_title">Inventory</string>
+    <string name="inventory_add_item">Add item</string>
+    <plurals name="inventory_banner_low">
+        <item quantity="one">%d item is low</item>
+        <item quantity="other">%d items are low</item>
+    </plurals>
+    <string name="inventory_banner_hint">Reorder soon so you don\'t run out.</string>
+    <string name="inventory_last_stock_in">Last stock in: %1$s · %2$s</string>
+    <string name="inventory_last_stock_in_none">No stock in recorded yet</string>
+    <string name="inventory_age_today">today</string>
+    <string name="inventory_age_yesterday">yesterday</string>
+    <plurals name="inventory_age_days">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+    <string name="inventory_level_ok">OK</string>
+    <string name="inventory_level_low">Low</string>
+    <string name="inventory_row_description">%1$s, %2$s on hand, %3$s. Open details.</string>
+    <string name="inventory_row_reorder">Reorder at %1$s</string>
+    <string name="inventory_empty_title">No items yet</string>
+    <string name="inventory_empty_body">Add the things you keep in stock, like caps and seals.</string>
+
+    <!-- Add item sheet -->
+    <string name="inventory_item_sheet_title">Add item</string>
+    <string name="inventory_item_name_label">Item name</string>
+    <string name="inventory_item_unit_label">Counted in</string>
+    <string name="inventory_unit_pieces">Pieces</string>
+    <string name="inventory_unit_liters">Liters</string>
+    <string name="inventory_item_reorder_label">Reorder level</string>
+    <string name="inventory_item_reorder_helper">You will be warned when stock falls below this.</string>
+
+    <!-- Item detail -->
+    <string name="inventory_item_title">Item</string>
+    <string name="inventory_on_hand_label">ON HAND</string>
+    <string name="inventory_reorder_field_label">Reorder level (%1$s)</string>
+    <string name="inventory_stock_in">Stock in</string>
+    <string name="inventory_adjust">Adjust</string>
+    <string name="inventory_used_by_title">Used by</string>
+    <string name="inventory_used_by_empty">No product uses this item yet.</string>
+    <string name="inventory_used_by_amount">× %1$s</string>
+    <string name="inventory_history_title">History</string>
+    <string name="inventory_history_empty">No stock changes yet.</string>
+
+    <!-- History rows -->
+    <string name="inventory_movement_in">Stock in</string>
+    <string name="inventory_movement_adjust">Adjust</string>
+    <string name="inventory_movement_sale">Sale</string>
+    <string name="inventory_movement_void">Void</string>
+    <string name="inventory_movement_title_reason">%1$s · %2$s</string>
+    <string name="inventory_movement_cost">Cost %1$s</string>
+    <string name="inventory_movement_description">%1$s %2$s, %3$s</string>
+
+    <!-- Reasons -->
+    <string name="inventory_reason_damaged">Damaged</string>
+    <string name="inventory_reason_lost">Lost</string>
+    <string name="inventory_reason_count_correction">Count correction</string>
+    <string name="inventory_reason_other">Other</string>
+
+    <!-- Stock in sheet -->
+    <string name="inventory_stock_in_sheet_title">Stock in</string>
+    <string name="inventory_stock_in_quantity_label">Quantity received (%1$s)</string>
+    <string name="inventory_stock_in_date_label">Date received</string>
+    <string name="inventory_stock_in_date_picker_title">Date received</string>
+    <string name="inventory_stock_in_date_today">Today, %1$s</string>
+    <string name="inventory_stock_in_pick_date_description">Choose date</string>
+    <string name="inventory_peso_prefix">\u20b1</string>
+    <string name="inventory_stock_in_cost_label">Total cost in pesos (optional)</string>
+    <string name="inventory_note_label_optional">Note (optional)</string>
+
+    <!-- Adjust sheet -->
+    <string name="inventory_adjust_sheet_title">Adjust stock</string>
+    <string name="inventory_adjust_add">Add</string>
+    <string name="inventory_adjust_remove">Remove</string>
+    <string name="inventory_adjust_quantity_label">Quantity (%1$s)</string>
+    <string name="inventory_adjust_reason_label">Reason</string>
+    <string name="inventory_adjust_note_required_label">Note (required)</string>
+    <string name="inventory_adjust_below_zero">This will leave %1$s on hand, which is below zero. You can still save it.</string>
+
+    <!-- Input errors -->
+    <string name="inventory_error_name_empty">Enter a name.</string>
+    <string name="inventory_error_name_too_long">Use 40 characters or fewer.</string>
+    <string name="inventory_error_reorder_invalid_pieces">Enter a whole number, zero or more.</string>
+    <string name="inventory_error_reorder_invalid_liters">Enter an amount in liters, zero or more.</string>
+    <string name="inventory_error_quantity_invalid_pieces">Enter a whole number.</string>
+    <string name="inventory_error_quantity_invalid_liters">Enter an amount with up to 3 decimals.</string>
+    <string name="inventory_error_quantity_not_positive">Enter an amount above zero.</string>
+    <string name="inventory_error_date_missing">Choose a date.</string>
+    <string name="inventory_error_date_in_future">The date can\'t be in the future.</string>
+    <string name="inventory_error_cost_invalid">Enter a valid peso amount, like 250 or 250.50.</string>
+    <string name="inventory_error_reason_required">Choose a reason.</string>
+    <string name="inventory_error_note_required">Add a note when the reason is Other.</string>
+    <string name="inventory_error_note_too_long">Use 200 characters or fewer.</string>
+
+    <!-- Messages -->
+    <string name="inventory_message_stock_updated">Stock updated</string>
+    <string name="inventory_message_item_added">Item added</string>
+    <string name="inventory_message_reorder_saved">Reorder level saved</string>
+    <string name="inventory_saving_description">Saving</string>
+</resources>
