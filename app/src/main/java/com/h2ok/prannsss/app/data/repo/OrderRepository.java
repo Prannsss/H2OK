@@ -3,7 +3,9 @@ package com.h2ok.prannsss.app.data.repo;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
 
+import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.core.Callback;
 import com.h2ok.prannsss.app.core.Result;
 import com.h2ok.prannsss.app.domain.SaleDraft;
@@ -100,4 +102,53 @@ public interface OrderRepository {
      *        error such as NETWORK when offline
      */
     void assignPendingNumbers(@NonNull Callback<Integer> callback);
+
+    /**
+     * Places a buyer's app order. Online only (spec section 9.5): when the device cannot reach the
+     * server the callback gets a {@code NETWORK} error and nothing is saved.
+     *
+     * <p>The order must come from {@code OrderPlacementBuilder}: id {@link #NEW_ID}, channel APP,
+     * status PENDING, a pending {@code OFF-} number and a buyer uid. In one transaction the
+     * implementation reads {@code station/counters}, adds 1, and saves the order with the real
+     * {@code WR-} number, so the buyer sees the number at once. Customer balances and stock are not
+     * touched (utang is charged when the owner completes the order, Stage 5).
+     *
+     * <p>The default implementation fails with {@code UNKNOWN}; real implementations override it.
+     *
+     * @param order the order to save
+     * @param callback receives the saved order (real id and {@code WR-} number) or an error
+     */
+    default void placeOrder(@NonNull Order order, @NonNull Callback<Order> callback) {
+        callback.onResult(Result.failure(AppError.of(AppError.Kind.UNKNOWN, "placeOrder is not implemented")));
+    }
+
+    /**
+     * Cancels the buyer's own order. Only a PENDING order can be cancelled; once the owner has
+     * accepted it the callback gets {@code INVALID_INPUT} (the rules refuse it too). The saved order
+     * gets status CANCELLED, {@code cancelledAt} and a CANCELLED history entry, as built by
+     * {@link Order#cancelled}.
+     *
+     * <p>The default implementation fails with {@code UNKNOWN}; real implementations override it.
+     *
+     * @param order the order to cancel (its id is used)
+     * @param callback receives success, {@code NOT_FOUND}, {@code INVALID_INPUT} or another error
+     */
+    default void cancelOrder(@NonNull Order order, @NonNull Callback<Void> callback) {
+        callback.onResult(Result.failure(AppError.of(AppError.Kind.UNKNOWN, "cancelOrder is not implemented")));
+    }
+
+    /**
+     * Observes one buyer's orders, newest first (by creation time), live, in every status.
+     *
+     * <p>The default implementation emits an {@code UNKNOWN} failure; real implementations override
+     * it.
+     *
+     * @param buyerUid the buyer's Firebase uid, required
+     * @return live orders; the list is empty when the buyer has none
+     */
+    @NonNull
+    default LiveData<Result<List<Order>>> observeMyOrders(@NonNull String buyerUid) {
+        return new MutableLiveData<>(Result.failure(
+                AppError.of(AppError.Kind.UNKNOWN, "observeMyOrders is not implemented")));
+    }
 }

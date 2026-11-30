@@ -10,11 +10,13 @@ import com.h2ok.prannsss.app.core.Callback;
 import com.h2ok.prannsss.app.core.Result;
 import com.h2ok.prannsss.app.data.repo.OrderRepository;
 import com.h2ok.prannsss.app.domain.SaleReversal;
+import com.h2ok.prannsss.app.domain.model.Channel;
 import com.h2ok.prannsss.app.domain.model.CreditEntry;
 import com.h2ok.prannsss.app.domain.model.Order;
 import com.h2ok.prannsss.app.domain.model.OrderNumber;
 import com.h2ok.prannsss.app.domain.model.OrderStatus;
 import com.h2ok.prannsss.app.domain.model.PaymentStatus;
+import com.h2ok.prannsss.app.domain.model.StatusChange;
 import com.h2ok.prannsss.app.domain.model.StockMovement;
 import com.h2ok.prannsss.app.domain.model.StockMovementType;
 import com.h2ok.prannsss.app.domain.model.VoidReason;
@@ -30,7 +32,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * In-memory {@link OrderRepository}. Assigns {@code WR-0001}, {@code WR-0002}... in order, or keeps
+ * In-memory {@link OrderRepository}. App orders: {@link #placeOrder} assigns the next {@code WR-}
+ * number at once (and fails with NETWORK while offline), {@link #cancelOrder} cancels PENDING orders
+ * only, {@link #observeMyOrders} lists a buyer's orders newest first, and {@link #advance} moves an
+ * order through the owner's statuses for test setup. Assigns {@code WR-0001}, {@code WR-0002}... in order, or keeps
  * the pending {@code OFF-} number while {@link #setOffline(boolean) offline}. Optionally applies the
  * stock and customer effects to a linked {@link FakeInventoryRepository} and
  * {@link FakeCustomerRepository}. The clock decides what "today" is.
@@ -44,6 +49,7 @@ public class FakeOrderRepository implements OrderRepository {
     private final List<CreditEntry> creditEntries = new ArrayList<>();
     private final Map<String, MutableLiveData<Result<Order>>> singleLive = new HashMap<>();
     private final Map<ZoneId, MutableLiveData<Result<List<Order>>>> todayLive = new HashMap<>();
+    private final Map<String, MutableLiveData<Result<List<Order>>>> myOrdersLive = new HashMap<>();
     private FakeInventoryRepository inventory;
     private FakeCustomerRepository customers;
     private AppError failure;
@@ -104,6 +110,81 @@ public class FakeOrderRepository implements OrderRepository {
     public void putOrder(@NonNull Order order) {
         orders.put(order.getId(), order);
         publish();
+    }
+
+    /**
+     * Moves a stored order to another status, as the owner would in Stage 5: the status changes and a
+     * history entry is added. For test setup; it does not check the status flow.
+     *
+     * @param id the order id
+     * @param status the new status (not CANCELLED, use {@link #cancelOrder})
+     * @param paymentStatus the payment status to set, or null to keep it
+     */
+    public void advance(@NonNull String id, @NonNull OrderStatus status, @Nullable PaymentStatus paymentStatus) {
+        Order stored = orders.get(id);
+        if (stored == null) {
+            throw new IllegalArgumentException("No order " + id);
+        }
+        List<StatusChange> history = new ArrayList<>(stored.getStatusHistory());
+        history.add(new StatusChange(status, clock.instant()));
+        Order.Builder b = stored.toBuilder().status(status).statusHistory(history);
+        if (paymentStatus != null) {
+            b.paymentStatus(paymentStatus);
+        }
+        orders.put(id, b.build());
+        publish();
+    }
+
+    @Override
+    public void placeOrder(@NonNull Order order, @NonNull Callback<Order> callback) {
+        if (failure != null) {
+            callback.onResult(Result.failure(failure));
+            return;
+        }
+        if (offline) {
+            callback.onResult(Result.failure(AppError.of(AppError.Kind.NETWORK, "Ordering needs a connection")));
+            return;
+        }
+        if (!NEW_ID.equals(order.getId()) || order.getChannel() != Channel.APP
+                || order.getStatus() != OrderStatus.PENDING || !order.isNumberPending()) {
+            callback.onResult(Result.failure(AppError.of(AppError.Kind.INVALID_INPUT,
+                    "A new app order must be NEW, APP, PENDING and have a pending number")));
+            return;
+        }
+        Order saved = order.withNumber(OrderNumber.assigned(nextNumber++)).withId("order" + (++idCounter));
+        orders.put(saved.getId(), saved);
+        publish();
+        callback.onResult(Result.success(saved));
+    }
+
+    @Override
+    public void cancelOrder(@NonNull Order order, @NonNull Callback<Void> callback) {
+        if (failure != null) {
+            callback.onResult(Result.failure(failure));
+            return;
+        }
+        Order stored = orders.get(order.getId());
+        if (stored == null) {
+            callback.onResult(Result.failure(AppError.of(AppError.Kind.NOT_FOUND, "No order " + order.getId())));
+            return;
+        }
+        try {
+            orders.put(stored.getId(), stored.cancelled(clock.instant()));
+        } catch (IllegalStateException e) {
+            callback.onResult(Result.failure(new AppError(AppError.Kind.INVALID_INPUT, e.getMessage(), e)));
+            return;
+        }
+        publish();
+        callback.onResult(Result.success(null));
+    }
+
+    @NonNull
+    @Override
+    public LiveData<Result<List<Order>>> observeMyOrders(@NonNull String buyerUid) {
+        MutableLiveData<Result<List<Order>>> live = myOrdersLive.computeIfAbsent(buyerUid,
+                k -> new MutableLiveData<>());
+        publish();
+        return live;
     }
 
     @Override
@@ -244,6 +325,16 @@ public class FakeOrderRepository implements OrderRepository {
             List<Order> list = new ArrayList<>();
             for (Order o : orders.values()) {
                 if (o.getCreatedAt().atZone(e.getKey()).toLocalDate().equals(today)) {
+                    list.add(o);
+                }
+            }
+            list.sort(Comparator.comparing(Order::getCreatedAt).reversed());
+            e.getValue().setValue(Result.success(List.copyOf(list)));
+        }
+        for (Map.Entry<String, MutableLiveData<Result<List<Order>>>> e : myOrdersLive.entrySet()) {
+            List<Order> list = new ArrayList<>();
+            for (Order o : orders.values()) {
+                if (e.getKey().equals(o.getBuyerUid())) {
                     list.add(o);
                 }
             }
