@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/orderRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/orderToolbar"
+        style="@style/Widget.H2OK.Toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="?attr/actionBarSize"
+        app:navigationContentDescription="@string/order_nav_back"
+        app:navigationIcon="?attr/homeAsUpIndicator"
+        app:title="@string/order_title" />
+
+    <com.h2ok.prannsss.app.ui.buyer.order.OrderStepHeaderView
+        android:id="@+id/orderStepHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="@dimen/screen_margin"
+        android:paddingBottom="@dimen/space_sm" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/orderScroll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false">
+
+            <LinearLayout
+                android:id="@+id/orderContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/screen_margin"
+                android:paddingTop="@dimen/space_sm"
+                android:paddingBottom="@dimen/space_xl">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/orderOffline"
+                    style="@style/Widget.H2OK.Card.Warning"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/space_md"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:padding="@dimen/space_lg"
+                        android:text="@string/error_needs_internet"
+                        android:textAppearance="@style/TextAppearance.H2OK.BodyMedium.Emphasized"
+                        android:textColor="?attr/colorOnWarningContainer" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/orderReorderNote"
+                    style="@style/Widget.H2OK.Card.Warning"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/space_md"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/space_lg">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/order_reorder_note_title"
+                            android:textAppearance="@style/TextAppearance.H2OK.TitleMedium.Emphasized"
+                            android:textColor="?attr/colorOnWarningContainer" />
+
+                        <TextView
+                            android:id="@+id/orderReorderNoteText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/space_xs"
+                            android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
+                            android:textColor="?attr/colorOnWarningContainer" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/orderReorderNoteDismiss"
+                            style="@style/Widget.H2OK.Button.Text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="end"
+                            android:text="@string/order_reorder_note_dismiss" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.h2ok.prannsss.app.ui.buyer.order.WhatStepView
+                    android:id="@+id/orderWhat"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <com.h2ok.prannsss.app.ui.buyer.order.HowStepView
+                    android:id="@+id/orderHow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone" />
+
+                <com.h2ok.prannsss.app.ui.buyer.order.PayStepView
+                    android:id="@+id/orderPay"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/orderLoading"
+            style="@style/Widget.H2OK.LinearProgress.Wavy"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_margin="@dimen/space_lg"
+            android:contentDescription="@string/order_loading_description"
+            android:indeterminate="true" />
+
+        <LinearLayout
+            android:id="@+id/orderError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="@dimen/space_xl"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/orderErrorText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textAppearance="@style/TextAppearance.H2OK.BodyLarge"
+                android:textColor="?attr/colorOnSurface" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/orderRetry"
+                style="@style/Widget.H2OK.Button.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                android:text="@string/action_retry" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/orderPlacing"
+        style="@style/Widget.H2OK.LinearProgress.Wavy"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/order_sending_description"
+        android:indeterminate="true"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/orderFooter"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorSurfaceContainer"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/space_lg">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/orderBack"
+            style="@style/Widget.H2OK.Button.Outlined"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target_primary"
+            android:text="@string/order_back" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/orderNext"
+            style="@style/Widget.H2OK.Button.Large"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_md"
+            android:layout_weight="1"
+            android:minHeight="@dimen/touch_target_primary"
+            android:text="@string/order_next" />
+    </LinearLayout>
+</LinearLayout>

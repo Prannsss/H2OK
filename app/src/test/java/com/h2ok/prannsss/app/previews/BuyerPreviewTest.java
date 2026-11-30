@@ -24,6 +24,12 @@ import com.h2ok.prannsss.app.ui.buyer.ProfileRenderer;
 import com.google.android.material.navigation.NavigationBarView;
 import com.h2ok.prannsss.app.ui.components.PillNavigationBar;
 
+import dagger.hilt.android.testing.HiltAndroidRule;
+import dagger.hilt.android.testing.HiltAndroidTest;
+import dagger.hilt.android.testing.HiltTestApplication;
+
+import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -34,9 +40,19 @@ import org.robolectric.annotation.Config;
 import java.util.List;
 
 /** Stage 1 buyer previews: shell with Profile, address sheet and a Coming soon tab, light and dark. */
+@HiltAndroidTest
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 36, qualifiers = "w360dp-h780dp-xxhdpi")
+@Config(sdk = 36, qualifiers = "w360dp-h780dp-xxhdpi", application = HiltTestApplication.class)
 public class BuyerPreviewTest {
+
+    @Rule
+    public HiltAndroidRule hiltRule = new HiltAndroidRule(this);
+
+    @Before
+    public void injectHilt() {
+        hiltRule.inject();
+    }
+
 
     @Test
     public void shellProfileLight() throws Exception {

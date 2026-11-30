@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:id="@+id/buyerHomeFragment"
+        android:id="@+id/navBuyerHome"
         android:icon="@drawable/ic_home"
         android:title="@string/buyer_tab_home" />
     <item
-        android:id="@+id/buyerOrdersFragment"
+        android:id="@+id/navBuyerOrders"
         android:icon="@drawable/ic_receipt"
         android:title="@string/buyer_tab_orders" />
     <item

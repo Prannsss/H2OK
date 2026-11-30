@@ -1,27 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    app:startDestination="@id/buyerHomeFragment">
+    android:id="@+id/navBuyer"
+    app:startDestination="@id/navBuyerHome">
 
-    <fragment
-        android:id="@+id/buyerHomeFragment"
-        android:name="com.h2ok.prannsss.app.ui.common.ComingSoonFragment"
-        android:label="@string/buyer_tab_home">
-        <argument
-            android:name="titleRes"
-            android:defaultValue="@string/buyer_tab_home"
-            app:argType="reference" />
-    </fragment>
+    <include app:graph="@navigation/nav_buyer_home" />
 
-    <fragment
-        android:id="@+id/buyerOrdersFragment"
-        android:name="com.h2ok.prannsss.app.ui.common.ComingSoonFragment"
-        android:label="@string/buyer_tab_orders">
-        <argument
-            android:name="titleRes"
-            android:defaultValue="@string/buyer_tab_orders"
-            app:argType="reference" />
-    </fragment>
+    <include app:graph="@navigation/nav_buyer_orders" />
+
+    <include app:graph="@navigation/nav_buyer_order" />
+
+    <action
+        android:id="@+id/actionGlobalNewOrder"
+        app:destination="@id/navBuyerOrder" />
+
+    <action
+        android:id="@+id/actionGlobalTracking"
+        app:destination="@id/orderTrackingFragment" />
+
+    <action
+        android:id="@+id/actionGlobalTrackingAfterOrder"
+        app:destination="@id/orderTrackingFragment"
+        app:popUpTo="@id/navBuyerOrder"
+        app:popUpToInclusive="true" />
 
     <fragment
         android:id="@+id/buyerSchedulesFragment"

@@ -9,12 +9,11 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
-import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.ui.buyer.BuyerNavigator;
 import com.h2ok.prannsss.app.databinding.FragmentBuyerHomeBinding;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -77,27 +76,22 @@ public class BuyerHomeFragment extends Fragment implements BuyerHomeScreen.Host 
         super.onDestroyView();
     }
 
-    /** Hook: opens the tracking screen of an order. Not connected yet. */
+    /** Opens the tracking screen of an order. */
     @Override
     public void openTracking(@NonNull String orderId) {
-        showMessage(R.string.buyer_home_hook_tracking);
+        BuyerNavigator.openTracking(this, orderId);
     }
 
-    /** Hook: starts a new order pre-filled from a past order. Not connected yet. */
+    /** Starts a new order pre-filled from a past order, at today's prices. */
     @Override
     public void openReorder(@NonNull String orderId) {
-        showMessage(R.string.buyer_home_hook_reorder);
+        BuyerNavigator.openNewOrder(this, orderId);
     }
 
-    /** Hook: starts a new, empty order. Not connected yet. */
+    /** Starts a new, empty order. */
     @Override
     public void openNewOrder() {
-        showMessage(R.string.buyer_home_hook_new_order);
+        BuyerNavigator.openNewOrder(this, null);
     }
 
-    private void showMessage(@StringRes int message) {
-        if (binding != null) {
-            Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_SHORT).show();
-        }
-    }
 }

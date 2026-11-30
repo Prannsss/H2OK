@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.H2OK.Button.Toggle"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:minWidth="0dp"
+    android:minHeight="@dimen/touch_target_primary"
+    android:ellipsize="none"
+    android:maxLines="4"
+    android:paddingHorizontal="@dimen/space_sm"
+    android:textAppearance="@style/TextAppearance.H2OK.LabelLarge.Emphasized" />

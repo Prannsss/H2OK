@@ -11,8 +11,8 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
-import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.ui.buyer.BuyerNavigator;
 import com.h2ok.prannsss.app.databinding.FragmentBuyerOrdersBinding;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -54,12 +54,9 @@ public class OrdersFragment extends Fragment implements OrdersScreen.Host {
         NavHostFragment.findNavController(this).navigate(R.id.actionBuyerOrdersToTracking, args);
     }
 
-    /** Hook: starts a new order pre-filled from a past order. Not connected yet. */
+    /** Starts a new order pre-filled from a past order, at today's prices. */
     @Override
     public void openReorder(@NonNull String orderId) {
-        if (binding != null) {
-            Snackbar.make(binding.getRoot(), R.string.buyer_home_hook_reorder,
-                    Snackbar.LENGTH_SHORT).show();
-        }
+        BuyerNavigator.openNewOrder(this, orderId);
     }
 }

@@ -26,7 +26,4 @@
     <string name="buyer_home_prices_empty">Prices are not available yet.</string>
     <string name="buyer_home_price_chip">%1$s %2$s</string>
     <string name="buyer_home_order_water">Order water</string>
-    <string name="buyer_home_hook_tracking">Order tracking opens from here soon.</string>
-    <string name="buyer_home_hook_reorder">Reordering opens from here soon.</string>
-    <string name="buyer_home_hook_new_order">Ordering opens from here soon.</string>
 </resources>

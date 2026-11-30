@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/navBuyerOrder"
+    app:startDestination="@id/newOrderFragment">
+
+    <fragment
+        android:id="@+id/newOrderFragment"
+        android:name="com.h2ok.prannsss.app.ui.buyer.order.NewOrderFragment"
+        android:label="@string/order_title">
+        <argument
+            android:name="reorderOrderId"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+    </fragment>
+</navigation>
