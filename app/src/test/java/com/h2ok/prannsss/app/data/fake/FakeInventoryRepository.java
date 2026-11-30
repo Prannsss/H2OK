@@ -122,6 +122,21 @@ public class FakeInventoryRepository implements InventoryRepository {
         callback.onResult(Result.success(null));
     }
 
+    /**
+     * Applies a SALE or VOID_REVERSAL movement written by {@link FakeOrderRepository}: changes the
+     * on-hand amount (an unknown item is ignored) and records the movement.
+     */
+    public void applyOrderMovement(@NonNull StockMovement movement) {
+        InventoryItem item = items.get(movement.getItemId());
+        if (item == null) {
+            return;
+        }
+        items.put(item.getId(), item.withOnHand(item.getOnHand().plus(movement.getQty())));
+        movements.add(movement.withId("m" + (++idCounter)));
+        publishItems();
+        publishMovements(movement.getItemId());
+    }
+
     private void publishItems() {
         List<InventoryItem> list = new ArrayList<>(items.values());
         list.sort(Comparator.comparing(i -> i.getName().toLowerCase()));

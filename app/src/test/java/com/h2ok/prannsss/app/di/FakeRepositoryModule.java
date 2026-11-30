@@ -3,13 +3,17 @@ package com.h2ok.prannsss.app.di;
 import com.h2ok.prannsss.app.data.fake.FakeAddressRepository;
 import com.h2ok.prannsss.app.data.fake.FakeAuthRepository;
 import com.h2ok.prannsss.app.data.fake.FakeCatalogRepository;
+import com.h2ok.prannsss.app.data.fake.FakeCustomerRepository;
 import com.h2ok.prannsss.app.data.fake.FakeInventoryRepository;
+import com.h2ok.prannsss.app.data.fake.FakeOrderRepository;
 import com.h2ok.prannsss.app.data.fake.FakeStationRepository;
 import com.h2ok.prannsss.app.data.fake.FakeUserRepository;
 import com.h2ok.prannsss.app.data.repo.AddressRepository;
 import com.h2ok.prannsss.app.data.repo.AuthRepository;
 import com.h2ok.prannsss.app.data.repo.CatalogRepository;
+import com.h2ok.prannsss.app.data.repo.CustomerRepository;
 import com.h2ok.prannsss.app.data.repo.InventoryRepository;
+import com.h2ok.prannsss.app.data.repo.OrderRepository;
 import com.h2ok.prannsss.app.data.repo.StationRepository;
 import com.h2ok.prannsss.app.data.repo.UserRepository;
 
@@ -65,5 +69,17 @@ public final class FakeRepositoryModule {
     @Singleton
     static InventoryRepository provideInventory() {
         return new FakeInventoryRepository();
+    }
+
+    @Provides
+    @Singleton
+    static OrderRepository provideOrder() {
+        return new FakeOrderRepository();
+    }
+
+    @Provides
+    @Singleton
+    static CustomerRepository provideCustomer() {
+        return new FakeCustomerRepository();
     }
 }
