@@ -1,4 +1,4 @@
-# Firestore schema (Stages 1 and 2)
+# Firestore schema (Stages 1 to 3)
 
 Names live in `data/firebase/FirestorePaths.java`. Money is integer centavos (Java `long`). Times are `"HH:mm"` strings. `Timestamp` fields are written with `FieldValue.serverTimestamp()` (except where noted).
 
@@ -120,10 +120,10 @@ Created only (never updated or deleted). Written in one batch with the item's `o
 | Field | Type | Notes |
 |---|---|---|
 | itemId | string | |
-| type | string | `in` or `adjust` now; `sale`, `void_reversal` open in Stage 3 |
-| qtyMilli | int | signed, never 0; `in` is above 0 |
+| type | string | `in`, `adjust`, `sale` or `void_reversal` |
+| qtyMilli | int | signed, never 0; `in` and `void_reversal` are above 0, `sale` is below 0 |
 | cost | int | centavos, optional, `in` only |
-| reason | string | required for `adjust`: `damaged`, `lost`, `count_correction`, `other`; absent otherwise |
+| reason | string | required for `adjust`: `damaged`, `lost`, `count_correction`, `other`; absent for every other type |
 | note | string | optional, at most 200 chars |
 | at | timestamp | when it happened |
 
@@ -133,3 +133,58 @@ History query: `itemId ==` + `orderBy at desc` needs the composite index in `fir
 Marker created once with the seed batch. `seededAt` is a server timestamp. The seed is a transaction (check marker, then write), so it is idempotent. Create only, never updated or deleted.
 
 Seed ids: sizes `round5`, `slim5`, `jug4`, `jug10`; types `purified`, `mineral`, `alkaline`; prices `round5_purified` ... `jug10_purified` (8); add-ons `newContainer5`, `cap`; items `water_purified`, `water_mineral`, `water_alkaline`, `caps`, `seals`, `containers5`, `filters`.
+
+---
+
+# Stage 3: counter sales
+
+Enums on orders: `status`, `paymentStatus`, `paymentMethod` and `voidReason` are stored as upper-case names (`COMPLETED`, `ON_CREDIT`, `GCASH`, `WRONG_ITEM`); `channel`, `fulfilment`, line `kind` and ledger `type` are lower-case. Money is integer centavos. A sale and a void are each **one batched write**. Rules v3 are in `firebase/firestore.rules`.
+
+## orders/{id}
+Auto id. Owner only in this stage (buyers read orders carrying their own `buyerUid` from Stage 4). Walk-in sales are created directly as `COMPLETED`.
+
+| Field | Type | Notes |
+|---|---|---|
+| number | string | `WR-0042` (counter) or `OFF-4F7K2Q` (offline, pending) |
+| numberPending | bool | true exactly while `number` starts with `OFF-` |
+| channel / fulfilment | string | `walk_in` / `pickup` for counter sales |
+| status | string | `COMPLETED`, later `VOIDED` |
+| paymentStatus | string | `PAID` or `ON_CREDIT` |
+| paymentMethod | string | `CASH`, `GCASH`, `MAYA`, `UTANG` (`UTANG` if and only if `ON_CREDIT`) |
+| paymentRef | string | demo reference such as `GC-DEMO-4F7K2Q`; present exactly when `isDemoPayment` |
+| isDemoPayment | bool | true for GCash and Maya |
+| cashReceived, change | int | cash only, written together; `cashReceived - change == total` |
+| lines | list | 1 to 6 of `{kind: 'refill'\|'addon', refId, name, qty (int >= 1), unitPrice (int >= 0)}`; name and price are snapshots |
+| subtotal, total | int | `subtotal == sum(qty * unitPrice)`, `total == subtotal` (no fees at the counter) |
+| customerId, customerName | string | optional; required for utang |
+| stockUsed | map | `{itemId: milli}` exactly what the sale deducted; a void reverses this |
+| statusHistory | list | `[{status, at}]`; one `COMPLETED` entry at create, a `VOIDED` entry added by a void |
+| createdAt | timestamp | client time of the sale |
+| voidReason, voidNote, voidedAt | string, string, timestamp | only after a void; `voidNote` is `""` unless given, required for `OTHER` |
+
+Updates allowed (owner): COMPLETED to VOIDED (changes only `status`, `voidReason`, `voidNote`, `voidedAt`, `statusHistory`; an `ON_CREDIT` order must also lower the customer's balance by its total in the same batch), or replace a pending number (`number` to `WR-nnnn`, `numberPending` to false). Orders are never deleted.
+
+Queries (indexes in `firebase/firestore.indexes.json`): today's sales = `channel == walk_in`, `createdAt` in `[start of day, start of next day)`, `orderBy createdAt desc`; pending numbers = `numberPending == true`, `orderBy createdAt asc`.
+
+## station/counters
+`nextOrderNumber` (int) is the number the next sale takes. A transaction reads it, uses it, and writes it plus one. If the document is missing, the first transaction creates it already at 2 (it took number 1). Rules: create at 1 or 2; update only to exactly old + 1; owner only; never deleted.
+
+## customers/{id} (owner additions)
+The owner adds customers at the counter with the same shape as buyer-made ones: `name`, `mobile` (e164, optional), `address` `""`, `landmark` `""`, `creditEnabled`, `creditLimit`, `balance` 0, `gallonsHeld` 0, `totalSpent` 0, `orderCount` 0, `createdAt`. A sale with a customer adds the total to `totalSpent` and 1 to `orderCount` (void takes them back); utang adds the total to `balance`. Rules: any owner write that **raises** `balance` needs `creditEnabled == true` and `balance <= creditLimit`; `totalSpent` and `orderCount` never go below 0.
+
+## creditLedger/{id}
+Owner only, create only. `balance += amount` for every entry.
+
+| Field | Type | Notes |
+|---|---|---|
+| customerId | string | |
+| type | string | `charge` (amount above 0), `payment` (below 0), `adjust` (not 0, `note` required) |
+| amount | int | signed change to the customer's balance |
+| orderId | string | the sale this belongs to (optional) |
+| note | string | optional, at most 200 chars |
+| at | timestamp | |
+
+A `charge` is accepted only if, after the batch, the customer has `creditEnabled == true` and `balance <= creditLimit` (`getAfter`). An utang order must also raise the balance by exactly its total in the same batch, so the limit cannot be skipped by leaving the balance write out.
+
+## Offline behaviour
+Writes use the Firestore offline cache. A sale made offline is saved at once with an `OFF-` number and `numberPending: true`; `FirestoreOrderRepository.assignPendingNumbers` gives it a real `WR-` number (one transaction per order, oldest first) when the owner's app is online, started by `OwnerShellViewModel` on shell start and whenever connectivity returns. Counter transactions never skip or repeat a number; the only way to leave a gap is the app being killed while a slow number transaction finishes.

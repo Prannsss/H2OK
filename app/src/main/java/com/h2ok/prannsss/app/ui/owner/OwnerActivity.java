@@ -47,6 +47,12 @@ public class OwnerActivity extends AppCompatActivity {
                 .observe(this, this::renderLowStockBadge);
     }
 
+    @Override
+    protected void onStart() {
+        super.onStart();
+        new ViewModelProvider(this).get(OwnerShellViewModel.class).syncPendingNumbers();
+    }
+
     private void renderLowStockBadge(@Nullable Integer count) {
         NavigationBarView bar = binding.ownerBottomNav.getNavigationView();
         int low = count == null ? 0 : count;

@@ -3,13 +3,17 @@ package com.h2ok.prannsss.app.di;
 import com.h2ok.prannsss.app.data.firebase.FirebaseAuthRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreAddressRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreCatalogRepository;
+import com.h2ok.prannsss.app.data.firebase.FirestoreCustomerRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreInventoryRepository;
+import com.h2ok.prannsss.app.data.firebase.FirestoreOrderRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreStationRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreUserRepository;
 import com.h2ok.prannsss.app.data.repo.AddressRepository;
 import com.h2ok.prannsss.app.data.repo.AuthRepository;
 import com.h2ok.prannsss.app.data.repo.CatalogRepository;
+import com.h2ok.prannsss.app.data.repo.CustomerRepository;
 import com.h2ok.prannsss.app.data.repo.InventoryRepository;
+import com.h2ok.prannsss.app.data.repo.OrderRepository;
 import com.h2ok.prannsss.app.data.repo.StationRepository;
 import com.h2ok.prannsss.app.data.repo.UserRepository;
 
@@ -54,4 +58,14 @@ public abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract InventoryRepository bindInventory(FirestoreInventoryRepository impl);
+
+    /** Binds orders and counter sales. */
+    @Binds
+    @Singleton
+    abstract OrderRepository bindOrder(FirestoreOrderRepository impl);
+
+    /** Binds customers. */
+    @Binds
+    @Singleton
+    abstract CustomerRepository bindCustomer(FirestoreCustomerRepository impl);
 }

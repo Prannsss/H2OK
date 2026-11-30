@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Outlined button in the error color, for destructive actions such as voiding a sale. -->
+    <style name="Widget.H2OK.Button.Destructive" parent="Widget.H2OK.Button.Outlined">
+        <item name="android:textColor">?attr/colorError</item>
+        <item name="strokeColor">?attr/colorError</item>
+        <item name="iconTint">?attr/colorError</item>
+        <item name="rippleColor">?attr/colorError</item>
+    </style>
+
+    <!-- Filled destructive button, for the final "Void sale" action in the sheet. -->
+    <style name="Widget.H2OK.Button.Large.Destructive">
+        <item name="backgroundTint">?attr/colorError</item>
+        <item name="android:textColor">?attr/colorOnError</item>
+    </style>
+</resources>

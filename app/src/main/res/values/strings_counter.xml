@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Counter screen -->
+    <string name="counter_title">Counter</string>
+    <string name="counter_today">Today</string>
+    <string name="counter_loading_description">Loading the products</string>
+    <string name="counter_empty_title">Nothing to sell yet</string>
+    <string name="counter_empty_body">Add sizes, prices or add-ons in Catalog &amp; prices and they show up here.</string>
+    <string name="counter_message_items_removed">Some items are no longer offered and left the cart.</string>
+    <string name="counter_message_cart_full">A sale can hold up to 6 different products. Charge this one, then start another.</string>
+    <string name="counter_tile_description">%1$s, %2$s each</string>
+    <string name="counter_tile_description_in_cart">%1$s, %2$s each, %3$d in the cart</string>
+    <string name="counter_tile_remove_one">Take one off</string>
+    <string name="counter_tile_remove_all">Remove from the cart</string>
+
+    <!-- Cart panel -->
+    <string name="counter_cart_title">Cart</string>
+    <plurals name="counter_cart_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <string name="counter_cart_empty">Tap a product to add it.</string>
+    <string name="counter_cart_clear">Clear</string>
+    <string name="counter_cart_total">Total</string>
+    <string name="counter_cart_charge_empty">Charge</string>
+    <string name="counter_cart_charge">Charge %1$s</string>
+    <string name="counter_cart_line_each">%1$s each</string>
+    <string name="counter_cart_line_description">%1$s, %2$d, %3$s</string>
+    <string name="counter_clear_action">clear the cart</string>
+    <string name="counter_clear_message">All %1$d items will be taken out of the cart.</string>
+    <string name="counter_clear_confirm">Clear cart</string>
+
+    <!-- Payment sheet -->
+    <string name="counter_payment_title">Payment</string>
+    <string name="counter_payment_total_label">Total</string>
+    <string name="counter_pay_cash">Cash</string>
+    <string name="counter_pay_gcash">GCash</string>
+    <string name="counter_pay_maya">Maya</string>
+    <string name="counter_pay_utang">Utang</string>
+    <string name="counter_cash_received_label">Cash received</string>
+    <string name="counter_cash_exact">Exact</string>
+    <string name="counter_cash_chip_description">%1$s received</string>
+    <string name="counter_cash_change_label">Change</string>
+    <string name="counter_cash_short">Short by %1$s</string>
+    <string name="counter_cash_enter">Enter the cash received.</string>
+    <string name="counter_cash_invalid">Enter pesos like 100 or 100.50.</string>
+    <string name="counter_peso_prefix">₱</string>
+    <string name="counter_demo_badge">DEMO</string>
+    <string name="counter_demo_note">No real money moves. A demo reference is saved with the sale.</string>
+    <string name="counter_utang_choose">Choose customer</string>
+    <string name="counter_utang_change">Change</string>
+    <string name="counter_utang_balance">Owes now</string>
+    <string name="counter_utang_limit">Credit limit</string>
+    <string name="counter_utang_would_be">After this sale</string>
+    <string name="counter_utang_credit_off">%1$s\'s credit is turned off. Choose someone else.</string>
+    <string name="counter_utang_over_limit">This sale is %2$s over %1$s\'s credit limit. Choose someone else or take items off the cart.</string>
+    <string name="counter_utang_pick_hint">Pick who is paying later.</string>
+    <string name="counter_charge_action">Charge</string>
+    <string name="counter_charge_amount">Charge %1$s</string>
+    <string name="counter_saving_description">Saving the sale</string>
+
+    <!-- Charge confirmation -->
+    <string name="counter_confirm_cash">charge %1$s in cash</string>
+    <string name="counter_confirm_gcash">charge %1$s with GCash (demo)</string>
+    <string name="counter_confirm_maya">charge %1$s with Maya (demo)</string>
+    <string name="counter_confirm_utang">charge %1$s to %2$s\'s utang</string>
+    <string name="counter_confirm_cash_message">Cash received %1$s, change %2$s.</string>
+    <string name="counter_confirm_demo_message">No real money moves. A demo reference is saved with the sale.</string>
+    <string name="counter_confirm_utang_message">Their utang goes from %1$s to %2$s.</string>
+
+    <!-- Sale failures -->
+    <string name="counter_sale_error_empty">The cart is empty.</string>
+    <string name="counter_sale_error_not_offered">An item in the cart is no longer offered. Take it off and try again.</string>
+    <string name="counter_sale_error_cash">The cash received is less than the total.</string>
+    <string name="counter_sale_error_credit_off">This customer\'s credit is turned off.</string>
+    <string name="counter_sale_error_over_limit">This sale would go over the customer\'s credit limit.</string>
+    <string name="counter_sale_error_save">The sale could not be saved. Please try again.</string>
+
+    <!-- Customer picker -->
+    <string name="counter_picker_title">Choose customer</string>
+    <string name="counter_picker_search_label">Search by name or mobile</string>
+    <string name="counter_picker_new">New customer</string>
+    <string name="counter_picker_empty">No customers yet. Add one to sell on utang.</string>
+    <string name="counter_picker_no_match">No customer matches your search.</string>
+    <string name="counter_picker_more">Showing the first 50 customers. Search to find others.</string>
+    <string name="counter_picker_owes">Owes %1$s</string>
+    <string name="counter_picker_credit_off">Credit off</string>
+    <string name="counter_picker_row_description">%1$s, %2$s</string>
+    <string name="counter_picker_loading_description">Loading the customers</string>
+    <string name="counter_picker_close_description">Close</string>
+
+    <!-- New customer form -->
+    <string name="counter_new_title">New customer</string>
+    <string name="counter_new_name_label">Name</string>
+    <string name="counter_new_mobile_label">Mobile number (optional)</string>
+    <string name="counter_new_credit_label">Allow utang</string>
+    <string name="counter_new_limit_label">Credit limit</string>
+    <string name="counter_new_save">Add customer</string>
+    <string name="counter_new_back">Back</string>
+    <string name="counter_new_error_name_required">Enter a name.</string>
+    <string name="counter_new_error_name_long">Use 40 characters or fewer.</string>
+    <string name="counter_new_error_mobile">Enter a Philippine mobile number like 0917 123 4567.</string>
+    <string name="counter_new_error_limit">Enter pesos like 500 or 500.50.</string>
+    <string name="counter_new_save_failed">The customer could not be added. Please try again.</string>
+</resources>

@@ -31,6 +31,54 @@ public final class FirestorePaths {
     /** Stock movements collection. */
     public static final String STOCK_MOVEMENTS = "stockMovements";
 
+    /** Orders and counter sales collection. */
+    public static final String ORDERS = "orders";
+    /** Credit (utang) ledger collection. */
+    public static final String CREDIT_LEDGER = "creditLedger";
+    /** The order number counter document id inside {@link #STATION}. */
+    public static final String COUNTERS_DOC = "counters";
+
+    // station/counters
+    public static final String NEXT_ORDER_NUMBER = "nextOrderNumber";
+
+    // orders/{id}
+    public static final String NUMBER = "number";
+    public static final String NUMBER_PENDING = "numberPending";
+    public static final String CHANNEL = "channel";
+    public static final String FULFILMENT = "fulfilment";
+    public static final String STATUS = "status";
+    public static final String PAYMENT_STATUS = "paymentStatus";
+    public static final String PAYMENT_METHOD = "paymentMethod";
+    public static final String PAYMENT_REF = "paymentRef";
+    public static final String IS_DEMO_PAYMENT = "isDemoPayment";
+    public static final String CASH_RECEIVED = "cashReceived";
+    public static final String CHANGE = "change";
+    public static final String LINES = "lines";
+    public static final String SUBTOTAL = "subtotal";
+    public static final String TOTAL = "total";
+    public static final String CUSTOMER_ID = "customerId";
+    public static final String CUSTOMER_DISPLAY_NAME = "customerName";
+    public static final String VOID_REASON = "voidReason";
+    public static final String VOID_NOTE = "voidNote";
+    public static final String VOIDED_AT = "voidedAt";
+    public static final String STATUS_HISTORY = "statusHistory";
+    public static final String STOCK_USED = "stockUsed";
+
+    // orders/{id}.lines[]
+    public static final String LINE_KIND = "kind";
+    public static final String LINE_REF_ID = "refId";
+    public static final String LINE_NAME = "name";
+    public static final String LINE_QTY = "qty";
+    public static final String LINE_UNIT_PRICE = "unitPrice";
+
+    // statusHistory[]
+    public static final String HISTORY_STATUS = "status";
+    public static final String HISTORY_AT = "at";
+
+    // creditLedger/{id}
+    public static final String LEDGER_AMOUNT = "amount";
+    public static final String LEDGER_ORDER_ID = "orderId";
+
     // containerSizes/{id}, waterTypes/{id}, addonProducts/{id}
     public static final String NAME = "name";
     public static final String SHORT_NAME = "shortName";

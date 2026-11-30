@@ -87,4 +87,16 @@ public class CartTest {
     public void equalCartsAreEqual() {
         assertEquals(Cart.empty().add(CAP).add(ROUND_PURIFIED), Cart.empty().add(CAP).add(ROUND_PURIFIED));
     }
+
+    @Test
+    public void holdsAtMostSixDifferentProducts() {
+        Cart cart = Cart.empty();
+        for (int i = 0; i < Cart.MAX_LINES; i++) {
+            CartLine line = CartLine.addon("addon" + i, 1);
+            assertTrue(cart.canAdd(line));
+            cart = cart.add(line);
+        }
+        assertFalse(cart.canAdd(CartLine.addon("addon6", 1)));
+        assertTrue(cart.canAdd(CartLine.addon("addon0", 1)));
+    }
 }

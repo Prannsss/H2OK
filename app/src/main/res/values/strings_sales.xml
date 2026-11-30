@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Payment methods -->
+    <string name="sales_method_cash">Cash</string>
+    <string name="sales_method_gcash">GCash</string>
+    <string name="sales_method_maya">Maya</string>
+    <string name="sales_method_utang">Utang</string>
+    <string name="sales_method_gcash_demo">GCash (demo)</string>
+    <string name="sales_method_maya_demo">Maya (demo)</string>
+
+    <!-- Receipt -->
+    <string name="sales_receipt_title">Receipt</string>
+    <string name="sales_receipt_number_pending">Number pending</string>
+    <string name="sales_receipt_waiting_sync">Waiting to sync</string>
+    <string name="sales_receipt_line_name">%1$d × %2$s</string>
+    <string name="sales_receipt_unit_price">%1$s each</string>
+    <string name="sales_receipt_subtotal">Subtotal</string>
+    <string name="sales_receipt_total">Total</string>
+    <string name="sales_receipt_payment">Payment</string>
+    <string name="sales_receipt_cash_received">Cash received</string>
+    <string name="sales_receipt_change">Change</string>
+    <string name="sales_receipt_reference">Reference</string>
+    <string name="sales_receipt_customer">Customer</string>
+    <string name="sales_receipt_demo">DEMO</string>
+    <string name="sales_receipt_voided">VOIDED</string>
+    <string name="sales_receipt_void_reason">Reason: %1$s</string>
+    <string name="sales_receipt_thanks">Thank you!</string>
+    <string name="sales_receipt_share">Share</string>
+    <string name="sales_receipt_new_sale">New sale</string>
+    <string name="sales_receipt_void_sale">Void sale</string>
+    <string name="sales_receipt_share_chooser">Share receipt</string>
+    <string name="sales_receipt_share_subject">Receipt %1$s</string>
+    <string name="sales_receipt_share_failed">We couldn\'t prepare the receipt image. Please try again.</string>
+    <string name="sales_receipt_not_found">We couldn\'t find this sale.</string>
+    <string name="sales_receipt_loading">Loading the receipt</string>
+    <string name="sales_message_voided">Sale voided</string>
+    <string name="sales_message_void_failed">We couldn\'t void this sale. Please try again.</string>
+
+    <!-- Void reasons -->
+    <string name="sales_void_reason_wrong_item">Wrong item</string>
+    <string name="sales_void_reason_wrong_amount">Wrong amount</string>
+    <string name="sales_void_reason_customer_returned">Customer returned</string>
+    <string name="sales_void_reason_other">Other</string>
+
+    <!-- Void sheet -->
+    <string name="sales_void_title">Void sale</string>
+    <string name="sales_void_subtitle">%1$s will stay on record as voided. Its stock and utang are put back.</string>
+    <string name="sales_void_reason_label">Why are you voiding it?</string>
+    <string name="sales_void_note_optional">Note (optional)</string>
+    <string name="sales_void_note_required">Note (required)</string>
+    <string name="sales_void_error_reason">Choose a reason.</string>
+    <string name="sales_void_error_note_required">Write a note when the reason is Other.</string>
+    <string name="sales_void_error_note_too_long">Use 200 characters or fewer.</string>
+    <string name="sales_void_confirm_action">void %1$s</string>
+    <string name="sales_void_confirm_message">Stock and utang will be put back.</string>
+    <string name="sales_void_confirm_button">Void sale</string>
+    <string name="sales_void_saving_description">Voiding the sale</string>
+
+    <!-- Today's sales -->
+    <string name="sales_today_title">Today\'s sales</string>
+    <string name="sales_today_overline">Total today</string>
+    <plurals name="sales_today_count">
+        <item quantity="one">%d sale</item>
+        <item quantity="other">%d sales</item>
+    </plurals>
+    <string name="sales_today_split_item">%1$s %2$s</string>
+    <string name="sales_today_empty_title">No sales yet today</string>
+    <string name="sales_today_empty_message">Sales you make at the counter show up here.</string>
+    <string name="sales_today_error">We couldn\'t load today\'s sales.</string>
+    <string name="sales_today_loading">Loading today\'s sales</string>
+    <string name="sales_row_number_pending">Number pending</string>
+</resources>

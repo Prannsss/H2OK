@@ -84,6 +84,9 @@ public final class SaleBuilder {
         if (cart.isEmpty()) {
             throw new IllegalArgumentException("cart must not be empty");
         }
+        if (cart.lines().size() > Cart.MAX_LINES) {
+            throw new IllegalArgumentException("a sale holds at most " + Cart.MAX_LINES + " products");
+        }
         List<CartLine> cartLines = cart.lines();
         PriceBreakdown price = priceCalculator.price(catalog, fees, cartLines, Fulfilment.PICKUP, 0);
         Map<String, Quantity> stock = stockCalculator.stockUsed(catalog, cartLines);

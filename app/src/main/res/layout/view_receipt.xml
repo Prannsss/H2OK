@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:orientation="vertical"
+    tools:parentTag="android.widget.LinearLayout">
+
+    <TextView
+        android:id="@+id/receiptStationName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textAppearance="@style/TextAppearance.H2OK.TitleLarge.Emphasized"
+        android:textColor="?attr/colorOnSurface" />
+
+    <TextView
+        android:id="@+id/receiptStationPhone"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="@dimen/space_lg"
+        android:background="@drawable/bg_receipt_divider"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:id="@+id/receiptNumber"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textAppearance="@style/TextAppearance.H2OK.HeadlineSmall.Emphasized"
+        android:textColor="?attr/colorOnSurface" />
+
+    <com.h2ok.prannsss.app.ui.components.StatusChip
+        android:id="@+id/receiptPendingChip"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="@dimen/space_xs"
+        android:text="@string/sales_receipt_waiting_sync"
+        android:visibility="gone"
+        app:chipTone="warning" />
+
+    <TextView
+        android:id="@+id/receiptDateTime"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_xs"
+        android:gravity="center"
+        android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+
+    <LinearLayout
+        android:id="@+id/receiptVoidBlock"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_xl"
+        android:layout_marginBottom="@dimen/space_md"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/receiptVoidedStamp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_margin="@dimen/space_sm"
+            android:background="@drawable/bg_receipt_stamp"
+            android:paddingHorizontal="@dimen/space_xl"
+            android:paddingVertical="@dimen/space_sm"
+            android:rotation="-8"
+            android:text="@string/sales_receipt_voided"
+            android:textAppearance="@style/TextAppearance.H2OK.HeadlineLarge.Emphasized"
+            android:textColor="?attr/colorError" />
+
+        <TextView
+            android:id="@+id/receiptVoidReason"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_lg"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.H2OK.BodyMedium.Emphasized"
+            android:textColor="?attr/colorError" />
+
+        <TextView
+            android:id="@+id/receiptVoidNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
+            android:textColor="?attr/colorError" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="@dimen/space_lg"
+        android:background="@drawable/bg_receipt_divider"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:id="@+id/receiptLines"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="@dimen/space_lg"
+        android:background="@drawable/bg_receipt_divider"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:id="@+id/receiptTotals"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="@dimen/space_lg"
+        android:background="@drawable/bg_receipt_divider"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:id="@+id/receiptPayment"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <TextView
+        android:id="@+id/receiptThanks"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_xl"
+        android:gravity="center"
+        android:text="@string/sales_receipt_thanks"
+        android:textAppearance="@style/TextAppearance.H2OK.TitleMedium"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+</merge>

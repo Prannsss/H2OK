@@ -17,6 +17,12 @@ import java.util.Objects;
  */
 public final class Cart {
 
+    /**
+     * Most different products one sale may hold. The Firestore rules check each sale's line total
+     * without loops, which caps an order at this many lines.
+     */
+    public static final int MAX_LINES = 6;
+
     private static final Cart EMPTY = new Cart(Collections.emptyMap());
 
     private final Map<String, CartLine> byKey;
@@ -33,6 +39,18 @@ public final class Cart {
     @NonNull
     public static Cart empty() {
         return EMPTY;
+    }
+
+    /**
+     * Tells whether the product can go in the cart: it is already there, or there is room for one
+     * more line.
+     *
+     * @param line the product, required
+     * @return true when adding it keeps the cart within {@link #MAX_LINES}
+     */
+    public boolean canAdd(@NonNull CartLine line) {
+        return byKey.containsKey(keyOf(Objects.requireNonNull(line, "line")))
+                || byKey.size() < MAX_LINES;
     }
 
     /**

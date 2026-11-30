@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/navOwnerCounter"
+    app:startDestination="@id/counterFragment">
+
+    <fragment
+        android:id="@+id/counterFragment"
+        android:name="com.h2ok.prannsss.app.ui.owner.counter.CounterFragment"
+        android:label="@string/counter_title">
+        <action
+            android:id="@+id/actionCounterToTodaySales"
+            app:destination="@id/navOwnerSales" />
+        <action
+            android:id="@+id/actionCounterToReceipt"
+            app:destination="@id/saleReceiptFragment" />
+    </fragment>
+
+    <include app:graph="@navigation/nav_owner_sales" />
+</navigation>

@@ -14,15 +14,7 @@
             app:argType="reference" />
     </fragment>
 
-    <fragment
-        android:id="@+id/ownerCounterFragment"
-        android:name="com.h2ok.prannsss.app.ui.common.ComingSoonFragment"
-        android:label="@string/owner_nav_counter">
-        <argument
-            android:name="titleRes"
-            android:defaultValue="@string/owner_nav_counter"
-            app:argType="reference" />
-    </fragment>
+    <include app:graph="@navigation/nav_owner_counter" />
 
     <fragment
         android:id="@+id/ownerOrdersFragment"
