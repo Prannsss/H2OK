@@ -1,0 +1,63 @@
+name: Deploy Firestore rules and indexes
+
+# Runs the rules tests on the Firestore emulator, then deploys firebase/firestore.rules and
+# firebase/firestore.indexes.json to the h2ok-eb53e project. Triggered by merges to main that touch
+# the firebase/ config, or by hand from the Actions tab.
+#
+# Signs in without a key (Workload Identity Federation): GitHub's OIDC token for this repository's
+# main branch is exchanged for the github-firestore-deploy service account, which has only the roles
+# Firebase Rules Admin, Cloud Datastore Index Admin and Service Usage Consumer.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'firebase/firestore.rules'
+      - 'firebase/firestore.indexes.json'
+      - 'firebase/firebase.json'
+      - '.github/workflows/firestoreDeploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: firestore-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: firebase
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: firebase/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install
+        run: npm ci
+
+      - name: Test rules on the emulator
+        run: npm test
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/90464934205/locations/global/workloadIdentityPools/github/providers/h2ok-repo
+          service_account: github-firestore-deploy@h2ok-eb53e.iam.gserviceaccount.com
+
+      - name: Deploy rules and indexes
+        run: npx firebase deploy --only firestore:rules,firestore:indexes --project h2ok-eb53e --non-interactive
