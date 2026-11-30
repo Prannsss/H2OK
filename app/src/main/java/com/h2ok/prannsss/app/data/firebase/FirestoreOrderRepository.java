@@ -34,6 +34,7 @@ import com.h2ok.prannsss.app.domain.model.StockMovementType;
 import com.h2ok.prannsss.app.domain.model.VoidReason;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -68,6 +69,15 @@ import javax.inject.Inject;
  * after the sale was already saved with its {@code OFF-} number, the late number is applied to that
  * order by a transaction that only writes while the order is still pending; the one case that can
  * leave a gap (never a duplicate) is the app being killed in that moment.
+ *
+ * <h2>Buyer app orders</h2>
+ * {@link #placeOrder} is online only: one transaction reads {@code station/counters} (missing
+ * counts as 1), writes the order with its real {@code WR-} number and stores the counter plus one
+ * together with {@code lastOrderId}, which lets the security rules tie the counter change to the
+ * buyer's own new order. The callback fires after the server committed it. {@link #cancelOrder}
+ * reads the server copy in a transaction when online (so an order the owner already accepted gives
+ * a clear INVALID_INPUT) and queues a local write when offline. {@link #observeMyOrders} filters by
+ * {@code buyerUid}, which the rules require.
  */
 public final class FirestoreOrderRepository implements OrderRepository {
 
@@ -360,6 +370,126 @@ public final class FirestoreOrderRepository implements OrderRepository {
                     customerUpdate);
         }
         writeAck.deliver(batch.commit(), network.isOnline(), null, callback);
+    }
+
+    // ---------------------------------------------------------------- buyer app orders
+
+    @Override
+    public void placeOrder(@NonNull Order order, @NonNull Callback<Order> callback) {
+        Objects.requireNonNull(order, "order");
+        Objects.requireNonNull(callback, "callback");
+        String problem = appOrderProblem(order);
+        if (problem != null) {
+            callback.onResult(Result.failure(AppError.of(AppError.Kind.INVALID_INPUT, problem)));
+            return;
+        }
+        if (!network.isOnline()) {
+            callback.onResult(Result.failure(AppError.of(AppError.Kind.NETWORK,
+                    "You need an internet connection to place an order")));
+            return;
+        }
+        DocumentReference orderRef = db.collection(FirestorePaths.ORDERS).document();
+        DocumentReference counters = countersRef();
+        // One transaction: read the counter, save the order with the real number, advance the
+        // counter. Firestore only reports success once the server has committed it.
+        db.runTransaction(txn -> {
+            DocumentSnapshot counter = txn.get(counters);
+            SaleWriteMath.NumberTake take = SaleWriteMath.takeNumber(
+                    counter.exists() ? counter.getLong(FirestorePaths.NEXT_ORDER_NUMBER) : null);
+            Order numbered = order.withId(orderRef.getId())
+                    .withNumber(OrderNumber.assigned(take.getNumber()));
+            txn.set(orderRef, OrderMapper.toMap(numbered));
+            Map<String, Object> next = new HashMap<>();
+            next.put(FirestorePaths.NEXT_ORDER_NUMBER, take.getNextToStore());
+            next.put(FirestorePaths.LAST_ORDER_ID, orderRef.getId());
+            if (counter.exists()) {
+                txn.update(counters, next);
+            } else {
+                txn.set(counters, next);
+            }
+            return numbered;
+        }).addOnCompleteListener(t -> {
+            if (t.isSuccessful()) {
+                callback.onResult(Result.success(t.getResult()));
+            } else {
+                TaskResults.fail(callback, t.getException());
+            }
+        });
+    }
+
+    @Nullable
+    private static String appOrderProblem(Order order) {
+        if (!Order.NEW_ID.equals(order.getId())) {
+            return "A new order must have the id " + Order.NEW_ID;
+        }
+        if (order.getChannel() != Channel.APP || order.getStatus() != OrderStatus.PENDING) {
+            return "Only a pending app order can be placed here";
+        }
+        if (order.getBuyerUid() == null || !order.getBuyerUid().equals(order.getCustomerId())) {
+            return "An app order needs a buyer who is also its customer";
+        }
+        return null;
+    }
+
+    /** What the cancel transaction found. */
+    private enum CancelOutcome {
+        CANCELLED, NOT_FOUND, NOT_PENDING
+    }
+
+    @Override
+    public void cancelOrder(@NonNull Order order, @NonNull Callback<Void> callback) {
+        Objects.requireNonNull(order, "order");
+        Objects.requireNonNull(callback, "callback");
+        if (!order.isCancellable()) {
+            callback.onResult(Result.failure(AppError.of(AppError.Kind.INVALID_INPUT,
+                    "This order can no longer be cancelled")));
+            return;
+        }
+        DocumentReference ref = db.collection(FirestorePaths.ORDERS).document(order.getId());
+        Instant now = clock.instant();
+        if (!network.isOnline()) {
+            // Offline: queue the cancel locally (the rules still refuse it later if the owner
+            // already accepted the order).
+            WriteBatch batch = db.batch();
+            batch.update(ref, OrderMapper.cancelFields(order.cancelled(now)));
+            writeAck.deliver(batch.commit(), false, null, callback);
+            return;
+        }
+        // Online: read the server copy first so "already accepted" is a clear error.
+        db.runTransaction(txn -> {
+            DocumentSnapshot snap = txn.get(ref);
+            if (!snap.exists() || snap.getData() == null) {
+                return CancelOutcome.NOT_FOUND;
+            }
+            Order current = OrderMapper.fromMap(snap.getId(), snap.getData());
+            if (!current.isCancellable()) {
+                return CancelOutcome.NOT_PENDING;
+            }
+            txn.update(ref, OrderMapper.cancelFields(current.cancelled(now)));
+            return CancelOutcome.CANCELLED;
+        }).addOnCompleteListener(t -> {
+            if (!t.isSuccessful()) {
+                TaskResults.fail(callback, t.getException());
+            } else if (t.getResult() == CancelOutcome.CANCELLED) {
+                callback.onResult(Result.success(null));
+            } else if (t.getResult() == CancelOutcome.NOT_FOUND) {
+                callback.onResult(Result.failure(AppError.of(AppError.Kind.NOT_FOUND, "Order not found")));
+            } else {
+                callback.onResult(Result.failure(AppError.of(AppError.Kind.INVALID_INPUT,
+                        "The station already handled this order, so it can no longer be cancelled")));
+            }
+        });
+    }
+
+    @NonNull
+    @Override
+    public LiveData<Result<List<Order>>> observeMyOrders(@NonNull String buyerUid) {
+        Objects.requireNonNull(buyerUid, "buyerUid");
+        // The buyerUid filter is required by the rules (a buyer may only list their own orders).
+        Query query = db.collection(FirestorePaths.ORDERS)
+                .whereEqualTo(FirestorePaths.BUYER_UID, buyerUid)
+                .orderBy(FirestorePaths.CREATED_AT, Query.Direction.DESCENDING);
+        return QueryLiveData.of(query, OrderMapper::fromMap);
     }
 
     // ---------------------------------------------------------------- observe

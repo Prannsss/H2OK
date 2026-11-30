@@ -76,4 +76,22 @@ public class StationSettingsMapperTest {
         StationSettings s = StationSettings.defaults().toBuilder().slots(List.of()).build();
         assertEquals(s, StationSettingsMapper.fromMap(StationSettingsMapper.toMap(s)));
     }
+
+    @Test
+    public void settingsWithoutSlotsFieldGetTheDefaultSlots() {
+        Map<String, Object> map = new java.util.HashMap<>(
+                StationSettingsMapper.toMap(StationSettings.defaults()));
+        map.remove("slots");
+        assertEquals(DeliverySlot.defaults(), StationSettingsMapper.fromMap(map).getSlots());
+    }
+
+    @Test
+    public void slotsListIsStartEndTextPairs() {
+        List<Map<String, Object>> list = StationSettingsMapper.slotsToList(
+                List.of(DeliverySlot.of(LocalTime.of(8, 0), LocalTime.of(10, 30))));
+        assertEquals(1, list.size());
+        assertEquals("08:00", list.get(0).get("start"));
+        assertEquals("10:30", list.get(0).get("end"));
+        assertEquals(2, list.get(0).size());
+    }
 }

@@ -1,4 +1,4 @@
-# Firestore schema (Stages 1 to 3)
+# Firestore schema (Stages 1 to 4)
 
 Names live in `data/firebase/FirestorePaths.java`. Money is integer centavos (Java `long`). Times are `"HH:mm"` strings. `Timestamp` fields are written with `FieldValue.serverTimestamp()` (except where noted).
 
@@ -55,7 +55,7 @@ Created in the same batch as buyer onboarding. Exactly these keys:
 | hours | map | keys `MONDAY`..`SUNDAY`, each `{open: bool, start, end, breakStart, breakEnd}`; the last four are absent when closed / no break |
 | openOverride | string | `"NONE"` or `"CLOSED_TODAY"` |
 | overrideDate | string or null | `"yyyy-MM-dd"` |
-| slots | list | `[{start, end}]` |
+| slots | list | Stage 4 delivery windows, daily, station local time: `[{start, end}]`, both `"HH:mm"` strings (same format as `hours`), `start < end`, at most 12. A document without `slots` (written before Stage 4) reads as `DeliverySlot.defaults()`; an explicit `[]` means no slots. The owner app sorts them and refuses overlaps before saving (`SlotRules.normalize`); the rules check the shape only |
 | deliveryFee, fetchFee, deposit, defaultCreditLimit | long | centavos |
 | reminderTime | string | `"HH:mm"` |
 
@@ -167,7 +167,7 @@ Updates allowed (owner): COMPLETED to VOIDED (changes only `status`, `voidReason
 Queries (indexes in `firebase/firestore.indexes.json`): today's sales = `channel == walk_in`, `createdAt` in `[start of day, start of next day)`, `orderBy createdAt desc`; pending numbers = `numberPending == true`, `orderBy createdAt asc`.
 
 ## station/counters
-`nextOrderNumber` (int) is the number the next sale takes. A transaction reads it, uses it, and writes it plus one. If the document is missing, the first transaction creates it already at 2 (it took number 1). Rules: create at 1 or 2; update only to exactly old + 1; owner only; never deleted.
+`nextOrderNumber` (int) is the number the next sale takes. A transaction reads it, uses it, and writes it plus one. If the document is missing, the first transaction creates it already at 2 (it took number 1). Rules: create at 1 or 2; update only to exactly old + 1; never deleted. From Stage 4 a buyer's order transaction also writes `lastOrderId` (string, the id of the order it just created) and any signed-in user may read the document; see "Buyer orders" below.
 
 ## customers/{id} (owner additions)
 The owner adds customers at the counter with the same shape as buyer-made ones: `name`, `mobile` (e164, optional), `address` `""`, `landmark` `""`, `creditEnabled`, `creditLimit`, `balance` 0, `gallonsHeld` 0, `totalSpent` 0, `orderCount` 0, `createdAt`. A sale with a customer adds the total to `totalSpent` and 1 to `orderCount` (void takes them back); utang adds the total to `balance`. Rules: any owner write that **raises** `balance` needs `creditEnabled == true` and `balance <= creditLimit`; `totalSpent` and `orderCount` never go below 0.
@@ -188,3 +188,48 @@ A `charge` is accepted only if, after the batch, the customer has `creditEnabled
 
 ## Offline behaviour
 Writes use the Firestore offline cache. A sale made offline is saved at once with an `OFF-` number and `numberPending: true`; `FirestoreOrderRepository.assignPendingNumbers` gives it a real `WR-` number (one transaction per order, oldest first) when the owner's app is online, started by `OwnerShellViewModel` on shell start and whenever connectivity returns. Counter transactions never skip or repeat a number; the only way to leave a gap is the app being killed while a slow number transaction finishes.
+
+---
+# Stage 4: buyer ordering
+
+Rules v4. Same conventions as Stage 3 (enums upper-case for `status`, `paymentStatus`, `paymentMethod`; lower-case for `channel`, `fulfilment`, line `kind`; money in integer centavos).
+
+## Buyer orders: orders/{id} with `channel == "app"`
+Auto id. A buyer creates it **online** in one transaction (`FirestoreOrderRepository.placeOrder`): read `station/counters` (missing counts as 1), write the order with `number == WR-nnnn` of that value and `numberPending: false`, write `station/counters` with `nextOrderNumber = n + 1` and `lastOrderId = <this order's id>`. The callback fires after the server commits. No stock, customer balance or ledger is touched at order time (utang is charged when the owner completes the order, Stage 5).
+
+Fields beyond Stage 3's (walk-in documents never get them; absent fields read as 0 / null):
+
+| Field | Type | Notes |
+|---|---|---|
+| buyerUid, customerId | string | both equal the buyer's uid (`customers/{uid}`) |
+| customerName | string | snapshot, optional |
+| fulfilment | string | `pickup`, `delivery` or `fetch_refill` |
+| deliveryFee, fetchFee | int | `containers * station deliveryFee` only for `delivery`, `containers * station fetchFee` only for `fetch_refill`, else 0; containers = sum of `qty` of `refill` lines |
+| deposit, borrowedGallons | int | `deposit == borrowedGallons * station deposit`, `borrowedGallons <= containers` |
+| total | int | `subtotal + deliveryFee + fetchFee + deposit`, above 0 |
+| address | map | `{line, barangay, city, landmark}`; required for delivery and fetch_refill, absent for pickup |
+| slotStart, slotEnd | timestamp | required for delivery and fetch_refill (optional for pickup, both or neither); `slotStart < slotEnd`, `slotStart` after the server time at create |
+| status | string | `PENDING` at create; `CANCELLED` after the buyer cancels |
+| statusHistory | list | one `{status: PENDING, at}` at create; a `{CANCELLED, at}` entry is appended on cancel |
+| paymentMethod / paymentStatus | string | `CASH` or `UTANG` with `UNPAID`; `GCASH` or `MAYA` with `PAID` and `isDemoPayment: true` |
+| paymentRef | string | `GC-DEMO-XXXX` for GCash, `MY-DEMO-XXXX` for Maya (4 to 12 upper-case letters or digits); absent otherwise |
+| stockUsed | map | `{}` (or absent) at create |
+| cancelledAt | timestamp | only after a cancel |
+
+Utang at create needs `customers/{uid}.creditEnabled == true` and `balance + total <= creditLimit` (a `get` of the buyer's own customer record).
+
+Buyer cancel (`cancelOrder`): the buyer's own order, `PENDING -> CANCELLED`; only `status`, `cancelledAt` and `statusHistory` change and the history gains exactly one `CANCELLED` entry (earlier entries unchanged). Online it runs as a transaction that reads the server copy first, so an order the owner already handled returns a clear `INVALID_INPUT` error; offline it is queued as a local write (the rules still refuse it on upload if the order was accepted meanwhile).
+
+Reads: an owner reads everything; a buyer reads only orders whose `buyerUid` is theirs, so list queries must filter `buyerUid == uid`. Query used by `observeMyOrders`: `buyerUid == uid`, `orderBy createdAt desc`; composite index `orders(buyerUid ASC, createdAt DESC)` is in `firebase/firestore.indexes.json` (deploy it with the rules).
+
+## station/counters (Stage 4 additions)
+`lastOrderId` (string, optional) names the app order created in the same commit as the last buyer-made counter bump. Any signed-in user may `get` the document (a buyer's transaction must read it). A non-owner may create or update it only together with creating their own app order in the same commit: `nextOrderNumber` goes up by exactly 1, the order named by `lastOrderId` does not exist before and exists after, belongs to the buyer (`channel == app`, `buyerUid == auth.uid`), carries `number == WR-` + the old value (zero-padded to 4 digits), and passes the fee / deposit / total check above. Conversely an app order can be created only if the same commit moves the counter so that `lastOrderId` names it. The owner may still bump the counter by 1 for walk-ins but may not change `lastOrderId`.
+
+## What the rules cannot enforce
+- **Line prices and names against the catalog**: rules check shape, `qty >= 1`, `unitPrice >= 0` and the sums, not that `unitPrice` is today's catalog price (that would need a `get` per line and exceed the 1000-expression budget). The app prices from the catalog; the owner sees the lines before accepting (Stage 5).
+- **Line `kind`**: a buyer could label a refill line `addon` to lower the container count (and so the delivery fee); the line's `refId` and name still show it to the owner.
+- **`createdAt` / `statusHistory[].at`** are client times (only their type is checked).
+- **Slot against station hours / slot list / lead time / 6-day range**: only "in the future and `start < end`" is checked; `SlotRules` enforces the rest in the app.
+- **Address ownership**: the address in the order is a copy; it is not compared with `users/{uid}/addresses`.
+- **Duplicate orders**: nothing limits how many orders a buyer places.
+- Line objects may carry extra keys (the app writes five).

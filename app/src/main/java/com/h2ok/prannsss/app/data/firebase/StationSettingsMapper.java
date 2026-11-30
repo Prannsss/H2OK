@@ -41,14 +41,7 @@ public final class StationSettingsMapper {
         map.put(FirestorePaths.OPEN_OVERRIDE, s.getOpenOverride().name());
         map.put(FirestorePaths.OVERRIDE_DATE,
                 s.getOverrideDate() == null ? null : s.getOverrideDate().toString());
-        List<Map<String, Object>> slots = new ArrayList<>();
-        for (DeliverySlot slot : s.getSlots()) {
-            Map<String, Object> m = new HashMap<>();
-            m.put(FirestorePaths.SLOT_START, MapReader.formatTime(slot.getRange().getStart()));
-            m.put(FirestorePaths.SLOT_END, MapReader.formatTime(slot.getRange().getEnd()));
-            slots.add(m);
-        }
-        map.put(FirestorePaths.SLOTS, slots);
+        map.put(FirestorePaths.SLOTS, slotsToList(s.getSlots()));
         map.put(FirestorePaths.DELIVERY_FEE, s.getDeliveryFeeCentavos());
         map.put(FirestorePaths.FETCH_FEE, s.getFetchFeeCentavos());
         map.put(FirestorePaths.DEPOSIT, s.getDepositCentavos());
@@ -58,7 +51,28 @@ public final class StationSettingsMapper {
     }
 
     /**
-     * Rebuilds settings from stored fields.
+     * Converts delivery slots to the stored list: one {@code {start, end}} map per slot, both
+     * "HH:mm" strings in the station's local time (same format as the opening hours).
+     *
+     * @param slots the slots
+     * @return a mutable list of mutable maps
+     */
+    @NonNull
+    public static List<Map<String, Object>> slotsToList(@NonNull List<DeliverySlot> slots) {
+        Objects.requireNonNull(slots, "slots");
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (DeliverySlot slot : slots) {
+            Map<String, Object> m = new HashMap<>();
+            m.put(FirestorePaths.SLOT_START, MapReader.formatTime(slot.getRange().getStart()));
+            m.put(FirestorePaths.SLOT_END, MapReader.formatTime(slot.getRange().getEnd()));
+            out.add(m);
+        }
+        return out;
+    }
+
+    /**
+     * Rebuilds settings from stored fields. A document with no {@code slots} field (written before
+     * Stage 4) gets {@link DeliverySlot#defaults()}; an explicit empty list stays empty.
      *
      * @param data the document data
      * @return the settings
@@ -72,7 +86,9 @@ public final class StationSettingsMapper {
                 MapReader.string(data, FirestorePaths.OPEN_OVERRIDE, "NONE"));
         List<DeliverySlot> slots = new ArrayList<>();
         Object rawSlots = data.get(FirestorePaths.SLOTS);
-        if (rawSlots instanceof List) {
+        if (rawSlots == null) {
+            slots.addAll(DeliverySlot.defaults());
+        } else if (rawSlots instanceof List) {
             for (Object item : (List<?>) rawSlots) {
                 Map<String, Object> m = MapReader.map(item, "slot");
                 slots.add(DeliverySlot.of(MapReader.time(m, FirestorePaths.SLOT_START),

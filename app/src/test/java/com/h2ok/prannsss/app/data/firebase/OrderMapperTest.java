@@ -19,6 +19,7 @@ import com.h2ok.prannsss.app.domain.model.PaymentStatus;
 import com.h2ok.prannsss.app.domain.model.Quantity;
 import com.h2ok.prannsss.app.domain.model.StatusChange;
 import com.h2ok.prannsss.app.domain.model.VoidReason;
+import com.h2ok.prannsss.app.domain.order.AppOrderFixtures;
 
 import org.junit.Test;
 
@@ -173,5 +174,109 @@ public class OrderMapperTest {
                 OrderMapper.toMap(walkIn(PaymentMethod.CASH, PaymentStatus.PAID).build()));
         map.put("subtotal", 1L);
         assertThrows(IllegalArgumentException.class, () -> OrderMapper.fromMap("o1", map));
+    }
+
+    // ---------------------------------------------------------------- app orders
+
+    @Test
+    public void deliveryAppOrderRoundTrips() {
+        Order order = AppOrderFixtures.placedDelivery().withId("o9")
+                .withNumber(OrderNumber.assigned(43));
+        Map<String, Object> map = OrderMapper.toMap(order);
+
+        assertEquals("app", map.get("channel"));
+        assertEquals("delivery", map.get("fulfilment"));
+        assertEquals("PENDING", map.get("status"));
+        assertEquals("UNPAID", map.get("paymentStatus"));
+        assertEquals("WR-0043", map.get("number"));
+        assertEquals(AppOrderFixtures.BUYER_UID, map.get("buyerUid"));
+        assertEquals(AppOrderFixtures.BUYER_UID, map.get("customerId"));
+        assertEquals(order.getDeliveryFeeCentavos(), map.get("deliveryFee"));
+        assertEquals(0L, map.get("fetchFee"));
+        assertEquals(0L, map.get("deposit"));
+        assertEquals(0L, map.get("borrowedGallons"));
+        assertTrue(map.get("slotStart") instanceof Timestamp);
+        assertTrue(map.get("slotEnd") instanceof Timestamp);
+        assertFalse(map.containsKey("cancelledAt"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> address = (Map<String, Object>) map.get("address");
+        assertEquals("12 Rizal St", address.get("line"));
+        assertEquals("San Jose", address.get("barangay"));
+        assertEquals("Antipolo", address.get("city"));
+        assertEquals("Blue gate", address.get("landmark"));
+
+        Order back = OrderMapper.fromMap("o9", map);
+        assertEquals(order.getBuyerUid(), back.getBuyerUid());
+        assertEquals(order.getDeliveryFeeCentavos(), back.getDeliveryFeeCentavos());
+        assertEquals(order.getTotalCentavos(), back.getTotalCentavos());
+        assertEquals(order.getSlotStart(), back.getSlotStart());
+        assertEquals(order.getSlotEnd(), back.getSlotEnd());
+        assertEquals("12 Rizal St", back.getDeliveryAddress().getLine());
+        assertEquals("Blue gate", back.getDeliveryAddress().getLandmark());
+        assertEquals(order.getStatusHistory(), back.getStatusHistory());
+        assertEquals(order.getLines(), back.getLines());
+        assertNull(back.getCancelledAt());
+    }
+
+    @Test
+    public void pickupAppOrderWithDepositAndDemoPaymentRoundTrips() {
+        Order order = new Order.Builder().id("o2").number(OrderNumber.assigned(7)).channel(Channel.APP)
+                .fulfilment(Fulfilment.PICKUP).status(OrderStatus.PENDING)
+                .paymentStatus(PaymentStatus.PAID).paymentMethod(PaymentMethod.GCASH)
+                .paymentRef("GC-DEMO-4F7K2Q")
+                .lines(List.of(OrderLine.of(LineKind.REFILL, "s1_t1", "Round 5 gal", 2, 2500)))
+                .subtotalCentavos(5000).depositCentavos(15_000).borrowedGallons(1)
+                .totalCentavos(20_000).buyerUid("b1").customer("b1", "Maria").createdAt(T0)
+                .statusHistory(List.of(new StatusChange(OrderStatus.PENDING, T0))).build();
+        Map<String, Object> map = OrderMapper.toMap(order);
+
+        assertEquals(15_000L, map.get("deposit"));
+        assertEquals(1L, map.get("borrowedGallons"));
+        assertFalse(map.containsKey("slotStart"));
+        assertFalse(map.containsKey("address"));
+
+        Order back = OrderMapper.fromMap("o2", map);
+        assertEquals(15_000L, back.getDepositCentavos());
+        assertEquals(1, back.getBorrowedGallons());
+        assertNull(back.getSlotStart());
+        assertNull(back.getDeliveryAddress());
+        assertEquals("GC-DEMO-4F7K2Q", back.getPaymentRef());
+        assertTrue(back.isDemoPayment());
+    }
+
+    @Test
+    public void cancelledOrderStoresCancelFieldsAndRoundTrips() {
+        Order cancelled = AppOrderFixtures.placedDelivery().withId("o9")
+                .withNumber(OrderNumber.assigned(43)).cancelled(T1);
+        Map<String, Object> fields = OrderMapper.cancelFields(cancelled);
+
+        assertEquals(3, fields.size());
+        assertEquals("CANCELLED", fields.get("status"));
+        assertEquals(new Timestamp(T1.getEpochSecond(), 0), fields.get("cancelledAt"));
+        assertEquals(2, ((List<?>) fields.get("statusHistory")).size());
+
+        Order back = OrderMapper.fromMap("o9", OrderMapper.toMap(cancelled));
+        assertEquals(OrderStatus.CANCELLED, back.getStatus());
+        assertEquals(T1, back.getCancelledAt());
+        assertEquals(2, back.getStatusHistory().size());
+    }
+
+    @Test
+    public void cancelFieldsAreEmptyForAnOrderThatIsNotCancelled() {
+        assertTrue(OrderMapper.cancelFields(AppOrderFixtures.placedDelivery()).isEmpty());
+    }
+
+    @Test
+    public void walkInDocumentsHaveNoAppFieldsAndReadBackWithDefaults() {
+        Map<String, Object> map = OrderMapper.toMap(walkIn(PaymentMethod.CASH, PaymentStatus.PAID).build());
+        for (String key : List.of("buyerUid", "deliveryFee", "fetchFee", "deposit", "borrowedGallons",
+                "slotStart", "slotEnd", "address", "cancelledAt")) {
+            assertFalse(key, map.containsKey(key));
+        }
+        Order back = OrderMapper.fromMap("o1", map);
+        assertNull(back.getBuyerUid());
+        assertEquals(0L, back.getDeliveryFeeCentavos());
+        assertEquals(0, back.getBorrowedGallons());
+        assertNull(back.getDeliveryAddress());
     }
 }

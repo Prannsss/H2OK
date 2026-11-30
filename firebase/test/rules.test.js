@@ -24,7 +24,7 @@ const anon = () => env.unauthenticatedContext().firestore();
 const settings = (over = {}) => ({
   name: 'H2OK', phone: '+63 995 395 2134',
   hours: { mon: { open: '08:00', close: '17:00' } },
-  openOverride: 'NONE', overrideDate: null, slots: ['08-10', '10-12'],
+  openOverride: 'NONE', overrideDate: null, slots: [{ start: '08:00', end: '10:00' }, { start: '10:00', end: '12:00' }],
   deliveryFee: 1000, fetchFee: 1000, deposit: 15000, defaultCreditLimit: 50000,
   reminderTime: '19:00', ...over,
 });
@@ -50,7 +50,7 @@ async function seedOwnerList() {
   await seed((db) => setDoc(doc(db, 'owners', OWNER_EMAIL), { name: 'Boss' }));
 }
 
-describe('H2OK Firestore rules v3', () => {
+describe('H2OK Firestore rules v4', () => {
   before(async () => {
     env = await initializeTestEnvironment({
       projectId: PROJECT,
@@ -910,9 +910,10 @@ describe('H2OK Firestore rules v3', () => {
         await assertFails(updateDoc(counters(owner()), { nextOrderNumber: 1 })); // back
         await assertFails(updateDoc(counters(owner()), { nextOrderNumber: increment(2) }));
       });
-      it('buyers cannot read or write it, and nobody can delete it', async () => {
+      it('buyers can read it (Stage 4, for the order transaction) but not change it alone, and nobody can delete it', async () => {
         await seed((db) => setDoc(counters(db), { nextOrderNumber: 5 }));
-        await assertFails(getDoc(counters(buyer('b1'))));
+        await assertSucceeds(getDoc(counters(buyer('b1'))));
+        await assertFails(getDoc(counters(anon())));
         await assertFails(updateDoc(counters(buyer('b1')), { nextOrderNumber: 6 }));
         await assertSucceeds(getDoc(counters(owner())));
         await assertFails(deleteDoc(counters(owner())));
@@ -927,6 +928,387 @@ describe('H2OK Firestore rules v3', () => {
       });
     });
   });
+
+  describe('buyer app orders (Stage 4)', () => {
+    const ord = (db, id) => doc(db, 'orders', id);
+    const counters = (db) => doc(db, 'station', 'counters');
+    const FUTURE = new Date(Date.now() + 24 * 3600 * 1000);
+    const FUTURE_END = new Date(Date.now() + 26 * 3600 * 1000);
+    const refill = (qty = 3) => ({ kind: 'refill', refId: 's1_t1', name: 'Round 5 gal Purified', qty, unitPrice: 4000 });
+    const addon = () => ({ kind: 'addon', refId: 'cap', name: 'Cap', qty: 1, unitPrice: 1500 });
+    const address = (over = {}) => ({ line: '12 Rizal St', barangay: 'San Jose', city: 'Antipolo', landmark: 'Blue gate', ...over });
+
+    // A valid cash PICKUP order of 3 containers (12000), buyer b1, taking number 7 of the counter.
+    const appOrder = (over = {}) => ({
+      number: 'WR-0007', numberPending: false, channel: 'app', fulfilment: 'pickup',
+      status: 'PENDING', paymentStatus: 'UNPAID', paymentMethod: 'CASH', isDemoPayment: false,
+      lines: [refill(3)], subtotal: 12000, total: 12000,
+      customerId: 'b1', customerName: 'Maria', buyerUid: 'b1',
+      deliveryFee: 0, fetchFee: 0, deposit: 0, borrowedGallons: 0,
+      createdAt: new Date(), statusHistory: [{ status: 'PENDING', at: new Date() }],
+      stockUsed: {}, ...over,
+    });
+    // Delivery of 3 containers: fee 3 x 1000, address and a future slot. Total 15000.
+    const delivery = (over = {}) => appOrder({
+      fulfilment: 'delivery', deliveryFee: 3000, total: 15000,
+      address: address(), slotStart: FUTURE, slotEnd: FUTURE_END, ...over,
+    });
+    const fetch = (over = {}) => appOrder({
+      fulfilment: 'fetch_refill', fetchFee: 3000, total: 15000,
+      address: address(), slotStart: FUTURE, slotEnd: FUTURE_END, ...over,
+    });
+    const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+
+    // The transaction the app runs: read the counter, create the order, advance the counter.
+    async function place(db, order, { id = 'o1', next = 8, last = id, create = false } = {}) {
+      const b = writeBatch(db);
+      b.set(ord(db, id), clean(order));
+      if (create) {
+        b.set(counters(db), { nextOrderNumber: next, lastOrderId: last });
+      } else {
+        b.update(counters(db), { nextOrderNumber: next, lastOrderId: last });
+      }
+      return b.commit();
+    }
+
+    beforeEach(async () => {
+      await seedOwnerList();
+      await seed(async (db) => {
+        await setDoc(doc(db, 'station', 'settings'), settings());
+        await setDoc(counters(db), { nextOrderNumber: 7 });
+        await setDoc(doc(db, 'customers', 'b1'), customerDoc('b1', { creditEnabled: true, creditLimit: 50000, balance: 30000, createdAt: new Date() }));
+        await setDoc(doc(db, 'customers', 'b2'), customerDoc('b2', { createdAt: new Date() }));
+      });
+    });
+
+    describe('create', () => {
+      it('pickup, cash', async () => {
+        await assertSucceeds(place(buyer('b1'), appOrder()));
+      });
+      it('delivery with address and a future slot', async () => {
+        await assertSucceeds(place(buyer('b1'), delivery()));
+      });
+      it('fetch and refill with address and a future slot', async () => {
+        await assertSucceeds(place(buyer('b1'), fetch()));
+      });
+      it('pickup may carry a future slot', async () => {
+        await assertSucceeds(place(buyer('b1'), appOrder({ slotStart: FUTURE, slotEnd: FUTURE_END })));
+      });
+      it('with a borrowed gallon: deposit is borrowedGallons x station deposit', async () => {
+        await assertSucceeds(place(buyer('b1'), appOrder({ borrowedGallons: 1, deposit: 15000, total: 27000 })));
+        await assertFails(place(buyer('b1'), appOrder({ borrowedGallons: 1, deposit: 1, total: 12001 }), { id: 'o2' }));
+        await assertFails(place(buyer('b1'), appOrder({ borrowedGallons: 4, deposit: 60000, total: 72000 }), { id: 'o3' }));
+      });
+      it('with add-on lines (add-ons bring no containers)', async () => {
+        await assertSucceeds(place(buyer('b1'), delivery({ lines: [refill(3), addon()], subtotal: 13500, total: 16500 })));
+      });
+      it('demo GCash, paid with a demo reference', async () => {
+        await assertSucceeds(place(buyer('b1'), appOrder({
+          paymentMethod: 'GCASH', paymentStatus: 'PAID', isDemoPayment: true, paymentRef: 'GC-DEMO-4F7K2Q',
+        })));
+      });
+      it('demo Maya, paid with a demo reference', async () => {
+        await assertSucceeds(place(buyer('b1'), appOrder({
+          paymentMethod: 'MAYA', paymentStatus: 'PAID', isDemoPayment: true, paymentRef: 'MY-DEMO-4F7K2Q',
+        })));
+      });
+      it('utang within the limit (balance 300 + 120 <= 500)', async () => {
+        await assertSucceeds(place(buyer('b1'), appOrder({ paymentMethod: 'UTANG' })));
+      });
+      it('the first order ever creates the counter at 2 with WR-0001', async () => {
+        await seed((db) => deleteDoc(counters(db)));
+        await assertSucceeds(place(buyer('b1'), appOrder({ number: 'WR-0001' }), { next: 2, create: true }));
+      });
+
+      it('for someone else is refused (buyerUid or customerId)', async () => {
+        await assertFails(place(buyer('b2'), appOrder()));
+        await assertFails(place(buyer('b1'), appOrder({ buyerUid: 'b2' })));
+        await assertFails(place(buyer('b1'), appOrder({ customerId: 'b2' })));
+      });
+      it('anonymous users cannot order', async () => {
+        await assertFails(place(anon(), appOrder()));
+      });
+      it('wrong total is refused', async () => {
+        await assertFails(place(buyer('b1'), appOrder({ total: 1 })));
+        await assertFails(place(buyer('b1'), delivery({ total: 12000 })));
+        await assertFails(place(buyer('b1'), appOrder({ subtotal: 100, total: 100 })));
+      });
+      it('fees must match the station fees and fulfilment', async () => {
+        await assertFails(place(buyer('b1'), delivery({ deliveryFee: 1000, total: 13000 })));
+        await assertFails(place(buyer('b1'), delivery({ deliveryFee: 0, total: 12000 })));
+        await assertFails(place(buyer('b1'), appOrder({ deliveryFee: 3000, total: 15000 })));
+        await assertFails(place(buyer('b1'), delivery({ fetchFee: 3000, total: 18000 })));
+        await assertFails(place(buyer('b1'), fetch({ deliveryFee: 3000, total: 18000 })));
+      });
+      it('utang over the limit is refused (balance 300 + 120 + deposit > 500)', async () => {
+        await assertFails(place(buyer('b1'), appOrder({
+          paymentMethod: 'UTANG', lines: [refill(6)], subtotal: 24000, total: 24000,
+        })));
+      });
+      it('utang with credit off is refused', async () => {
+        await assertFails(place(buyer('b2'), appOrder({
+          customerId: 'b2', buyerUid: 'b2', paymentMethod: 'UTANG',
+        })));
+      });
+      it('counter not incremented is refused', async () => {
+        const db = buyer('b1');
+        const b = writeBatch(db);
+        b.set(ord(db, 'o1'), clean(appOrder()));
+        await assertFails(b.commit());
+        const b2 = writeBatch(db);
+        b2.set(ord(db, 'o1'), clean(appOrder()));
+        b2.update(counters(db), { nextOrderNumber: 7, lastOrderId: 'o1' });
+        await assertFails(b2.commit());
+      });
+      it('counter jump by 2 is refused', async () => {
+        await assertFails(place(buyer('b1'), appOrder(), { next: 9 }));
+      });
+      it('an order number that is not the counter value used is refused', async () => {
+        await assertFails(place(buyer('b1'), appOrder({ number: 'WR-0008' })));
+        await assertFails(place(buyer('b1'), appOrder({ number: 'WR-0006' })));
+        await assertFails(place(buyer('b1'), appOrder({ number: 'OFF-4F7K2Q', numberPending: true })));
+      });
+      it('lastOrderId must name the order created in the same commit', async () => {
+        await assertFails(place(buyer('b1'), appOrder(), { last: 'someOtherOrder' }));
+      });
+      it('a buyer cannot move the counter without creating their own order', async () => {
+        await assertFails(updateDoc(counters(buyer('b1')), { nextOrderNumber: 8, lastOrderId: 'o1' }));
+        await seed((db) => setDoc(ord(db, 'o5'), clean(appOrder({ buyerUid: 'b2', customerId: 'b2', number: 'WR-0005' }))));
+        // pointing at an order that already exists (or someone else's) does not count
+        await assertFails(updateDoc(counters(buyer('b1')), { nextOrderNumber: 8, lastOrderId: 'o5' }));
+      });
+      it('a buyer cannot take a number for another buyer\'s order', async () => {
+        const db = buyer('b1');
+        const b = writeBatch(db);
+        b.set(ord(db, 'o1'), clean(appOrder({ buyerUid: 'b2', customerId: 'b2' })));
+        b.update(counters(db), { nextOrderNumber: 8, lastOrderId: 'o1' });
+        await assertFails(b.commit());
+      });
+      it('wrong channel, status, history, pending number flag are refused', async () => {
+        await assertFails(place(buyer('b1'), appOrder({ channel: 'walk_in' })));
+        await assertFails(place(buyer('b1'), appOrder({ status: 'COMPLETED' })));
+        await assertFails(place(buyer('b1'), appOrder({ status: 'ACCEPTED' })));
+        await assertFails(place(buyer('b1'), appOrder({ statusHistory: [] })));
+        await assertFails(place(buyer('b1'), appOrder({
+          statusHistory: [{ status: 'PENDING', at: new Date() }, { status: 'ACCEPTED', at: new Date() }],
+        })));
+        await assertFails(place(buyer('b1'), appOrder({ statusHistory: [{ status: 'ACCEPTED', at: new Date() }] })));
+        await assertFails(place(buyer('b1'), appOrder({ numberPending: true })));
+        await assertFails(place(buyer('b1'), appOrder({ fulfilment: 'drone' })));
+      });
+      it('payment rules: unpaid cash/utang only, paid only with demo GCash/Maya and a reference', async () => {
+        await assertFails(place(buyer('b1'), appOrder({ paymentStatus: 'PAID' })));
+        await assertFails(place(buyer('b1'), appOrder({ paymentStatus: 'ON_CREDIT', paymentMethod: 'UTANG' })));
+        await assertFails(place(buyer('b1'), appOrder({
+          paymentMethod: 'GCASH', paymentStatus: 'PAID', isDemoPayment: true,
+        })));
+        await assertFails(place(buyer('b1'), appOrder({
+          paymentMethod: 'GCASH', paymentStatus: 'PAID', isDemoPayment: true, paymentRef: 'MY-DEMO-4F7K2Q',
+        })));
+        await assertFails(place(buyer('b1'), appOrder({
+          paymentMethod: 'MAYA', paymentStatus: 'PAID', isDemoPayment: true, paymentRef: 'real-ref',
+        })));
+        await assertFails(place(buyer('b1'), appOrder({
+          paymentMethod: 'GCASH', paymentStatus: 'UNPAID', isDemoPayment: true, paymentRef: 'GC-DEMO-4F7K2Q',
+        })));
+        await assertFails(place(buyer('b1'), appOrder({ cashReceived: 20000, change: 8000 })));
+      });
+      it('delivery and fetch need an address and a slot; slot must be in the future and ordered', async () => {
+        await assertFails(place(buyer('b1'), delivery({ address: undefined })));
+        await assertFails(place(buyer('b1'), delivery({ slotStart: undefined, slotEnd: undefined })));
+        await assertFails(place(buyer('b1'), delivery({ address: address({ line: '' }) })));
+        await assertFails(place(buyer('b1'), delivery({ slotStart: new Date(Date.now() - 3600 * 1000), slotEnd: FUTURE })));
+        await assertFails(place(buyer('b1'), delivery({ slotStart: FUTURE_END, slotEnd: FUTURE })));
+        await assertFails(place(buyer('b1'), delivery({ slotStart: FUTURE, slotEnd: undefined })));
+        await assertFails(place(buyer('b1'), fetch({ address: undefined })));
+        await assertFails(place(buyer('b1'), appOrder({ address: address() })));
+      });
+      it('lines: at least 1 and at most 6, whole numbers, not negative', async () => {
+        await assertFails(place(buyer('b1'), appOrder({ lines: [], subtotal: 0, total: 0 })));
+        const seven = Array.from({ length: 7 }, () => refill(1));
+        await assertFails(place(buyer('b1'), appOrder({ lines: seven, subtotal: 28000, total: 28000 })));
+        const six = Array.from({ length: 6 }, () => refill(1));
+        await assertSucceeds(place(buyer('b1'), appOrder({ lines: six, subtotal: 24000, total: 24000 })));
+        await assertFails(place(buyer('b1'), appOrder({
+          lines: [{ ...refill(1), unitPrice: -4000 }], subtotal: -4000, total: -4000,
+        })));
+        await assertFails(place(buyer('b1'), appOrder({ lines: [{ ...refill(1), qty: 1.5 }], subtotal: 6000, total: 6000 })));
+      });
+      it('worst case for the 1000-expression budget: 6 lines, delivery, borrowed gallon', async () => {
+        const lines = Array.from({ length: 6 }, () => refill(1));
+        await assertSucceeds(place(buyer('b1'), delivery({
+          lines, subtotal: 24000, deliveryFee: 6000, borrowedGallons: 1, deposit: 15000, total: 45000,
+        })));
+      });
+      it('worst case with utang and fetch & refill: 6 lines, borrowed gallon, credit check', async () => {
+        await seed((db) => setDoc(doc(db, 'customers', 'b1'),
+          customerDoc('b1', { creditEnabled: true, creditLimit: 100000, balance: 0, createdAt: new Date() })));
+        const lines = Array.from({ length: 6 }, () => refill(1));
+        await assertSucceeds(place(buyer('b1'), fetch({
+          lines, subtotal: 24000, fetchFee: 6000, borrowedGallons: 1, deposit: 15000, total: 45000,
+          paymentMethod: 'UTANG',
+        })));
+      });
+      it('the owner cannot pre-set lastOrderId to skip the checks on a later buyer order', async () => {
+        await assertFails(updateDoc(counters(owner()), { nextOrderNumber: 8, lastOrderId: 'o1' }));
+        await assertSucceeds(updateDoc(counters(owner()), { nextOrderNumber: 8 }));
+      });
+      it('an order created without moving the counter is refused even if lastOrderId already names it', async () => {
+        await seed((db) => setDoc(counters(db), { nextOrderNumber: 8, lastOrderId: 'o1' }));
+        await assertFails(setDoc(ord(buyer('b1'), 'o1'), clean(appOrder({ number: 'WR-0007' }))));
+      });
+      it('unknown fields and cancelledAt on create are refused', async () => {
+        await assertFails(place(buyer('b1'), appOrder({ isAdmin: true })));
+        await assertFails(place(buyer('b1'), appOrder({ cancelledAt: new Date() })));
+        await assertFails(place(buyer('b1'), appOrder({ stockUsed: { water: 1000 } })));
+      });
+      it('the owner cannot create app orders through the buyer path', async () => {
+        await assertFails(place(owner(), appOrder()));
+      });
+    });
+
+    describe('second order in a row', () => {
+      it('numbers follow the counter: 7 then 8', async () => {
+        await assertSucceeds(place(buyer('b1'), appOrder(), { id: 'o1', next: 8 }));
+        await assertSucceeds(place(buyer('b2'), appOrder({ number: 'WR-0008', buyerUid: 'b2', customerId: 'b2' }), { id: 'o2', next: 9 }));
+      });
+      it('counter values above 9999 keep working (WR-12345)', async () => {
+        await seed((db) => setDoc(counters(db), { nextOrderNumber: 12345 }));
+        await assertSucceeds(place(buyer('b1'), appOrder({ number: 'WR-12345' }), { next: 12346 }));
+      });
+      it('the owner can still take numbers for walk-ins after a buyer order', async () => {
+        await assertSucceeds(place(buyer('b1'), appOrder()));
+        await assertSucceeds(updateDoc(counters(owner()), { nextOrderNumber: 9 }));
+      });
+    });
+
+    describe('cancel', () => {
+      const pending = (over = {}) => clean(appOrder({ createdAt: new Date(), statusHistory: [{ status: 'PENDING', at: T0 }], ...over }));
+      const T0 = new Date(Date.now() - 60000);
+      const history = [{ status: 'PENDING', at: T0 }];
+      beforeEach(async () => {
+        await seed(async (db) => {
+          await setDoc(ord(db, 'p1'), pending());
+          await setDoc(ord(db, 'p2'), pending({ buyerUid: 'b2', customerId: 'b2', number: 'WR-0002' }));
+          await setDoc(ord(db, 'a1'), pending({
+            status: 'ACCEPTED',
+            statusHistory: [{ status: 'PENDING', at: T0 }, { status: 'ACCEPTED', at: new Date() }],
+          }));
+        });
+      });
+      const cancel = (db, id = 'p1', over = {}) => updateDoc(ord(db, id), {
+        status: 'CANCELLED', cancelledAt: new Date(),
+        statusHistory: [...history, { status: 'CANCELLED', at: new Date() }], ...over,
+      });
+      it('the buyer cancels their own PENDING order', async () => {
+        await assertSucceeds(cancel(buyer('b1')));
+      });
+      it('cancel after ACCEPTED is refused', async () => {
+        await assertFails(cancel(buyer('b1'), 'a1', {
+          statusHistory: [{ status: 'PENDING', at: T0 }, { status: 'ACCEPTED', at: new Date() }, { status: 'CANCELLED', at: new Date() }],
+        }));
+      });
+      it("cancelling someone else's order is refused", async () => {
+        await assertFails(cancel(buyer('b1'), 'p2'));
+        await assertFails(cancel(anon(), 'p1'));
+      });
+      it('only status, cancelledAt and statusHistory may change', async () => {
+        await assertFails(cancel(buyer('b1'), 'p1', { total: 1 }));
+        await assertFails(cancel(buyer('b1'), 'p1', { paymentStatus: 'PAID' }));
+        await assertFails(cancel(buyer('b1'), 'p1', { buyerUid: 'b2' }));
+      });
+      it('the status must be CANCELLED, with exactly one new history entry and a cancel time', async () => {
+        await assertFails(cancel(buyer('b1'), 'p1', { status: 'ACCEPTED' }));
+        await assertFails(cancel(buyer('b1'), 'p1', { status: 'COMPLETED' }));
+        await assertFails(cancel(buyer('b1'), 'p1', { statusHistory: history }));
+        await assertFails(cancel(buyer('b1'), 'p1', {
+          statusHistory: [...history, { status: 'CANCELLED', at: new Date() }, { status: 'CANCELLED', at: new Date() }],
+        }));
+        await assertFails(cancel(buyer('b1'), 'p1', { statusHistory: [{ status: 'CANCELLED', at: new Date() }] }));
+        await assertFails(cancel(buyer('b1'), 'p1', { cancelledAt: 'now' }));
+        await assertFails(updateDoc(ord(buyer('b1'), 'p1'), { status: 'CANCELLED', statusHistory: [...history, { status: 'CANCELLED', at: new Date() }] }));
+      });
+      it('a cancelled order cannot be changed again, and orders are never deleted', async () => {
+        await assertSucceeds(cancel(buyer('b1')));
+        await assertFails(updateDoc(ord(buyer('b1'), 'p1'), { status: 'PENDING' }));
+        await assertFails(deleteDoc(ord(buyer('b1'), 'p1')));
+      });
+      it('the buyer cannot void or renumber an order', async () => {
+        await assertFails(updateDoc(ord(buyer('b1'), 'p1'), { numberPending: false, number: 'WR-0099' }));
+      });
+    });
+
+    describe('reading', () => {
+      beforeEach(async () => {
+        await seed(async (db) => {
+          await setDoc(ord(db, 'm1'), clean(appOrder({ createdAt: new Date() })));
+          await setDoc(ord(db, 'm2'), clean(appOrder({ createdAt: new Date(), number: 'WR-0006' })));
+          await setDoc(ord(db, 'x1'), clean(appOrder({ buyerUid: 'b2', customerId: 'b2', createdAt: new Date(), number: 'WR-0005' })));
+          await setDoc(ord(db, 'w1'), {
+            channel: 'walk_in', number: 'WR-0001', status: 'COMPLETED', createdAt: new Date(),
+          });
+        });
+      });
+      it('a buyer reads their own order', async () => {
+        await assertSucceeds(getDoc(ord(buyer('b1'), 'm1')));
+      });
+      it("a buyer cannot read another buyer's order or a walk-in", async () => {
+        await assertFails(getDoc(ord(buyer('b1'), 'x1')));
+        await assertFails(getDoc(ord(buyer('b1'), 'w1')));
+      });
+      it('a list filtered by buyerUid (newest first) works', async () => {
+        const snap = await assertSucceeds(getDocs(query(collection(buyer('b1'), 'orders'),
+          where('buyerUid', '==', 'b1'), orderBy('createdAt', 'desc'))));
+        if (snap.size !== 2) throw new Error(`expected 2 own orders, got ${snap.size}`);
+      });
+      it('a list without the buyerUid filter, or with someone else\'s, is refused', async () => {
+        await assertFails(getDocs(collection(buyer('b1'), 'orders')));
+        await assertFails(getDocs(query(collection(buyer('b1'), 'orders'), orderBy('createdAt', 'desc'))));
+        await assertFails(getDocs(query(collection(buyer('b1'), 'orders'), where('buyerUid', '==', 'b2'))));
+        await assertFails(getDocs(query(collection(buyer('b1'), 'orders'), where('channel', '==', 'app'))));
+      });
+      it('the owner reads and lists everything', async () => {
+        await assertSucceeds(getDoc(ord(owner(), 'x1')));
+        await assertSucceeds(getDocs(collection(owner(), 'orders')));
+      });
+      it('a buyer reads their own customer record (credit check) but not others, and not inventory', async () => {
+        await seed((db) => setDoc(doc(db, 'inventory', 'water'), { name: 'Water', unit: 'liters' }));
+        await assertSucceeds(getDoc(doc(buyer('b1'), 'customers', 'b1')));
+        await assertFails(getDoc(doc(buyer('b1'), 'customers', 'b2')));
+        await assertFails(getDocs(collection(buyer('b1'), 'customers')));
+        await assertFails(getDoc(doc(buyer('b1'), 'inventory', 'water')));
+        await assertFails(getDocs(collection(buyer('b1'), 'inventory')));
+      });
+    });
+
+    describe('delivery slots in station/settings', () => {
+      const ref = (db) => doc(db, 'station', 'settings');
+      it('the owner can save a valid slot list, including an empty one', async () => {
+        await assertSucceeds(updateDoc(ref(owner()), { slots: [
+          { start: '08:00', end: '10:00' }, { start: '13:00', end: '15:00' }] }));
+        await assertSucceeds(updateDoc(ref(owner()), { slots: [] }));
+      });
+      it('a buyer cannot change the slots', async () => {
+        await assertFails(updateDoc(ref(buyer('b1')), { slots: [{ start: '08:00', end: '10:00' }] }));
+      });
+      it('bad slot shapes are refused', async () => {
+        for (const bad of [
+          [{ start: '10:00', end: '08:00' }],
+          [{ start: '08:00', end: '08:00' }],
+          [{ start: '8:00', end: '10:00' }],
+          [{ start: '08:00' }],
+          [{ start: '08:00', end: '10:00', extra: 1 }],
+          [{ start: 480, end: 600 }],
+          ['08:00-10:00'],
+          Array.from({ length: 13 }, () => ({ start: '08:00', end: '09:00' })),
+          'all day',
+        ]) {
+          await assertFails(updateDoc(ref(owner()), { slots: bad }));
+        }
+      });
+    });
+  });
+
 
   describe('default deny', () => {
     it('unknown collection denied for buyer, owner and anonymous', async () => {

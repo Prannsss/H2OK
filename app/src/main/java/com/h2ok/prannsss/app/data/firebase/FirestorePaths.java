@@ -63,6 +63,18 @@ public final class FirestorePaths {
     public static final String VOIDED_AT = "voidedAt";
     public static final String STATUS_HISTORY = "statusHistory";
     public static final String STOCK_USED = "stockUsed";
+    // orders/{id}, app orders only
+    public static final String BUYER_UID = "buyerUid";
+    public static final String DELIVERY_FEE_PAID = "deliveryFee";
+    public static final String FETCH_FEE_PAID = "fetchFee";
+    public static final String DEPOSIT_PAID = "deposit";
+    public static final String BORROWED_GALLONS = "borrowedGallons";
+    public static final String SLOT_START_AT = "slotStart";
+    public static final String SLOT_END_AT = "slotEnd";
+    public static final String DELIVERY_ADDRESS = "address";
+    public static final String CANCELLED_AT = "cancelledAt";
+    /** station/counters: id of the app order that last moved the counter (buyer transactions). */
+    public static final String LAST_ORDER_ID = "lastOrderId";
 
     // orders/{id}.lines[]
     public static final String LINE_KIND = "kind";
