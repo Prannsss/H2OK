@@ -94,12 +94,11 @@ ui/owner/counter/  CounterFragment, ProductTileAdapter, CartPanelView, PaymentSh
 
 | # | Task | Model | Depends on |
 |---|---|---|---|
-| 1 | Domain models + Cart, CashTender, CreditCheck, DemoReference + unit tests | Haiku | — |
-| 2 | SaleBuilder, SaleReversal (stock and credit reversal) + §3.4 walk-in test | Sonnet | 1 |
-| 3 | Order and Customer repositories, sale/void batches, order-number transaction and offline numbering, rules v3 + emulator tests | Sonnet | 1 |
-| 4 | Counter screen, product grid, cart panel, payment sheet, customer picker | Sonnet | 2, 3 |
-| 5 | Receipt screen + image share, Today's sales, Void sheet | Sonnet | 3 |
-| 6 | Strings, previews (light + dark, 200% font), polish | Haiku | 4, 5 |
+| 1 | Domain models, Cart, CashTender, CreditCheck, DemoReference, SaleBuilder, SaleReversal; repository interfaces + fakes; unit tests | Sonnet | — |
+| 2 | Firestore Order and Customer repositories, sale/void batches, order-number transaction and offline numbering, rules v3 + emulator tests | Sonnet | 1 |
+| 3 | Counter screen, product grid, cart panel, payment sheet, customer picker | Sonnet | 1 |
+| 4 | Receipt screen + image share, Today's sales, Void sheet | Sonnet | 1 |
+| 5 | Strings, previews, polish | Haiku | 2, 3, 4 |
 | — | Review, integrate, build, tests, lint, previews, APK, pull request | Me | all |
 
 ---
@@ -143,6 +142,7 @@ ui/owner/counter/  CounterFragment, ProductTileAdapter, CartPanelView, PaymentSh
 
 ---
 
+**Approved 2026-11-30 with every recommendation above (D1–D7).**
+
 ## 9. What I need from you
-- **Now:** approve this plan (and D1–D7), or tell me what to change.
 - **Before testing Stage 3 on your phone:** deploy the new rules again (same command as Stage 2). I'll remind you with the APK.
