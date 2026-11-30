@@ -14,6 +14,7 @@
 and indexes whenever a merge to `main` changes them. It can also be run by hand from the Actions tab
 ("Deploy Firestore rules and indexes" › Run workflow).
 
-One-time setup: create a service account in the `h2ok-eb53e` Google Cloud project with only the
-roles **Firebase Rules Admin** and **Cloud Datastore Index Admin**, create a JSON key for it, and save
-the key's contents as the repository secret `FIREBASE_SERVICE_ACCOUNT`.
+Sign-in is keyless (Workload Identity Federation). In the `h2ok-eb53e` project, the service account
+`github-firestore-deploy` has only the roles Firebase Rules Admin, Cloud Datastore Index Admin and
+Service Usage Consumer. The workload identity pool `github` with provider `h2ok-repo` trusts only
+GitHub Actions runs from `Prannsss/H2OK` on `refs/heads/main`. No key or repository secret is used.

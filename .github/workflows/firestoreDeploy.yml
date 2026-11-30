@@ -4,8 +4,9 @@ name: Deploy Firestore rules and indexes
 # firebase/firestore.indexes.json to the h2ok-eb53e project. Triggered by merges to main that touch
 # the firebase/ config, or by hand from the Actions tab.
 #
-# Needs the repository secret FIREBASE_SERVICE_ACCOUNT: the JSON key of a service account with
-# only the roles "Firebase Rules Admin" and "Cloud Datastore Index Admin".
+# Signs in without a key (Workload Identity Federation): GitHub's OIDC token for this repository's
+# main branch is exchanged for the github-firestore-deploy service account, which has only the roles
+# Firebase Rules Admin, Cloud Datastore Index Admin and Service Usage Consumer.
 
 on:
   push:
@@ -19,6 +20,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: firestore-deploy
@@ -54,7 +56,8 @@ jobs:
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          workload_identity_provider: projects/90464934205/locations/global/workloadIdentityPools/github/providers/h2ok-repo
+          service_account: github-firestore-deploy@h2ok-eb53e.iam.gserviceaccount.com
 
       - name: Deploy rules and indexes
         run: npx firebase deploy --only firestore:rules,firestore:indexes --project h2ok-eb53e --non-interactive
