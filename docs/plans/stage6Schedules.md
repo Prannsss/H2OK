@@ -10,7 +10,7 @@
 | Who | Flow |
 |---|---|
 | Buyer | **Schedules tab** (replaces "coming soon"): active and paused counts, each schedule with its items, days, time window and an on/off switch |
-| Buyer | **Add / edit a schedule:** items (same picker as New order), Delivery or Fetch & Refill, address, time window, weekdays (Mon–Sun chips), weekly or every other week, start date, payment (cash on delivery or utang) |
+| Buyer | **Add / edit a schedule:** items (same picker as New order), Delivery or Fetch & Refill, address, time window, weekdays (Mon–Sun chips), weekly or every other week, start date, payment (cash on delivery, utang, or GCash / Maya demo, auto-paid on each order) |
 | Buyer | **Skip next** delivery, **pause**, **delete** (each confirms first) |
 | Buyer | The day before each delivery, the order appears in Orders as "Order sent" with a `WR-` number and a note in the inbox ("Your Thursday delivery is booked") |
 | Buyer | A **reminder notification at 7 PM** the evening before (the station's reminder time), even with the app closed |
@@ -34,7 +34,7 @@
 
 | Path | Contents |
 |---|---|
-| `schedules/{id}` | buyerUid, customerId, lines (size × water type and add-on quantities), fulfilment (`delivery` / `fetch_refill`), address snapshot, slot (start–end), daysOfWeek[], intervalWeeks (1 or 2), startDate, paymentMethod (`CASH` / `UTANG`), active, skipDate?, createdAt, updatedAt |
+| `schedules/{id}` | buyerUid, customerId, lines (size × water type and add-on quantities), fulfilment (`delivery` / `fetch_refill`), address snapshot, slot (start–end), daysOfWeek[], intervalWeeks (1 or 2), startDate, paymentMethod (`CASH` / `UTANG` / `GCASH` / `MAYA`), active, skipDate?, createdAt, updatedAt |
 | `orders/sched_{scheduleId}_{yyyyMMdd}` | a normal app order with channel `schedule` and scheduleId, created with its `WR-` number in the same transaction |
 | `users/{buyerUid}/notifications` | "booked" or "skipped" notes, written in the same commit |
 | `station/settings.reminderTime` | already there (default 19:00); the owner can now edit it |
@@ -104,7 +104,7 @@ ui/owner/         Reminder time row in Station details; "Scheduled" tag on order
 
 | # | Question | My recommendation |
 |---|---|---|
-| D1 | Payment on scheduled orders: | **Cash on delivery or utang only.** No demo e-wallet prepay for recurring orders. |
+| D1 | Payment on scheduled orders: | **Your choice: cash on delivery, utang, or GCash / Maya (demo).** A demo e-wallet schedule is "auto-paid": each created order is marked paid with a new `GC-DEMO-…` / `MY-DEMO-…` reference, and shows "Refunded (demo)" if it is cancelled or declined. |
 | D2 | Utang that no longer fits the limit when the order is created: | **Create it as cash on delivery** and tell the buyer in the inbox. |
 | D3 | Borrowing station gallons on a schedule: | **Not on schedules.** Recurring buyers exchange their own gallons; they can still borrow on a one-off order. |
 | D4 | Pickup schedules: | **No** — the spec has Delivery and Fetch & Refill only. |
@@ -116,5 +116,5 @@ ui/owner/         Reminder time row in Station details; "Scheduled" tag on order
 ---
 
 ## 9. What I need from you
-- **Now:** approve this plan (and D1–D8), or tell me what to change.
+- **Approved 2026-12-01** with D1 changed to include GCash / Maya (demo); D2–D8 as recommended.
 - **Rules:** deploy automatically when Stage 6 is merged.
