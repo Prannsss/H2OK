@@ -25,6 +25,7 @@ import com.h2ok.prannsss.app.data.repo.OrderRepository;
 import com.h2ok.prannsss.app.domain.SaleReversal;
 import com.h2ok.prannsss.app.domain.model.Channel;
 import com.h2ok.prannsss.app.domain.model.CreditEntry;
+import com.h2ok.prannsss.app.domain.model.DeclineReason;
 import com.h2ok.prannsss.app.domain.model.Order;
 import com.h2ok.prannsss.app.domain.model.OrderNumber;
 import com.h2ok.prannsss.app.domain.model.OrderStatus;
@@ -32,8 +33,10 @@ import com.h2ok.prannsss.app.domain.model.PaymentMethod;
 import com.h2ok.prannsss.app.domain.model.StockMovement;
 import com.h2ok.prannsss.app.domain.model.StockMovementType;
 import com.h2ok.prannsss.app.domain.model.VoidReason;
+import com.h2ok.prannsss.app.domain.order.CompletionResult;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -78,6 +81,12 @@ import javax.inject.Inject;
  * reads the server copy in a transaction when online (so an order the owner already accepted gives
  * a clear INVALID_INPUT) and queues a local write when offline. {@link #observeMyOrders} filters by
  * {@code buyerUid}, which the rules require.
+ *
+ * <h2>Owner handling of app orders (Stage 5)</h2>
+ * {@link #advance}, {@link #decline}, {@link #complete}, {@link #setRiderNote} and {@link #voidSale}
+ * for an app order are delegated to {@link OwnerOrderActions}: one transaction each, online only
+ * (see that class for why), with the buyer's notification written in the same commit.
+ * {@link #observeQueue} listens to the app orders of the last {@link #QUEUE_WINDOW_DAYS} days.
  */
 public final class FirestoreOrderRepository implements OrderRepository {
 
@@ -92,6 +101,7 @@ public final class FirestoreOrderRepository implements OrderRepository {
     private final Clock clock;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final LocalWriteAck writeAck = new LocalWriteAck(mainHandler);
+    private final OwnerOrderActions ownerActions;
 
     /**
      * Creates the repository.
@@ -100,10 +110,13 @@ public final class FirestoreOrderRepository implements OrderRepository {
      * @param network tells whether the device is online
      * @param saleReversal computes what a void reverses
      * @param clock gives the time of a void and today's date
+     * @param ownerActions the owner's transactional actions on app orders
      */
     @Inject
     public FirestoreOrderRepository(@NonNull FirebaseFirestore db, @NonNull NetworkStatus network,
-            @NonNull SaleReversal saleReversal, @NonNull Clock clock) {
+            @NonNull SaleReversal saleReversal, @NonNull Clock clock,
+            @NonNull OwnerOrderActions ownerActions) {
+        this.ownerActions = Objects.requireNonNull(ownerActions, "ownerActions");
         this.db = Objects.requireNonNull(db, "db");
         this.network = Objects.requireNonNull(network, "network");
         this.saleReversal = Objects.requireNonNull(saleReversal, "saleReversal");
@@ -341,6 +354,10 @@ public final class FirestoreOrderRepository implements OrderRepository {
         Objects.requireNonNull(order, "order");
         Objects.requireNonNull(reason, "reason");
         Objects.requireNonNull(callback, "callback");
+        if (order.getChannel() == Channel.APP) {
+            ownerActions.voidOrder(order, reason, note, callback);
+            return;
+        }
         SaleReversal.Reversal reversal;
         try {
             reversal = saleReversal.reverse(order, reason, note, clock.instant());
@@ -490,6 +507,42 @@ public final class FirestoreOrderRepository implements OrderRepository {
                 .whereEqualTo(FirestorePaths.BUYER_UID, buyerUid)
                 .orderBy(FirestorePaths.CREATED_AT, Query.Direction.DESCENDING);
         return QueryLiveData.of(query, OrderMapper::fromMap);
+    }
+
+    // ---------------------------------------------------------------- owner handling (Stage 5)
+
+    @NonNull
+    @Override
+    public LiveData<Result<List<Order>>> observeQueue() {
+        Instant cutoff = clock.instant().minus(Duration.ofDays(QUEUE_WINDOW_DAYS));
+        // channel == app plus a createdAt range uses the (channel, createdAt desc) index.
+        Query query = db.collection(FirestorePaths.ORDERS)
+                .whereEqualTo(FirestorePaths.CHANNEL, FieldCodec.write(Channel.APP))
+                .whereGreaterThanOrEqualTo(FirestorePaths.CREATED_AT, FieldCodec.timestamp(cutoff))
+                .orderBy(FirestorePaths.CREATED_AT, Query.Direction.DESCENDING);
+        return QueryLiveData.of(query, OrderMapper::fromMap);
+    }
+
+    @Override
+    public void advance(@NonNull Order current, @NonNull OrderStatus next, @Nullable String riderNote,
+            @NonNull Callback<Order> callback) {
+        ownerActions.advance(current, next, riderNote, callback);
+    }
+
+    @Override
+    public void decline(@NonNull Order current, @NonNull DeclineReason reason, @Nullable String note,
+            @NonNull Callback<Order> callback) {
+        ownerActions.decline(current, reason, note, callback);
+    }
+
+    @Override
+    public void complete(@NonNull CompletionResult result, @NonNull Callback<Order> callback) {
+        ownerActions.complete(result, callback);
+    }
+
+    @Override
+    public void setRiderNote(@NonNull Order order, @NonNull String note, @NonNull Callback<Void> callback) {
+        ownerActions.setRiderNote(order, note, callback);
     }
 
     // ---------------------------------------------------------------- observe

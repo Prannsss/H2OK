@@ -2,9 +2,12 @@ package com.h2ok.prannsss.app.data.firebase;
 
 import androidx.annotation.NonNull;
 
+import com.google.firebase.firestore.FieldValue;
+
 import com.h2ok.prannsss.app.domain.LineKind;
 import com.h2ok.prannsss.app.domain.model.Address;
 import com.h2ok.prannsss.app.domain.model.Channel;
+import com.h2ok.prannsss.app.domain.model.DeclineReason;
 import com.h2ok.prannsss.app.domain.model.Fulfilment;
 import com.h2ok.prannsss.app.domain.model.Order;
 import com.h2ok.prannsss.app.domain.model.OrderLine;
@@ -28,6 +31,7 @@ import java.util.Objects;
  * Stock used is a map of item id to milli-units. Absent optional fields are not written. App orders
  * also store buyerUid, deliveryFee, fetchFee, deposit, borrowedGallons, slotStart/slotEnd (timestamps),
  * address {line, barangay, city, landmark} and cancelledAt; walk-in documents never get these.
+ * Stage 5 adds declineReason (upper-case name), declineNote and riderNote, written only when present.
  */
 public final class OrderMapper {
 
@@ -116,6 +120,107 @@ public final class OrderMapper {
         if (order.getCancelledAt() != null) {
             map.put(FirestorePaths.CANCELLED_AT, FieldCodec.timestamp(order.getCancelledAt()));
         }
+        if (order.getDeclineReason() != null) {
+            map.putAll(declineExtras(order));
+        }
+        if (order.getRiderNote() != null) {
+            map.put(FirestorePaths.RIDER_NOTE, order.getRiderNote());
+        }
+        return map;
+    }
+
+    private static Map<String, Object> declineExtras(Order order) {
+        Map<String, Object> map = new HashMap<>();
+        map.put(FirestorePaths.DECLINE_REASON, order.getDeclineReason().name());
+        if (order.getDeclineNote() != null && !order.getDeclineNote().isEmpty()) {
+            map.put(FirestorePaths.DECLINE_NOTE, order.getDeclineNote());
+        }
+        return map;
+    }
+
+    /**
+     * Returns only the fields that change when the owner moves an order one plain step (accept,
+     * start preparing, out for delivery, ready for pickup): the status, the status history and the
+     * rider note when the order has one.
+     *
+     * @param order the order after the step
+     * @return a mutable map
+     */
+    @NonNull
+    public static Map<String, Object> advanceFields(@NonNull Order order) {
+        Objects.requireNonNull(order, "order");
+        Map<String, Object> map = new HashMap<>();
+        map.put(FirestorePaths.STATUS, order.getStatus().name());
+        map.put(FirestorePaths.STATUS_HISTORY, historyToList(order.getStatusHistory()));
+        if (order.getRiderNote() != null) {
+            map.put(FirestorePaths.RIDER_NOTE, order.getRiderNote());
+        }
+        return map;
+    }
+
+    /**
+     * Returns only the fields that change when the owner declines an order: status, history, the
+     * decline reason and its note (the note is left out when empty).
+     *
+     * @param order the declined order
+     * @return a mutable map; empty when the order is not declined
+     */
+    @NonNull
+    public static Map<String, Object> declineFields(@NonNull Order order) {
+        Objects.requireNonNull(order, "order");
+        Map<String, Object> map = new HashMap<>();
+        if (order.getStatus() != OrderStatus.DECLINED || order.getDeclineReason() == null) {
+            return map;
+        }
+        map.put(FirestorePaths.STATUS, order.getStatus().name());
+        map.put(FirestorePaths.STATUS_HISTORY, historyToList(order.getStatusHistory()));
+        map.putAll(declineExtras(order));
+        return map;
+    }
+
+    /**
+     * Returns the one field a rider-note change writes: the note, or a delete marker when the order
+     * has no note any more (a blank note clears it).
+     *
+     * @param order the order with its new rider note
+     * @return a mutable map with only {@code riderNote}
+     */
+    @NonNull
+    public static Map<String, Object> riderNoteFields(@NonNull Order order) {
+        Objects.requireNonNull(order, "order");
+        Map<String, Object> map = new HashMap<>();
+        map.put(FirestorePaths.RIDER_NOTE,
+                order.getRiderNote() == null ? FieldValue.delete() : order.getRiderNote());
+        return map;
+    }
+
+    /**
+     * Returns only the fields that change when the owner completes an app order: status, history,
+     * payment status and method, cash received and change when given, and the stock used.
+     *
+     * @param order the completed order
+     * @return a mutable map; empty when the order is not completed
+     */
+    @NonNull
+    public static Map<String, Object> completeFields(@NonNull Order order) {
+        Objects.requireNonNull(order, "order");
+        Map<String, Object> map = new HashMap<>();
+        if (order.getStatus() != OrderStatus.COMPLETED) {
+            return map;
+        }
+        map.put(FirestorePaths.STATUS, order.getStatus().name());
+        map.put(FirestorePaths.STATUS_HISTORY, historyToList(order.getStatusHistory()));
+        map.put(FirestorePaths.PAYMENT_STATUS, order.getPaymentStatus().name());
+        map.put(FirestorePaths.PAYMENT_METHOD, order.getPaymentMethod().name());
+        if (order.getCashReceivedCentavos() != null) {
+            map.put(FirestorePaths.CASH_RECEIVED, order.getCashReceivedCentavos());
+            map.put(FirestorePaths.CHANGE, order.getChangeCentavos());
+        }
+        Map<String, Object> stock = new HashMap<>();
+        for (Map.Entry<String, Quantity> e : order.getStockUsed().entrySet()) {
+            stock.put(e.getKey(), e.getValue().getMilli());
+        }
+        map.put(FirestorePaths.STOCK_USED, stock);
         return map;
     }
 
@@ -210,7 +315,12 @@ public final class OrderMapper {
                 .borrowedGallons((int) optionalNumber(data, FirestorePaths.BORROWED_GALLONS))
                 .slot(FieldCodec.optionalInstant(data, FirestorePaths.SLOT_START_AT),
                         FieldCodec.optionalInstant(data, FirestorePaths.SLOT_END_AT))
-                .cancelledAt(FieldCodec.optionalInstant(data, FirestorePaths.CANCELLED_AT));
+                .cancelledAt(FieldCodec.optionalInstant(data, FirestorePaths.CANCELLED_AT))
+                .riderNote(MapReader.optionalString(data, FirestorePaths.RIDER_NOTE));
+        if (data.get(FirestorePaths.DECLINE_REASON) != null) {
+            b.declineReason(FieldCodec.enumValue(data, FirestorePaths.DECLINE_REASON, DeclineReason.class))
+                    .declineNote(MapReader.string(data, FirestorePaths.DECLINE_NOTE, ""));
+        }
         if (data.get(FirestorePaths.DELIVERY_ADDRESS) != null) {
             Map<String, Object> a = MapReader.map(data.get(FirestorePaths.DELIVERY_ADDRESS),
                     FirestorePaths.DELIVERY_ADDRESS);

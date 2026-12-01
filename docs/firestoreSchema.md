@@ -1,4 +1,4 @@
-# Firestore schema (Stages 1 to 4)
+# Firestore schema (Stages 1 to 5)
 
 Names live in `data/firebase/FirestorePaths.java`. Money is integer centavos (Java `long`). Times are `"HH:mm"` strings. `Timestamp` fields are written with `FieldValue.serverTimestamp()` (except where noted).
 
@@ -233,3 +233,68 @@ Reads: an owner reads everything; a buyer reads only orders whose `buyerUid` is 
 - **Address ownership**: the address in the order is a copy; it is not compared with `users/{uid}/addresses`.
 - **Duplicate orders**: nothing limits how many orders a buyer places.
 - Line objects may carry extra keys (the app writes five).
+
+---
+# Stage 5: order handling
+
+Rules v5. The owner moves buyers' app orders along spec section 5; the buyer sees every change in an in-app inbox. Names live in `FirestorePaths`; mappers are `OrderMapper`, `ContainerEntryMapper` and `BuyerNotificationMapper`.
+
+## orders/{id}: owner changes on app orders
+New optional fields: `declineReason` (`OUT_OF_STOCK`, `NO_RIDER`, `OUTSIDE_AREA`, `STATION_CLOSED`, `OTHER`), `declineNote` (string, at most 200, written only when not empty) and `riderNote` (string, 1 to 120 chars, removed when cleared). Each owner update may change only the fields of its action (the rules compare with `diff().affectedKeys()`):
+
+| Action | From -> to | Fields that may change | Extra checks |
+|---|---|---|---|
+| Accept, prepare, out / ready | `PENDING -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY` (delivery, fetch_refill) or `READY_FOR_PICKUP` (pickup) | `status`, `statusHistory`, and `riderNote` only when going `OUT_FOR_DELIVERY` | PREPARING is never skipped; pickup never goes out for delivery |
+| Decline | `PENDING -> DECLINED` | `status`, `statusHistory`, `declineReason`, `declineNote` | reason in the list; `OTHER` needs a note |
+| Rider note | no status change | `riderNote` only (no history entry) | delivery / fetch_refill in `ACCEPTED`, `PREPARING` or `OUT_FOR_DELIVERY` |
+| Complete | `OUT_FOR_DELIVERY` (or `READY_FOR_PICKUP` for pickup) `-> COMPLETED` | `status`, `statusHistory`, `paymentStatus`, `paymentMethod`, `cashReceived`, `change`, `stockUsed` | never UNPAID: a demo e-wallet order stays `PAID`; cash gives `PAID` + method `CASH` (`cashReceived - change == total` when given); utang gives `ON_CREDIT` + `UTANG`, the customer's balance after the commit equals the balance before + `total`, credit on and within the limit |
+| Void | `COMPLETED -> VOIDED` | `status`, `statusHistory`, `voidReason`, `voidNote`, `voidedAt` | as for walk-ins (utang takes its total off the balance in the same commit); now also for app orders |
+
+Every status change appends **exactly one** `{status, at}` entry equal to the new status and leaves earlier entries untouched. Buyer cancel is unchanged.
+
+## What one action writes (one transaction, same commit)
+`FirestoreOrderRepository` delegates to `OwnerOrderActions`. Each of advance, decline, complete and void is a Firestore **transaction** that re-reads the order and refuses a stale status with `INVALID_INPUT`, so it needs the network (offline gives a `NETWORK` error and writes nothing; see "Offline behaviour" below). The commit holds:
+
+- **Advance / decline:** the order fields above and `users/{buyerUid}/notifications/{auto id}`.
+- **Complete:** the order fields; one `stockMovements` `sale` per item and `inventory.onHandMilli` decrements; for utang a `creditLedger` `charge` and `customers.balance += total`; for borrowed gallons a `containerLedger` `lend` and `customers.gallonsHeld += borrowedGallons`; `customers.totalSpent += total`, `orderCount += 1`; the notification. The deposit is already inside `total`.
+- **Void:** the order fields; `void_reversal` movements and inventory increments; utang `adjust` and `balance -= total`; `containerLedger` `return` and `gallonsHeld -= borrowedGallons`; `totalSpent -= total`, `orderCount -= 1`; the notification.
+- **Rider note:** the `riderNote` field only, no notification. Online a transaction; offline a plain queued write.
+
+Owner queue query (`observeQueue`): `channel == "app"`, `createdAt >= now - 8 days`, `orderBy createdAt desc`. It uses the existing composite index `orders(channel ASC, createdAt DESC)`; no new index.
+
+## users/{uid}/notifications/{id}
+Auto id. The buyer's in-app inbox (spec section 7).
+
+| Field | Type | Notes |
+|---|---|---|
+| title | string | 1 to 100 chars |
+| body | string | at most 500 chars |
+| orderId | string | the order this is about |
+| read | bool | `false` at create |
+| createdAt | timestamp | |
+
+Rules: the **owner** may create one only in the same commit that changes the **status** of the order named by `orderId`, and only if that order's `buyerUid` is this `uid` (`existsAfter` / `getAfter` / `get` of the order). The **buyer** reads their own (`isSelf(uid)`) and may update only `read` from `false` to `true`. Nobody deletes. Queries: `orderBy createdAt desc limit 100`, and `read == false` (single-field indexes, automatic).
+
+## containerLedger/{id}
+Owner only, create only (read by the owner).
+
+| Field | Type | Notes |
+|---|---|---|
+| customerId | string | |
+| type | string | `lend` or `return` |
+| qty | int | above 0 |
+| deposit | int | centavos, 0 or more (optional) |
+| orderId | string | the order that lent / took back the gallons (optional) |
+| at | timestamp | |
+
+`customers.gallonsHeld` (written with `FieldValue.increment`) may never be negative: the owner's customer-update rule requires `gallonsHeld is int && >= 0` when it is present.
+
+## Offline behaviour (Stage 5)
+Advance, decline, complete and void are **online only**: they are transactions that must read the server copy, because a queued write could be applied later on an order the buyer cancelled or another phone already completed (a double stock deduction or a second utang charge). Offline they fail at once with a `NETWORK` error ("You need an internet connection to ..."). The rider note and the buyer's mark-as-read are harmless single-field writes and are queued offline through `LocalWriteAck`. Counter sales and their voids keep their Stage 3 offline batches.
+
+## What the rules cannot enforce (Stage 5)
+- **Notification content and count**: the rules check that the same commit changes that buyer's order status, not that the title or body match the new status, nor that there is only one notification per change.
+- **A complete or void writing its side effects**: the order update is checked (payment, utang balance and limit), but the rules do not prove that the stock movements, inventory decrements, `containerLedger` entries or `totalSpent` / `orderCount` were written alongside. The app writes them in the same transaction.
+- **`stockUsed`** is only checked to be a map.
+- **Void of an app order** does not require the container `return` entry (it does require the utang balance reversal), and the void history entry is not checked for the earlier entries being unchanged (as for walk-in voids).
+- A void that would take `gallonsHeld` below 0 (the customer already gave gallons back in a later stage) is refused by the `gallonsHeld >= 0` rule, so the owner must record the return first.
