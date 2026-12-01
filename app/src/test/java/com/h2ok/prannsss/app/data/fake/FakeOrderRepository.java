@@ -11,17 +11,26 @@ import com.h2ok.prannsss.app.core.Result;
 import com.h2ok.prannsss.app.data.repo.OrderRepository;
 import com.h2ok.prannsss.app.domain.SaleReversal;
 import com.h2ok.prannsss.app.domain.model.Channel;
+import com.h2ok.prannsss.app.domain.model.ContainerEntry;
 import com.h2ok.prannsss.app.domain.model.CreditEntry;
+import com.h2ok.prannsss.app.domain.model.DeclineReason;
 import com.h2ok.prannsss.app.domain.model.Order;
 import com.h2ok.prannsss.app.domain.model.OrderNumber;
 import com.h2ok.prannsss.app.domain.model.OrderStatus;
 import com.h2ok.prannsss.app.domain.model.PaymentStatus;
+import com.h2ok.prannsss.app.domain.model.Role;
 import com.h2ok.prannsss.app.domain.model.StatusChange;
 import com.h2ok.prannsss.app.domain.model.StockMovement;
 import com.h2ok.prannsss.app.domain.model.StockMovementType;
 import com.h2ok.prannsss.app.domain.model.VoidReason;
+import com.h2ok.prannsss.app.domain.order.CompletionResult;
+import com.h2ok.prannsss.app.domain.order.NoticeTexts;
+import com.h2ok.prannsss.app.domain.order.OrderTransitions;
+import com.h2ok.prannsss.app.domain.order.StatusNotice;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -39,6 +48,11 @@ import java.util.Map;
  * the pending {@code OFF-} number while {@link #setOffline(boolean) offline}. Optionally applies the
  * stock and customer effects to a linked {@link FakeInventoryRepository} and
  * {@link FakeCustomerRepository}. The clock decides what "today" is.
+ *
+ * <p>Order handling (Stage 5): {@link #observeQueue}, {@link #advance(Order, OrderStatus, String,
+ * Callback)}, {@link #decline}, {@link #complete} and {@link #setRiderNote} follow the real contract
+ * (stale status gives INVALID_INPUT). After each buyer-visible change a notification is added to the
+ * {@link #linkNotifications linked} {@link FakeNotificationRepository}, if any.
  */
 public class FakeOrderRepository implements OrderRepository {
 
@@ -50,6 +64,10 @@ public class FakeOrderRepository implements OrderRepository {
     private final Map<String, MutableLiveData<Result<Order>>> singleLive = new HashMap<>();
     private final Map<ZoneId, MutableLiveData<Result<List<Order>>>> todayLive = new HashMap<>();
     private final Map<String, MutableLiveData<Result<List<Order>>>> myOrdersLive = new HashMap<>();
+    private final MutableLiveData<Result<List<Order>>> queueLive = new MutableLiveData<>();
+    private final List<ContainerEntry> containerEntries = new ArrayList<>();
+    private NoticeTexts texts = new PlainNoticeTexts();
+    private FakeNotificationRepository notifications;
     private FakeInventoryRepository inventory;
     private FakeCustomerRepository customers;
     private AppError failure;
@@ -76,6 +94,27 @@ public class FakeOrderRepository implements OrderRepository {
             @Nullable FakeCustomerRepository customerRepository) {
         this.inventory = inventoryRepository;
         this.customers = customerRepository;
+    }
+
+    /**
+     * Links the fake inbox so buyer-visible status changes add a notification, as the real batched
+     * writes do.
+     *
+     * @param repository the inbox, or null to stop notifying
+     */
+    public void linkNotifications(@Nullable FakeNotificationRepository repository) {
+        this.notifications = repository;
+    }
+
+    /** Replaces the words used for notifications (plain English by default). */
+    public void setNoticeTexts(@NonNull NoticeTexts value) {
+        this.texts = value;
+    }
+
+    /** Returns every container ledger entry saved so far (lends at completion, returns at void). */
+    @NonNull
+    public List<ContainerEntry> getSavedContainerEntries() {
+        return List.copyOf(containerEntries);
     }
 
     /** Makes every write fail with the error; null clears. */
@@ -250,11 +289,144 @@ public class FakeOrderRepository implements OrderRepository {
             creditEntries.add(entry);
             balanceDelta = entry.getAmountCentavos();
         }
+        if (result.getContainerEntry() != null) {
+            containerEntries.add(result.getContainerEntry().withId("container" + (++idCounter)));
+        }
         if (customers != null && stored.getCustomerId() != null) {
             customers.applySale(stored.getCustomerId(), balanceDelta, -stored.getTotalCentavos(), -1);
         }
+        notifyBuyer(result.getVoidedOrder());
         publish();
         callback.onResult(Result.success(null));
+    }
+
+    @NonNull
+    @Override
+    public LiveData<Result<List<Order>>> observeQueue() {
+        publish();
+        return queueLive;
+    }
+
+    @Override
+    public void advance(@NonNull Order current, @NonNull OrderStatus next, @Nullable String riderNote,
+            @NonNull Callback<Order> callback) {
+        Order stored = storedFor(current, callback);
+        if (stored == null) {
+            return;
+        }
+        try {
+            Order moved = stored.advanced(next, clock.instant());
+            if (riderNote != null && next == OrderStatus.OUT_FOR_DELIVERY) {
+                moved = moved.toBuilder().riderNote(riderNote).build();
+            }
+            save(moved, callback);
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            callback.onResult(Result.failure(new AppError(AppError.Kind.INVALID_INPUT, e.getMessage(), e)));
+        }
+    }
+
+    @Override
+    public void decline(@NonNull Order current, @NonNull DeclineReason reason, @Nullable String note,
+            @NonNull Callback<Order> callback) {
+        Order stored = storedFor(current, callback);
+        if (stored == null) {
+            return;
+        }
+        try {
+            save(stored.declined(reason, note, clock.instant()), callback);
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            callback.onResult(Result.failure(new AppError(AppError.Kind.INVALID_INPUT, e.getMessage(), e)));
+        }
+    }
+
+    @Override
+    public void complete(@NonNull CompletionResult result, @NonNull Callback<Order> callback) {
+        Order stored = lookup(result.getOrder().getId(), callback);
+        if (stored == null) {
+            return;
+        }
+        if (!OrderTransitions.canMove(stored, Role.OWNER,
+                OrderStatus.COMPLETED)) {
+            callback.onResult(Result.failure(AppError.of(AppError.Kind.INVALID_INPUT,
+                    "The order cannot be completed from " + stored.getStatus())));
+            return;
+        }
+        movements.addAll(result.getStockMovements());
+        if (inventory != null) {
+            result.getStockMovements().forEach(inventory::applyOrderMovement);
+        }
+        if (result.getCreditEntry() != null) {
+            creditEntries.add(result.getCreditEntry().withId("credit" + (++idCounter)));
+        }
+        if (result.getContainerEntry() != null) {
+            containerEntries.add(result.getContainerEntry().withId("container" + (++idCounter)));
+        }
+        if (customers != null && result.getOrder().getCustomerId() != null) {
+            customers.applySale(result.getOrder().getCustomerId(), result.getBalanceDeltaCentavos(),
+                    result.getSpentDeltaCentavos(), result.getOrderCountDelta());
+        }
+        save(result.getOrder(), callback);
+    }
+
+    @Override
+    public void setRiderNote(@NonNull Order order, @NonNull String note, @NonNull Callback<Void> callback) {
+        if (failure != null) {
+            callback.onResult(Result.failure(failure));
+            return;
+        }
+        Order stored = orders.get(order.getId());
+        if (stored == null) {
+            callback.onResult(Result.failure(AppError.of(AppError.Kind.NOT_FOUND, "No order " + order.getId())));
+            return;
+        }
+        try {
+            orders.put(stored.getId(), stored.withRiderNote(note));
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            callback.onResult(Result.failure(new AppError(AppError.Kind.INVALID_INPUT, e.getMessage(), e)));
+            return;
+        }
+        publish();
+        callback.onResult(Result.success(null));
+    }
+
+    /** Returns the stored order if it exists and still has the status the caller saw, else answers. */
+    private Order storedFor(Order current, Callback<Order> callback) {
+        Order stored = lookup(current.getId(), callback);
+        if (stored == null) {
+            return null;
+        }
+        if (stored.getStatus() != current.getStatus()) {
+            callback.onResult(Result.failure(AppError.of(AppError.Kind.INVALID_INPUT,
+                    "The order is now " + stored.getStatus() + ", not " + current.getStatus())));
+            return null;
+        }
+        return stored;
+    }
+
+    private Order lookup(String id, Callback<Order> callback) {
+        if (failure != null) {
+            callback.onResult(Result.failure(failure));
+            return null;
+        }
+        Order stored = orders.get(id);
+        if (stored == null) {
+            callback.onResult(Result.failure(AppError.of(AppError.Kind.NOT_FOUND, "No order " + id)));
+        }
+        return stored;
+    }
+
+    private void save(Order saved, Callback<Order> callback) {
+        orders.put(saved.getId(), saved);
+        notifyBuyer(saved);
+        publish();
+        callback.onResult(Result.success(saved));
+    }
+
+    private void notifyBuyer(Order saved) {
+        StatusNotice notice = StatusNotice.of(saved);
+        if (notifications != null && notice != null && saved.getBuyerUid() != null) {
+            notifications.add(saved.getBuyerUid(), notice.toNotification(texts, clock.instant()));
+        }
     }
 
     @NonNull
@@ -320,6 +492,15 @@ public class FakeOrderRepository implements OrderRepository {
     }
 
     private void publish() {
+        Instant oldest = clock.instant().minus(Duration.ofDays(QUEUE_WINDOW_DAYS));
+        List<Order> queue = new ArrayList<>();
+        for (Order o : orders.values()) {
+            if (o.getChannel() == Channel.APP && !o.getCreatedAt().isBefore(oldest)) {
+                queue.add(o);
+            }
+        }
+        queue.sort(Comparator.comparing(Order::getCreatedAt).reversed());
+        queueLive.setValue(Result.success(List.copyOf(queue)));
         for (Map.Entry<ZoneId, MutableLiveData<Result<List<Order>>>> e : todayLive.entrySet()) {
             LocalDate today = LocalDate.now(clock.withZone(e.getKey()));
             List<Order> list = new ArrayList<>();

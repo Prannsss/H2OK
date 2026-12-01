@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Buyer notifications written when the owner changes an order (Stage 5). %1$s is the order number. -->
+    <string name="notice_accepted_title">Station said yes</string>
+    <string name="notice_accepted_body">Order %1$s was accepted.</string>
+    <string name="notice_preparing_title">Gallons being filled</string>
+    <string name="notice_preparing_body">Order %1$s is being prepared.</string>
+    <string name="notice_out_for_delivery_title">On the way</string>
+    <string name="notice_out_for_delivery_body">Order %1$s is on its way.</string>
+    <string name="notice_out_for_delivery_body_rider">Order %1$s is on its way. Rider: %2$s</string>
+    <string name="notice_ready_for_pickup_title">Ready at the station</string>
+    <string name="notice_ready_for_pickup_body">Order %1$s is ready for pickup.</string>
+    <string name="notice_completed_delivered_title">Delivered and paid</string>
+    <string name="notice_completed_delivered_body">Order %1$s is complete. Thank you!</string>
+    <string name="notice_completed_picked_up_title">Picked up and paid</string>
+    <string name="notice_completed_picked_up_body">Order %1$s is complete. Thank you!</string>
+    <string name="notice_declined_title">Station couldn\'t take it</string>
+    <string name="notice_declined_body">Order %1$s was declined: %2$s</string>
+    <string name="notice_declined_body_no_reason">Order %1$s was declined.</string>
+    <string name="notice_declined_refund_suffix">Your demo payment is refunded (demo).</string>
+    <string name="notice_voided_title">Voided by the station</string>
+    <string name="notice_voided_body">Order %1$s was voided by the station.</string>
+
+    <!-- Decline reasons as the buyer reads them -->
+    <string name="notice_reason_out_of_stock">We are out of stock.</string>
+    <string name="notice_reason_no_rider">No rider is available.</string>
+    <string name="notice_reason_outside_area">Your address is outside our delivery area.</string>
+    <string name="notice_reason_station_closed">The station is closed.</string>
+    <string name="notice_reason_other">%1$s</string>
+</resources>

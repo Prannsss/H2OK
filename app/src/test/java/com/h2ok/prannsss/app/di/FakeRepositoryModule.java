@@ -5,6 +5,7 @@ import com.h2ok.prannsss.app.data.fake.FakeAuthRepository;
 import com.h2ok.prannsss.app.data.fake.FakeCatalogRepository;
 import com.h2ok.prannsss.app.data.fake.FakeCustomerRepository;
 import com.h2ok.prannsss.app.data.fake.FakeInventoryRepository;
+import com.h2ok.prannsss.app.data.fake.FakeNotificationRepository;
 import com.h2ok.prannsss.app.data.fake.FakeOrderRepository;
 import com.h2ok.prannsss.app.data.fake.FakeStationRepository;
 import com.h2ok.prannsss.app.data.fake.FakeUserRepository;
@@ -13,6 +14,7 @@ import com.h2ok.prannsss.app.data.repo.AuthRepository;
 import com.h2ok.prannsss.app.data.repo.CatalogRepository;
 import com.h2ok.prannsss.app.data.repo.CustomerRepository;
 import com.h2ok.prannsss.app.data.repo.InventoryRepository;
+import com.h2ok.prannsss.app.data.repo.NotificationRepository;
 import com.h2ok.prannsss.app.data.repo.OrderRepository;
 import com.h2ok.prannsss.app.data.repo.StationRepository;
 import com.h2ok.prannsss.app.data.repo.UserRepository;
@@ -73,8 +75,22 @@ public final class FakeRepositoryModule {
 
     @Provides
     @Singleton
-    static OrderRepository provideOrder() {
-        return new FakeOrderRepository();
+    static OrderRepository provideOrder(FakeNotificationRepository notifications) {
+        FakeOrderRepository orders = new FakeOrderRepository();
+        orders.linkNotifications(notifications);
+        return orders;
+    }
+
+    @Provides
+    @Singleton
+    static FakeNotificationRepository provideFakeNotification() {
+        return new FakeNotificationRepository();
+    }
+
+    @Provides
+    @Singleton
+    static NotificationRepository provideNotification(FakeNotificationRepository fake) {
+        return fake;
     }
 
     @Provides

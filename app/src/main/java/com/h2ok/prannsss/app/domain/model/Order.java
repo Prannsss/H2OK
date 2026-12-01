@@ -3,6 +3,9 @@ package com.h2ok.prannsss.app.domain.model;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.h2ok.prannsss.app.domain.ChangeCalculator;
+import com.h2ok.prannsss.app.domain.order.OrderTransitions;
+
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -31,6 +34,9 @@ public final class Order {
 
     /** Id of an order that has not been saved yet; the repository replaces it with a real id. */
     public static final String NEW_ID = "new";
+
+    /** Longest allowed rider note, in characters. */
+    public static final int MAX_RIDER_NOTE_LENGTH = 120;
 
     private final String id;
     private final OrderNumber number;
@@ -62,6 +68,9 @@ public final class Order {
     private final Instant slotEnd;
     private final Address deliveryAddress;
     private final Instant cancelledAt;
+    private final DeclineReason declineReason;
+    private final String declineNote;
+    private final String riderNote;
 
     private Order(Builder b) {
         this.id = ModelValidation.id(b.id, "id");
@@ -96,6 +105,9 @@ public final class Order {
         this.deliveryAddress = b.deliveryAddress == null ? null
                 : b.deliveryAddress.toBuilder().id(null).isDefault(false).build();
         this.cancelledAt = b.cancelledAt;
+        this.declineReason = b.declineReason;
+        this.declineNote = b.declineNote;
+        this.riderNote = b.riderNote == null || b.riderNote.isBlank() ? null : b.riderNote.trim();
         validate();
     }
 
@@ -156,6 +168,28 @@ public final class Order {
                 throw new IllegalArgumentException("stock used must be above zero: " + e.getKey());
             }
         }
+        validateHandling();
+    }
+
+    private void validateHandling() {
+        if ((declineReason == null) != (declineNote == null)) {
+            throw new IllegalArgumentException("decline reason and note go together");
+        }
+        if (declineReason != null && status != OrderStatus.DECLINED) {
+            throw new IllegalArgumentException("a decline reason needs the DECLINED status");
+        }
+        if (declineReason != null && declineReason.requiresNote() && declineNote.isBlank()) {
+            throw new IllegalArgumentException("decline reason " + declineReason + " needs a note");
+        }
+        if (riderNote != null) {
+            if (riderNote.length() > MAX_RIDER_NOTE_LENGTH) {
+                throw new IllegalArgumentException("rider note must be at most " + MAX_RIDER_NOTE_LENGTH
+                        + " characters");
+            }
+            if (channel == Channel.WALK_IN) {
+                throw new IllegalArgumentException("a walk-in sale has no rider note");
+            }
+        }
     }
 
     private void validateAppFields() {
@@ -200,9 +234,6 @@ public final class Order {
         }
         if (customerId == null) {
             throw new IllegalArgumentException("an app order needs a customer");
-        }
-        if (status == OrderStatus.VOIDED) {
-            throw new IllegalArgumentException("only a walk-in sale can be VOIDED");
         }
         if (status == OrderStatus.PENDING) {
             if (paymentStatus == PaymentStatus.ON_CREDIT) {
@@ -310,6 +341,140 @@ public final class Order {
     }
 
     /**
+     * Moves an app order one step along the owner's path: ACCEPTED, PREPARING, then OUT_FOR_DELIVERY
+     * (delivery, Fetch &amp; Refill) or READY_FOR_PICKUP (pickup). The step must be allowed by
+     * {@link OrderTransitions}. Declining, completing and voiding have their own methods because
+     * they need extra input. The new status is added to the history.
+     *
+     * @param next the next status, required
+     * @param at when, required
+     * @return the advanced order
+     * @throws IllegalStateException if the owner cannot move this order to {@code next}, or
+     *         {@code next} needs more input (COMPLETED, DECLINED, VOIDED)
+     */
+    @NonNull
+    public Order advanced(@NonNull OrderStatus next, @NonNull Instant at) {
+        Objects.requireNonNull(next, "next");
+        Objects.requireNonNull(at, "at");
+        if (!OrderTransitions.isSimpleStep(next)) {
+            throw new IllegalStateException(next + " needs more input; use declined(), completed() or voided()");
+        }
+        requireOwnerMove(next);
+        return toBuilder().status(next).statusHistory(historyWith(next, at)).build();
+    }
+
+    /**
+     * Declines this PENDING app order with a reason.
+     *
+     * @param reason why, required
+     * @param note a note, required for {@link DeclineReason#OTHER}, otherwise optional; at most 200
+     *        characters
+     * @param at when, required
+     * @return the DECLINED order with a DECLINED history entry
+     * @throws IllegalStateException if the owner cannot decline this order (not a PENDING app order)
+     * @throws IllegalArgumentException if the reason needs a note and none was given
+     */
+    @NonNull
+    public Order declined(@NonNull DeclineReason reason, @Nullable String note, @NonNull Instant at) {
+        Objects.requireNonNull(reason, "reason");
+        Objects.requireNonNull(at, "at");
+        requireOwnerMove(OrderStatus.DECLINED);
+        String cleanNote = ModelValidation.note(note == null ? "" : note);
+        if (reason.requiresNote() && cleanNote.isEmpty()) {
+            throw new IllegalArgumentException("A note is required when the reason is " + reason);
+        }
+        return toBuilder().status(OrderStatus.DECLINED).declineReason(reason).declineNote(cleanNote)
+                .statusHistory(historyWith(OrderStatus.DECLINED, at)).build();
+    }
+
+    /**
+     * Returns a copy with another rider note (for example "Kuya Jun, blue motorbike") that the buyer
+     * sees. A blank note clears it. Allowed while a delivered order is ACCEPTED, PREPARING or
+     * OUT_FOR_DELIVERY (see {@link OrderTransitions#canEditRiderNote}).
+     *
+     * @param note the note, required (may be blank to clear), at most {@value #MAX_RIDER_NOTE_LENGTH}
+     *        characters after trimming
+     * @return a new order
+     * @throws IllegalStateException if the order cannot take a rider note now
+     * @throws IllegalArgumentException if the note is too long
+     */
+    @NonNull
+    public Order withRiderNote(@NonNull String note) {
+        Objects.requireNonNull(note, "note");
+        if (!OrderTransitions.canEditRiderNote(this)) {
+            throw new IllegalStateException("A rider note cannot be set on this order (" + channel + " "
+                    + fulfilment + " " + status + ")");
+        }
+        return toBuilder().riderNote(note).build();
+    }
+
+    /**
+     * Completes this app order once it is out for delivery or ready for pickup, and settles the
+     * payment. Cash gives PAID (with cash received and change when the cash is given); utang gives
+     * ON_CREDIT with method UTANG; an order already paid with a demo e-wallet stays PAID. The stock
+     * the sale used is not set here; {@code CompletionBuilder} adds it.
+     *
+     * @param settlement how the payment is settled, required
+     * @param at when, required
+     * @return the COMPLETED order with a COMPLETED history entry
+     * @throws IllegalStateException if the owner cannot complete this order now
+     * @throws IllegalArgumentException if the settlement does not fit the order (a demo order only
+     *         takes {@link Settlement#alreadyPaid()}, an unpaid one never does)
+     * @throws ChangeCalculator.InsufficientCashException if the cash is below the total
+     */
+    @NonNull
+    public Order completed(@NonNull Settlement settlement, @NonNull Instant at) {
+        Objects.requireNonNull(settlement, "settlement");
+        Objects.requireNonNull(at, "at");
+        requireOwnerMove(OrderStatus.COMPLETED);
+        Builder b = toBuilder().status(OrderStatus.COMPLETED).statusHistory(historyWith(OrderStatus.COMPLETED, at));
+        switch (settlement.getKind()) {
+            case ALREADY_PAID:
+                if (!paymentMethod.isDemo() || paymentStatus != PaymentStatus.PAID) {
+                    throw new IllegalArgumentException("Only a paid demo e-wallet order is already paid");
+                }
+                break;
+            case CASH:
+                requireUnpaid(settlement);
+                b.paymentMethod(PaymentMethod.CASH).paymentStatus(PaymentStatus.PAID);
+                Long received = settlement.getCashReceivedCentavos();
+                if (received != null) {
+                    b.cash(received, ChangeCalculator.change(totalCentavos, received));
+                } else {
+                    b.cash(null, null);
+                }
+                break;
+            case UTANG:
+                requireUnpaid(settlement);
+                b.paymentMethod(PaymentMethod.UTANG).paymentStatus(PaymentStatus.ON_CREDIT).cash(null, null);
+                break;
+            default:
+                throw new IllegalArgumentException("Unknown settlement " + settlement);
+        }
+        return b.build();
+    }
+
+    private void requireUnpaid(Settlement settlement) {
+        if (paymentMethod.isDemo() || paymentStatus != PaymentStatus.UNPAID) {
+            throw new IllegalArgumentException(settlement.getKind() + " cannot settle a " + paymentMethod
+                    + " order that is " + paymentStatus);
+        }
+    }
+
+    private void requireOwnerMove(OrderStatus next) {
+        if (!OrderTransitions.canMove(this, Role.OWNER, next)) {
+            throw new IllegalStateException("The owner cannot move a " + fulfilment + " " + channel
+                    + " order from " + status + " to " + next);
+        }
+    }
+
+    private List<StatusChange> historyWith(OrderStatus next, Instant at) {
+        List<StatusChange> history = new ArrayList<>(statusHistory);
+        history.add(new StatusChange(next, at));
+        return history;
+    }
+
+    /**
      * Returns a builder pre-filled with this order's values.
      *
      * @return a new builder
@@ -324,7 +489,8 @@ public final class Order {
                 .stockUsed(stockUsed).buyerUid(buyerUid).deliveryFeeCentavos(deliveryFeeCentavos)
                 .fetchFeeCentavos(fetchFeeCentavos).depositCentavos(depositCentavos)
                 .borrowedGallons(borrowedGallons).slot(slotStart, slotEnd).deliveryAddress(deliveryAddress)
-                .cancelledAt(cancelledAt);
+                .cancelledAt(cancelledAt).declineReason(declineReason).declineNote(declineNote)
+                .riderNote(riderNote);
     }
 
     /**
@@ -633,6 +799,36 @@ public final class Order {
     }
 
     /**
+     * Returns why the owner declined the order.
+     *
+     * @return the reason, or null when not declined
+     */
+    @Nullable
+    public DeclineReason getDeclineReason() {
+        return declineReason;
+    }
+
+    /**
+     * Returns the note given when declining.
+     *
+     * @return the note (may be empty), or null when not declined
+     */
+    @Nullable
+    public String getDeclineNote() {
+        return declineNote;
+    }
+
+    /**
+     * Returns the rider note the buyer sees.
+     *
+     * @return for example "Kuya Jun, blue motorbike", or null when there is none
+     */
+    @Nullable
+    public String getRiderNote() {
+        return riderNote;
+    }
+
+    /**
      * Tells whether the order still has a temporary {@code OFF-} number.
      *
      * @return true while the number is pending
@@ -666,7 +862,8 @@ public final class Order {
                 && depositCentavos == other.depositCentavos && borrowedGallons == other.borrowedGallons
                 && Objects.equals(slotStart, other.slotStart) && Objects.equals(slotEnd, other.slotEnd)
                 && Objects.equals(deliveryAddress, other.deliveryAddress)
-                && Objects.equals(cancelledAt, other.cancelledAt);
+                && Objects.equals(cancelledAt, other.cancelledAt) && declineReason == other.declineReason
+                && Objects.equals(declineNote, other.declineNote) && Objects.equals(riderNote, other.riderNote);
     }
 
     @Override
@@ -675,7 +872,7 @@ public final class Order {
                 cashReceivedCentavos, changeCentavos, lines, subtotalCentavos, totalCentavos, customerId,
                 customerName, createdAt, voidReason, voidNote, voidedAt, statusHistory, stockUsed, buyerUid,
                 deliveryFeeCentavos, fetchFeeCentavos, depositCentavos, borrowedGallons, slotStart, slotEnd,
-                deliveryAddress, cancelledAt);
+                deliveryAddress, cancelledAt, declineReason, declineNote, riderNote);
     }
 
     @Override
@@ -717,6 +914,9 @@ public final class Order {
         private Instant slotEnd;
         private Address deliveryAddress;
         private Instant cancelledAt;
+        private DeclineReason declineReason;
+        private String declineNote;
+        private String riderNote;
 
         /** Creates an empty builder; the id defaults to {@link Order#NEW_ID}. */
         public Builder() {
@@ -1050,6 +1250,42 @@ public final class Order {
         @NonNull
         public Builder cancelledAt(@Nullable Instant value) {
             this.cancelledAt = value;
+            return this;
+        }
+
+        /**
+         * Sets the decline reason (only for a DECLINED order).
+         *
+         * @param value the reason, or null
+         * @return this builder
+         */
+        @NonNull
+        public Builder declineReason(@Nullable DeclineReason value) {
+            this.declineReason = value;
+            return this;
+        }
+
+        /**
+         * Sets the decline note (only for a DECLINED order; may be empty unless the reason needs one).
+         *
+         * @param value the note, or null
+         * @return this builder
+         */
+        @NonNull
+        public Builder declineNote(@Nullable String value) {
+            this.declineNote = value == null ? null : ModelValidation.note(value);
+            return this;
+        }
+
+        /**
+         * Sets the rider note the buyer sees (at most 120 characters; blank means none).
+         *
+         * @param value the note, or null
+         * @return this builder
+         */
+        @NonNull
+        public Builder riderNote(@Nullable String value) {
+            this.riderNote = value;
             return this;
         }
 
