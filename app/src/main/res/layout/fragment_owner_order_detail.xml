@@ -79,6 +79,14 @@
                                 android:id="@+id/orderDetailStatus"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content" />
+
+                            <com.h2ok.prannsss.app.ui.components.StatusChip
+                                android:id="@+id/orderDetailScheduled"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/owner_order_scheduled_tag"
+                                android:visibility="gone"
+                                app:chipTone="tertiary" />
                         </com.google.android.material.chip.ChipGroup>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>

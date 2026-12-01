@@ -128,6 +128,8 @@ public final class StationDetailsScreen {
                 host.confirmDeleteSlot(slot, () -> viewModel.deleteSlot(index)));
         binding.ownerSlotsAdd.setOnClickListener(v -> viewModel.addSlot());
         binding.ownerSlotsSave.setOnClickListener(v -> viewModel.saveSlots());
+        binding.ownerReminderRow.setOnClickListener(v -> requestReminderTime());
+        binding.ownerReminderChange.setOnClickListener(v -> requestReminderTime());
 
         viewModel.getSettingsState().observe(owner, this::renderSettings);
         viewModel.getStatus().observe(owner, this::renderStatus);
@@ -151,6 +153,15 @@ public final class StationDetailsScreen {
         viewModel.requestSlotTimeEdit(index, field);
         host.pickTime(field == SlotField.START ? R.string.owner_picker_slot_start
                 : R.string.owner_picker_slot_end, current, viewModel::applyPickedTime);
+    }
+
+    private void requestReminderTime() {
+        StationSettings settings = latest;
+        if (settings == null) {
+            return;
+        }
+        viewModel.requestReminderTimeEdit();
+        host.pickTime(R.string.owner_picker_reminder, settings.getReminderTime(), viewModel::applyPickedTime);
     }
 
     private void renderSlots(SlotsEditorState state) {
@@ -187,6 +198,10 @@ public final class StationDetailsScreen {
         if (!binding.ownerPhoneField.isEditing()) {
             binding.ownerPhoneField.setValue(latest.getPhone().display());
         }
+        String reminder = TimeFormats.format(latest.getReminderTime());
+        binding.ownerReminderValue.setText(reminder);
+        binding.ownerReminderRow.setContentDescription(
+                context.getString(R.string.owner_reminder_row_description, reminder));
     }
 
     private void renderClosedToday(Boolean closed) {
@@ -261,6 +276,8 @@ public final class StationDetailsScreen {
                 return R.string.owner_hours_saved;
             case SLOTS_SAVED:
                 return R.string.owner_slots_saved;
+            case REMINDER_SAVED:
+                return R.string.owner_reminder_saved;
             case SLOT_OVERLAP:
                 return R.string.owner_slot_error_overlap;
             case SLOT_END_BEFORE_START:

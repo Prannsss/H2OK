@@ -48,6 +48,14 @@
             android:id="@+id/orderCardStatus"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content" />
+
+        <com.h2ok.prannsss.app.ui.components.StatusChip
+            android:id="@+id/orderCardScheduled"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/owner_order_scheduled_tag"
+            android:visibility="gone"
+            app:chipTone="tertiary" />
     </com.google.android.material.chip.ChipGroup>
 
     <TextView

@@ -74,7 +74,7 @@ public class BuyerActivity extends AppCompatActivity {
         if (orderId != null) {
             BuyerNavigator.openTracking(navController, orderId);
         } else if (schedules) {
-            binding.buyerBottomNav.getNavigationView().setSelectedItemId(R.id.buyerSchedulesFragment);
+            binding.buyerBottomNav.getNavigationView().setSelectedItemId(R.id.navBuyerSchedules);
         }
     }
 

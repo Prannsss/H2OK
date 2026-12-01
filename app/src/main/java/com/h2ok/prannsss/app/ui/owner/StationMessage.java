@@ -14,6 +14,8 @@ public enum StationMessage {
     CLOSED_TODAY_OFF,
     /** The delivery slots were saved. */
     SLOTS_SAVED,
+    /** The reminder time was saved. */
+    REMINDER_SAVED,
     /** A slot change was refused because it would overlap another slot. */
     SLOT_OVERLAP,
     /** A slot change was refused because the end was not after the start. */
