@@ -39,6 +39,8 @@ public final class FirestorePaths {
     public static final String CONTAINER_LEDGER = "containerLedger";
     /** Sub-collection of a buyer's in-app notifications under {@code users/{uid}}. */
     public static final String NOTIFICATIONS = "notifications";
+    /** Repeating-order schedules collection; document id is auto. */
+    public static final String SCHEDULES = "schedules";
     /** The order number counter document id inside {@link #STATION}. */
     public static final String COUNTERS_DOC = "counters";
 
@@ -172,6 +174,17 @@ public final class FirestorePaths {
     public static final String GALLONS_HELD = "gallonsHeld";
     public static final String TOTAL_SPENT = "totalSpent";
     public static final String ORDER_COUNT = "orderCount";
+
+    // schedules/{id}
+    public static final String SCHEDULE_ITEMS = "items";
+    public static final String SCHEDULE_WATER_TYPE_ID = "waterTypeId";
+    public static final String SCHEDULE_SLOT = "slot";
+    public static final String SCHEDULE_DAYS = "daysOfWeek";
+    public static final String SCHEDULE_INTERVAL_WEEKS = "intervalWeeks";
+    public static final String SCHEDULE_START_DATE = "startDate";
+    public static final String SCHEDULE_SKIP_DATE = "skipDate";
+    /** Prefix of the fixed id of a "your delivery was skipped" inbox note. */
+    public static final String SKIP_NOTICE_PREFIX = "skip_";
 
     // owners/{email}
     public static final String OWNER_NAME = "name";

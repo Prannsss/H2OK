@@ -1,4 +1,4 @@
-# Firestore schema (Stages 1 to 5)
+# Firestore schema (Stages 1 to 6)
 
 Names live in `data/firebase/FirestorePaths.java`. Money is integer centavos (Java `long`). Times are `"HH:mm"` strings. `Timestamp` fields are written with `FieldValue.serverTimestamp()` (except where noted).
 
@@ -211,14 +211,14 @@ Fields beyond Stage 3's (walk-in documents never get them; absent fields read as
 | slotStart, slotEnd | timestamp | required for delivery and fetch_refill (optional for pickup, both or neither); `slotStart < slotEnd`, `slotStart` after the server time at create |
 | status | string | `PENDING` at create; `CANCELLED` after the buyer cancels |
 | statusHistory | list | one `{status: PENDING, at}` at create; a `{CANCELLED, at}` entry is appended on cancel |
-| paymentMethod / paymentStatus | string | `CASH` or `UTANG` with `UNPAID`; `GCASH` or `MAYA` with `PAID` and `isDemoPayment: true` |
+| paymentMethod / paymentStatus | string | `CASH` or `UTANG` with `UNPAID`; `GCASH` or `MAYA` with `PROCESSING` and `isDemoPayment: true` (Stage 6: held until the owner completes the order; before Stage 6 these were created `PAID`, and such documents stay valid) |
 | paymentRef | string | `GC-DEMO-XXXX` for GCash, `MY-DEMO-XXXX` for Maya (4 to 12 upper-case letters or digits); absent otherwise |
 | stockUsed | map | `{}` (or absent) at create |
 | cancelledAt | timestamp | only after a cancel |
 
 Utang at create needs `customers/{uid}.creditEnabled == true` and `balance + total <= creditLimit` (a `get` of the buyer's own customer record).
 
-Buyer cancel (`cancelOrder`): the buyer's own order, `PENDING -> CANCELLED`; only `status`, `cancelledAt` and `statusHistory` change and the history gains exactly one `CANCELLED` entry (earlier entries unchanged). Online it runs as a transaction that reads the server copy first, so an order the owner already handled returns a clear `INVALID_INPUT` error; offline it is queued as a local write (the rules still refuse it on upload if the order was accepted meanwhile).
+Buyer cancel (`cancelOrder`): the buyer's own order, `PENDING -> CANCELLED`; only `status`, `cancelledAt`, `statusHistory` and (Stage 6) `paymentStatus` change and the history gains exactly one `CANCELLED` entry (earlier entries unchanged). Online it runs as a transaction that reads the server copy first, so an order the owner already handled returns a clear `INVALID_INPUT` error; offline it is queued as a local write (the rules still refuse it on upload if the order was accepted meanwhile).
 
 Reads: an owner reads everything; a buyer reads only orders whose `buyerUid` is theirs, so list queries must filter `buyerUid == uid`. Query used by `observeMyOrders`: `buyerUid == uid`, `orderBy createdAt desc`; composite index `orders(buyerUid ASC, createdAt DESC)` is in `firebase/firestore.indexes.json` (deploy it with the rules).
 
@@ -298,3 +298,67 @@ Advance, decline, complete and void are **online only**: they are transactions t
 - **`stockUsed`** is only checked to be a map.
 - **Void of an app order** does not require the container `return` entry (it does require the utang balance reversal), and the void history entry is not checked for the earlier entries being unchanged (as for walk-in voids).
 - A void that would take `gallonsHeld` below 0 (the customer already gave gallons back in a later stage) is refused by the `gallonsHeld >= 0` rule, so the owner must record the return first.
+
+---
+# Stage 6: schedules
+
+Rules v6. A buyer sets up a repeating delivery or Fetch & Refill once; the phones turn each occurrence into a real order the day before (spec 4.5, 9.3, 9.4). Mappers: `ScheduleMapper`, `OrderMapper`, `BuyerNotificationMapper`; writers: `FirestoreScheduleRepository`, `ScheduledOrderWriter`.
+
+## schedules/{id}
+Auto id. A buyer creates, edits and deletes only their own (`buyerUid == customerId == auth.uid`); the owner reads all (the job also runs on the owner's phone) and never writes. A schedule stores no money: every order is priced from the catalog when it is created.
+
+| Field | Type | Notes |
+|---|---|---|
+| buyerUid, customerId | string | both the buyer's uid |
+| customerName | string | snapshot, optional, at most 100 |
+| items | list | 1 to 6 of `{kind: 'refill'\|'addon', refId, qty (int >= 1)}`, **in the order of the order lines** (refills first, then add-ons). `refId` is the price id `sizeId_waterTypeId` for a refill (same as `refillPrices/{id}`), the add-on id otherwise. The rules compare it with a created order line by line |
+| waterTypeId | string | water type of every refill item; absent when there are only add-ons. The mapper reads the size id back as `refId` without the `_waterTypeId` ending |
+| fulfilment | string | `delivery` or `fetch_refill` (never pickup) |
+| address | map | `{line, barangay, city, landmark}`, the same four keys as an order's address (`landmark` always present, may be `""`) so the rules can compare the two maps |
+| slot | map | `{start, end}`, both `"HH:mm"` (station local), `start < end` |
+| daysOfWeek | list of int | **ISO weekday numbers**, 1 = Monday .. 7 = Sunday, 1 to 7 entries, stored ascending (numbers, not names, so the rules can test the weekday of an order) |
+| intervalWeeks | int | 1 or 2 (every other week, counted from `startDate`) |
+| startDate | string | `"yyyy-MM-dd"` |
+| paymentMethod | string | `CASH`, `UTANG`, `GCASH`, `MAYA` |
+| active | bool | the on/off switch (pause) |
+| skipDate | string or null | `"yyyy-MM-dd"`, the one delivery to leave out ("Skip next"); always written, null when none |
+| createdAt, updatedAt | timestamp | `createdAt` is set once; the rules refuse changing it on update |
+
+Queries: `observeMySchedules` = `buyerUid == uid`, `orderBy createdAt desc`, uses the new composite index `schedules(buyerUid ASC, createdAt DESC)` (in `firebase/firestore.indexes.json`, deploy it with the rules). `observeAllActive` = `active == true` (owner), no index, unordered. A buyer list must filter on `buyerUid`.
+
+Writes: `save` (a set; new id and `createdAt`/`updatedAt` set by the repository), `setActive` and `setSkipDate` (field updates plus `updatedAt`), `delete`. They move no money, so offline they are queued through `LocalWriteAck`; the rules judge them on upload.
+
+## orders/sched_{scheduleId}_{yyyyMMdd}
+A normal order with `channel == "schedule"` and `scheduleId`, created with its `WR-` number in one **transaction** (`ScheduledOrderWriter`, online only, `NETWORK` error offline): read the order id, if it exists (any status, even cancelled) stop and report "not created"; else read `station/counters`, write the order (`numberPending: false`), write the counter plus one with `lastOrderId`, and write the buyer's "booked" note in the same commit. Fields are those of an app order (Stage 4) plus `scheduleId`; `borrowedGallons` is 0 and `deposit` 0. A UTANG schedule makes a UTANG order, or a CASH order when the limit no longer fits (decision D2).
+
+Create rule (buyer for their own, **or the owner**), all of: the schedule exists, `active == true`, same `buyerUid` and `customerId`; `fulfilment` and `address` equal the schedule's; `lines` equal `schedule.items` line by line (`kind`, `refId`, `qty`; whole non-negative `unitPrice`); `paymentMethod` equals the schedule's (or CASH for a UTANG schedule); the id is `sched_` + `scheduleId` + `_` + the **station-local date of `slotStart` as yyyyMMdd**; the window equals the schedule's `slot` on that date (`slotStart` at `slot.start`, `slotEnd = slotStart + (end - start)`, so the same day) and `slotStart > request.time`; that date is **today or tomorrow** in Philippine time, falls on one of `daysOfWeek`, is on or after `startDate` and is not `skipDate`; payment CASH/UTANG `UNPAID` (utang within the limit of `customers/{buyerUid}`), or GCASH/MAYA `PROCESSING` with a `GC-DEMO-` / `MY-DEMO-` reference; status `PENDING`, one history entry; and the same commit moves `station/counters` (+1, `lastOrderId` = this id, number = the old value) with fees and total checked by the counters rule as for app orders.
+
+How "today or tomorrow" is computed: Philippine time is UTC+8 all year (no daylight saving), so the station's day number is `floor((request.time.toMillis() + 8h) / 1 day)`, compared with the same number for `slotStart`; the difference must be 0 or 1. No tolerance is needed because the check uses the server clock and exact day arithmetic, but a window that has already started is refused (`slotStart > request.time`), as the planner never creates one (decision D5). The weekday is `((dayNumber + 3) % 7) + 1` (the epoch day was a Thursday).
+
+A one-off buyer order (`channel == "app"`) can no longer use an id starting with `sched_`, so nobody can squat a schedule's order id. Creating an id that exists is an update to Firestore, and no update rule accepts it, so a duplicate is refused by the rules as well as by the transaction.
+
+## Held demo e-wallet payments (decision D1, one-off and scheduled orders)
+`GCASH`/`MAYA` orders are created `paymentStatus: PROCESSING` (never `PAID`) with `isDemoPayment: true` and a demo reference; `PROCESSING` and `REFUNDED` exist only for these. The held payment ends in one of two ways, each by an update the rules allow and nothing else:
+
+| Event | Order change | Payment change |
+|---|---|---|
+| Buyer cancels (PENDING) | as Stage 4 | `PROCESSING -> REFUNDED` (required for a held order; any other order keeps its `paymentStatus`) |
+| Owner declines (PENDING) | as Stage 5 | `PROCESSING -> REFUNDED` (same rule) |
+| Owner completes | as Stage 5 | `PROCESSING -> PAID` (an older order that is already `PAID` stays `PAID`) |
+
+`OrderMapper.cancelFields` / `declineFields` write `paymentStatus` only when it became `REFUNDED`; `completeFields` always writes it. Scheduled orders follow all Stage 5 owner actions (steps, decline, rider note, complete, void) and the buyer cancel, exactly like app orders (the rules now accept `channel in ['app', 'schedule']`). The owner queue query `whereIn(channel, [app, schedule])` uses the existing index `orders(channel ASC, createdAt DESC)`.
+
+## users/{uid}/notifications (Stage 6 additions)
+- **Booked note** (id auto, `orderId` = the scheduled order's id): the buyer or the owner may create it only in the commit that creates that order (`!exists` before, `existsAfter`, `buyerUid == uid`, `channel == schedule`). Same shape as before (title 1 to 100, body at most 500).
+- **Skipped note** (id `skip_{scheduleId}_{yyyyMMdd}`, `orderId` absent or null): the buyer or the owner may create it with no order change. Keys `title`, `body`, `read`, `createdAt` (`orderId` optional); `title` 1 to 200, `body` at most 200, `read == false`. `recordSkip` is a transaction that reads the note and writes it only if absent, so the job running on two phones, or every hour, leaves one note; a second create is an update the rules refuse (only `read` false to true by the buyer is allowed). Online only (`NETWORK` offline; the next run retries).
+
+## What the rules cannot enforce (Stage 6)
+- **Skip notes**: any buyer may write a `skip_*` note into **their own** inbox, and the owner into anyone's, with any text (at most 200) and without a matching schedule or a really skipped date: there is no order change to tie it to. The worst case is a self-inflicted or an owner-made inbox line. The id is not checked against the schedule.
+- **Recurrence parity**: `intervalWeeks == 2` (every other week from `startDate`) is not checked, only the weekday, the start date and `skipDate`. A phone could create an order on the off week; the planner never does.
+- **Item lines**: a created order's lines must repeat the schedule's items one by one, but two lines could repeat the same `refId` as long as the count matches (rules cannot search a list), and `unitPrice` is not compared with the catalog (as in Stage 4). A buyer can only do this to their own orders; the owner sees the lines before accepting.
+- **Pricing and "the catalog now"**: the order's fees and total are checked against the station settings by the counters rule, not the line prices.
+- **Owner as creator**: the owner may create a scheduled order for any buyer whose active schedule matches; it carries that buyer's uid, so it cannot be redirected.
+- **Order limits**: nothing limits how many schedules a buyer keeps, and `createdAt` / `statusHistory[].at` stay client times.
+- **Phone clock**: `slotStart > request.time` and the today-or-tomorrow test use the server clock, so a phone with a wrong clock may be refused once near midnight (the job retries on its next run).
+- **Customer and utang**: utang is checked at creation against `customers/{buyerUid}` (as Stage 4); the balance itself is charged only when the owner completes the order.
+- **Expression budget**: the order-create rule is close to Firestore's 1000-expression limit for a 6-line order created by the owner; a new check there needs another to be simplified or moved to the counters rule.

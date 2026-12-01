@@ -7,6 +7,7 @@ import com.h2ok.prannsss.app.data.firebase.FirestoreCustomerRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreInventoryRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreNotificationRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreOrderRepository;
+import com.h2ok.prannsss.app.data.firebase.FirestoreScheduleRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreStationRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreUserRepository;
 import com.h2ok.prannsss.app.data.repo.AddressRepository;
@@ -16,6 +17,7 @@ import com.h2ok.prannsss.app.data.repo.CustomerRepository;
 import com.h2ok.prannsss.app.data.repo.InventoryRepository;
 import com.h2ok.prannsss.app.data.repo.NotificationRepository;
 import com.h2ok.prannsss.app.data.repo.OrderRepository;
+import com.h2ok.prannsss.app.data.repo.ScheduleRepository;
 import com.h2ok.prannsss.app.data.repo.StationRepository;
 import com.h2ok.prannsss.app.data.repo.UserRepository;
 
@@ -75,4 +77,9 @@ public abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract CustomerRepository bindCustomer(FirestoreCustomerRepository impl);
+
+    /** Binds repeating-order schedules. */
+    @Binds
+    @Singleton
+    abstract ScheduleRepository bindSchedule(FirestoreScheduleRepository impl);
 }

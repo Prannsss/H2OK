@@ -75,6 +75,8 @@ dependencies {
     implementation libs.splashscreen
     implementation libs.dynamicanimation
     implementation libs.work.runtime
+    implementation libs.hilt.work
+    annotationProcessor libs.androidx.hilt.compiler
     implementation libs.hilt.android
     annotationProcessor libs.hilt.compiler
     implementation platform(libs.firebase.bom)
@@ -91,5 +93,6 @@ dependencies {
     testImplementation libs.mockito.core
     testImplementation libs.arch.core.testing
     testImplementation libs.hilt.android.testing
+    testImplementation libs.work.testing
     testAnnotationProcessor libs.hilt.compiler
 }

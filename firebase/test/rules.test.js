@@ -50,7 +50,7 @@ async function seedOwnerList() {
   await seed((db) => setDoc(doc(db, 'owners', OWNER_EMAIL), { name: 'Boss' }));
 }
 
-describe('H2OK Firestore rules v5', () => {
+describe('H2OK Firestore rules v6', () => {
   before(async () => {
     env = await initializeTestEnvironment({
       projectId: PROJECT,
@@ -1002,15 +1002,31 @@ describe('H2OK Firestore rules v5', () => {
       it('with add-on lines (add-ons bring no containers)', async () => {
         await assertSucceeds(place(buyer('b1'), delivery({ lines: [refill(3), addon()], subtotal: 13500, total: 16500 })));
       });
-      it('demo GCash, paid with a demo reference', async () => {
+      // Stage 6 (decision D1): a demo e-wallet payment is held as PROCESSING when the order is
+      // placed (these two tests used to create it PAID).
+      it('demo GCash, held as PROCESSING with a demo reference', async () => {
         await assertSucceeds(place(buyer('b1'), appOrder({
-          paymentMethod: 'GCASH', paymentStatus: 'PAID', isDemoPayment: true, paymentRef: 'GC-DEMO-4F7K2Q',
+          paymentMethod: 'GCASH', paymentStatus: 'PROCESSING', isDemoPayment: true, paymentRef: 'GC-DEMO-4F7K2Q',
         })));
       });
-      it('demo Maya, paid with a demo reference', async () => {
+      it('demo Maya, held as PROCESSING with a demo reference', async () => {
         await assertSucceeds(place(buyer('b1'), appOrder({
-          paymentMethod: 'MAYA', paymentStatus: 'PAID', isDemoPayment: true, paymentRef: 'MY-DEMO-4F7K2Q',
+          paymentMethod: 'MAYA', paymentStatus: 'PROCESSING', isDemoPayment: true, paymentRef: 'MY-DEMO-4F7K2Q',
         })));
+      });
+      it('a new demo e-wallet order can no longer be created PAID, UNPAID or REFUNDED', async () => {
+        for (const paymentStatus of ['PAID', 'UNPAID', 'REFUNDED', 'ON_CREDIT']) {
+          await assertFails(place(buyer('b1'), appOrder({
+            paymentMethod: 'GCASH', paymentStatus, isDemoPayment: true, paymentRef: 'GC-DEMO-4F7K2Q',
+          })));
+        }
+      });
+      it('PROCESSING is only for GCash and Maya: cash and utang stay UNPAID', async () => {
+        await assertFails(place(buyer('b1'), appOrder({ paymentStatus: 'PROCESSING' })));
+        await assertFails(place(buyer('b1'), appOrder({ paymentMethod: 'UTANG', paymentStatus: 'PROCESSING' })));
+      });
+      it('a one-off order cannot take a scheduled order id', async () => {
+        await assertFails(place(buyer('b1'), appOrder(), { id: 'sched_abc_20261201' }));
       });
       it('utang within the limit (balance 300 + 120 <= 500)', async () => {
         await assertSucceeds(place(buyer('b1'), appOrder({ paymentMethod: 'UTANG' })));
@@ -1819,6 +1835,726 @@ describe('H2OK Firestore rules v5', () => {
       });
       it('a buyer still cannot change it', async () => {
         await assertFails(updateDoc(doc(buyer('b1'), 'customers', 'b1'), { gallonsHeld: 5 }));
+      });
+    });
+  });
+
+  describe('schedules and held demo payments (Stage 6)', () => {
+    const sch = (db, id = 'sch1') => doc(db, 'schedules', id);
+    const ord = (db, id) => doc(db, 'orders', id);
+    const counters = (db) => doc(db, 'station', 'counters');
+    const note = (db, uid, id) => doc(db, 'users', uid, 'notifications', id);
+    const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+
+    // Station (Manila, UTC+8) calendar, counted from now: day(0) is today, day(1) tomorrow.
+    const day = (offset) => {
+      const d = new Date(Date.now() + 8 * 3600 * 1000 + offset * 24 * 3600 * 1000);
+      const pad = (n) => String(n).padStart(2, '0');
+      const y = d.getUTCFullYear();
+      const m = d.getUTCMonth();
+      const dd = d.getUTCDate();
+      return {
+        ymd: `${y}${pad(m + 1)}${pad(dd)}`,
+        dashed: `${y}-${pad(m + 1)}-${pad(dd)}`,
+        iso: ((d.getUTCDay() + 6) % 7) + 1, // 1 = Monday .. 7 = Sunday
+        // a Manila wall-clock time on that date, as the instant it is
+        at: (h, min = 0) => new Date(Date.UTC(y, m, dd, h - 8, min)),
+      };
+    };
+    const TOMORROW = day(1);
+    const ORDER_ID = `sched_sch1_${TOMORROW.ymd}`;
+
+    const address = (over = {}) => ({ line: '12 Rizal St', barangay: 'San Jose', city: 'Antipolo', landmark: 'Blue gate', ...over });
+    const item = (over = {}) => ({ kind: 'refill', refId: 's1_t1', qty: 3, ...over });
+    const refill = (over = {}) => ({ kind: 'refill', refId: 's1_t1', name: 'Round 5 gal Purified', qty: 3, unitPrice: 4000, ...over });
+    const addon = (over = {}) => ({ kind: 'addon', refId: 'cap', name: 'Cap', qty: 1, unitPrice: 1500, ...over });
+
+    // A schedule of 3 containers, delivery, 08:00-10:00, every day of the week, cash.
+    const scheduleDoc = (over = {}) => ({
+      buyerUid: 'b1', customerId: 'b1', customerName: 'Maria',
+      items: [item()], waterTypeId: 't1', fulfilment: 'delivery', address: address(),
+      slot: { start: '08:00', end: '10:00' }, daysOfWeek: [1, 2, 3, 4, 5, 6, 7], intervalWeeks: 1,
+      startDate: '2020-01-01', paymentMethod: 'CASH', active: true, skipDate: null,
+      createdAt: new Date(), updatedAt: new Date(), ...over,
+    });
+
+    // The order the job makes for TOMORROW from scheduleDoc(): delivery of 3 containers, 3 x 1000 fee.
+    const schedOrder = (over = {}) => ({
+      number: 'WR-0007', numberPending: false, channel: 'schedule', scheduleId: 'sch1',
+      fulfilment: 'delivery', status: 'PENDING', paymentStatus: 'UNPAID', paymentMethod: 'CASH',
+      isDemoPayment: false, lines: [refill()], subtotal: 12000, total: 15000,
+      customerId: 'b1', customerName: 'Maria', buyerUid: 'b1',
+      deliveryFee: 3000, fetchFee: 0, deposit: 0, borrowedGallons: 0,
+      createdAt: new Date(), statusHistory: [{ status: 'PENDING', at: new Date() }], stockUsed: {},
+      address: address(), slotStart: TOMORROW.at(8), slotEnd: TOMORROW.at(10), ...over,
+    });
+    const gcash = { paymentMethod: 'GCASH', paymentStatus: 'PROCESSING', isDemoPayment: true, paymentRef: 'GC-DEMO-4F7K2Q' };
+    const bookedNote = (id = ORDER_ID, over = {}) => ({
+      title: 'Your Tuesday delivery is booked', body: 'Order WR-0007 is booked for Tuesday, 08:00-10:00.',
+      orderId: id, read: false, createdAt: new Date(), ...over,
+    });
+
+    // The transaction the app runs: read the counter, create the order, advance the counter, and the
+    // buyer's "booked" note, in one commit.
+    async function create(db, order, { id = ORDER_ID, next = 8, withNote = true, noteUid = 'b1' } = {}) {
+      const b = writeBatch(db);
+      b.set(ord(db, id), clean(order));
+      b.update(counters(db), { nextOrderNumber: next, lastOrderId: id });
+      if (withNote) b.set(note(db, noteUid, 'n1'), bookedNote(id));
+      return b.commit();
+    }
+
+    beforeEach(async () => {
+      await seedOwnerList();
+      await seed(async (db) => {
+        await setDoc(doc(db, 'station', 'settings'), settings());
+        await setDoc(counters(db), { nextOrderNumber: 7 });
+        await setDoc(doc(db, 'customers', 'b1'), customerDoc('b1', { creditEnabled: true, creditLimit: 50000, balance: 30000, createdAt: new Date() }));
+        await setDoc(doc(db, 'customers', 'b2'), customerDoc('b2', { createdAt: new Date() }));
+      });
+    });
+
+    describe('schedules/{id}', () => {
+      it('a buyer creates their own schedule', async () => {
+        await assertSucceeds(setDoc(sch(buyer('b1')), scheduleDoc()));
+      });
+      it('every payment method, both fulfilments, every other week, a skip date and add-on only items', async () => {
+        for (const paymentMethod of ['CASH', 'UTANG', 'GCASH', 'MAYA']) {
+          await assertSucceeds(setDoc(sch(buyer('b1'), `p${paymentMethod}`), scheduleDoc({ paymentMethod })));
+        }
+        await assertSucceeds(setDoc(sch(buyer('b1'), 'f'), scheduleDoc({ fulfilment: 'fetch_refill', intervalWeeks: 2 })));
+        await assertSucceeds(setDoc(sch(buyer('b1'), 's'), scheduleDoc({ skipDate: '2026-12-07' })));
+        await assertSucceeds(setDoc(sch(buyer('b1'), 'a'), clean(scheduleDoc({ items: [{ kind: 'addon', refId: 'cap', qty: 2 }], waterTypeId: undefined }))));
+      });
+      it('six item lines are fine, seven are refused', async () => {
+        const six = Array.from({ length: 6 }, (_, i) => item({ refId: `s${i}_t1` }));
+        await assertSucceeds(setDoc(sch(buyer('b1')), scheduleDoc({ items: six })));
+        await assertFails(setDoc(sch(buyer('b1'), 'x'), scheduleDoc({ items: [...six, item({ refId: 's9_t1' })] })));
+      });
+      it('only for yourself: buyerUid and customerId must be your uid', async () => {
+        await assertFails(setDoc(sch(buyer('b1')), scheduleDoc({ buyerUid: 'b2' })));
+        await assertFails(setDoc(sch(buyer('b1')), scheduleDoc({ customerId: 'b2' })));
+        await assertFails(setDoc(sch(buyer('b2')), scheduleDoc()));
+        await assertFails(setDoc(sch(anon()), scheduleDoc()));
+      });
+      it('the owner cannot create, edit or delete a schedule', async () => {
+        await assertFails(setDoc(sch(owner()), scheduleDoc()));
+        await seed((db) => setDoc(sch(db), scheduleDoc()));
+        await assertFails(updateDoc(sch(owner()), { active: false }));
+        await assertFails(deleteDoc(sch(owner())));
+      });
+      it('shape: fulfilment, interval, days, payment, items, slot, dates and keys', async () => {
+        const bad = [
+          { fulfilment: 'pickup' }, { fulfilment: 'drone' },
+          { intervalWeeks: 0 }, { intervalWeeks: 3 }, { intervalWeeks: '1' },
+          { daysOfWeek: [] }, { daysOfWeek: [0] }, { daysOfWeek: [8] }, { daysOfWeek: ['MONDAY'] },
+          { daysOfWeek: [1, 2, 3, 4, 5, 6, 7, 1] }, { daysOfWeek: 1 },
+          { paymentMethod: 'BARTER' }, { paymentMethod: 'cash' },
+          { items: [] }, { items: 'three' }, { items: [item({ qty: 0 })] }, { items: [item({ qty: 1.5 })] },
+          { items: [item({ kind: 'drink' })] }, { items: [item({ refId: '' })] }, { items: [item({ extra: 1 })] },
+          { slot: { start: '10:00', end: '08:00' } }, { slot: { start: '08:00', end: '08:00' } },
+          { slot: { start: '8:00', end: '10:00' } }, { slot: { start: '08:00' } },
+          { slot: { start: '08:00', end: '10:00', extra: 1 } },
+          { startDate: '2026-1-1' }, { startDate: 20261201 }, { startDate: '2026-13-01' },
+          { skipDate: 'tomorrow' }, { skipDate: 5 },
+          { active: 'yes' }, { address: address({ line: '' }) }, { address: undefined },
+          { customerName: 'x'.repeat(101) }, { isAdmin: true }, { createdAt: 'now' }, { updatedAt: undefined },
+        ];
+        for (const over of bad) {
+          try {
+            await assertFails(setDoc(sch(buyer('b1')), clean(scheduleDoc(over))));
+          } catch (e) {
+            throw new Error(`accepted a bad schedule: ${JSON.stringify(over)}`);
+          }
+        }
+      });
+      it('reading: the buyer reads their own, not another buyer\'s; the owner reads all; anonymous nothing', async () => {
+        await seed(async (db) => {
+          await setDoc(sch(db, 's1'), scheduleDoc());
+          await setDoc(sch(db, 's2'), scheduleDoc({ buyerUid: 'b2', customerId: 'b2' }));
+        });
+        await assertSucceeds(getDoc(sch(buyer('b1'), 's1')));
+        await assertFails(getDoc(sch(buyer('b1'), 's2')));
+        await assertSucceeds(getDoc(sch(owner(), 's1')));
+        await assertSucceeds(getDoc(sch(owner(), 's2')));
+        await assertFails(getDoc(sch(anon(), 's1')));
+      });
+      it('listing: own schedules newest first, all active ones for the owner, no unfiltered buyer list', async () => {
+        await seed(async (db) => {
+          await setDoc(sch(db, 's1'), scheduleDoc());
+          await setDoc(sch(db, 's2'), scheduleDoc({ active: false }));
+          await setDoc(sch(db, 's3'), scheduleDoc({ buyerUid: 'b2', customerId: 'b2' }));
+        });
+        const mine = await assertSucceeds(getDocs(query(collection(buyer('b1'), 'schedules'),
+          where('buyerUid', '==', 'b1'), orderBy('createdAt', 'desc'))));
+        if (mine.size !== 2) throw new Error(`expected 2 own schedules, got ${mine.size}`);
+        const active = await assertSucceeds(getDocs(query(collection(owner(), 'schedules'), where('active', '==', true))));
+        if (active.size !== 2) throw new Error(`expected 2 active schedules, got ${active.size}`);
+        await assertSucceeds(getDocs(collection(owner(), 'schedules')));
+        await assertFails(getDocs(collection(buyer('b1'), 'schedules')));
+        await assertFails(getDocs(query(collection(buyer('b1'), 'schedules'), where('buyerUid', '==', 'b2'))));
+        await assertFails(getDocs(query(collection(buyer('b1'), 'schedules'), where('active', '==', true))));
+      });
+      describe('edits', () => {
+        beforeEach(() => seed(async (db) => {
+          await setDoc(sch(db, 'mine'), scheduleDoc());
+          await setDoc(sch(db, 'theirs'), scheduleDoc({ buyerUid: 'b2', customerId: 'b2' }));
+        }));
+        it('the buyer pauses, resumes, skips and un-skips their own', async () => {
+          await assertSucceeds(updateDoc(sch(buyer('b1'), 'mine'), { active: false, updatedAt: new Date() }));
+          await assertSucceeds(updateDoc(sch(buyer('b1'), 'mine'), { active: true, updatedAt: new Date() }));
+          await assertSucceeds(updateDoc(sch(buyer('b1'), 'mine'), { skipDate: '2026-12-07', updatedAt: new Date() }));
+          await assertSucceeds(updateDoc(sch(buyer('b1'), 'mine'), { skipDate: null, updatedAt: new Date() }));
+        });
+        it('the buyer replaces their own with new items, days and window', async () => {
+          await assertSucceeds(setDoc(sch(buyer('b1'), 'mine'), scheduleDoc({
+            createdAt: (await getDoc(sch(buyer('b1'), 'mine'))).data().createdAt,
+            items: [item({ qty: 5 }), { kind: 'addon', refId: 'cap', qty: 2 }], daysOfWeek: [1, 4],
+            slot: { start: '13:00', end: '15:00' }, intervalWeeks: 2,
+          })));
+        });
+        it("another buyer's schedule cannot be edited, paused or deleted", async () => {
+          await assertFails(updateDoc(sch(buyer('b1'), 'theirs'), { active: false }));
+          await assertFails(deleteDoc(sch(buyer('b1'), 'theirs')));
+          await assertFails(updateDoc(sch(anon(), 'mine'), { active: false }));
+        });
+        it('an edit cannot hand the schedule to someone else or change createdAt', async () => {
+          await assertFails(updateDoc(sch(buyer('b1'), 'mine'), { buyerUid: 'b2' }));
+          await assertFails(updateDoc(sch(buyer('b1'), 'mine'), { customerId: 'b2' }));
+          await assertFails(updateDoc(sch(buyer('b1'), 'mine'), { createdAt: new Date(0) }));
+        });
+        it('an edit that breaks the shape is refused', async () => {
+          await assertFails(updateDoc(sch(buyer('b1'), 'mine'), { daysOfWeek: [] }));
+          await assertFails(updateDoc(sch(buyer('b1'), 'mine'), { intervalWeeks: 5 }));
+          await assertFails(updateDoc(sch(buyer('b1'), 'mine'), { paymentMethod: 'BARTER' }));
+          await assertFails(updateDoc(sch(buyer('b1'), 'mine'), { extra: 1 }));
+        });
+        it('the buyer deletes their own', async () => {
+          await assertSucceeds(deleteDoc(sch(buyer('b1'), 'mine')));
+        });
+      });
+    });
+
+    describe('scheduled orders: create', () => {
+      beforeEach(() => seed((db) => setDoc(sch(db), scheduleDoc())));
+
+      it('the buyer creates tomorrow\'s order with its counter bump and booked note', async () => {
+        await assertSucceeds(create(buyer('b1'), schedOrder()));
+      });
+      it('the owner creates it too, for the buyer, with the buyer\'s booked note', async () => {
+        await assertSucceeds(create(owner(), schedOrder()));
+      });
+      it('with no booked note at all (the note is optional)', async () => {
+        await assertSucceeds(create(buyer('b1'), schedOrder(), { withNote: false }));
+      });
+      it('fetch & refill with an add-on line', async () => {
+        await seed(async (db) => {
+          await setDoc(sch(db, 'sch1'), scheduleDoc({ fulfilment: 'fetch_refill', items: [item(), { kind: 'addon', refId: 'cap', qty: 1 }] }));
+        });
+        await assertSucceeds(create(buyer('b1'), schedOrder({
+          fulfilment: 'fetch_refill', fetchFee: 3000, deliveryFee: 0, lines: [refill(), addon()], subtotal: 13500, total: 16500,
+        })));
+      });
+      it('six lines, cash', async () => {
+        await seed((db) => setDoc(sch(db, 'sch1'), scheduleDoc({ items: Array.from({ length: 6 }, (_, i) => item({ refId: `s${i}_t1`, qty: 1 })) })));
+        const lines = Array.from({ length: 6 }, (_, i) => refill({ refId: `s${i}_t1`, qty: 1 }));
+        await assertSucceeds(create(buyer('b1'), schedOrder({
+          lines, subtotal: 24000, deliveryFee: 6000, total: 30000,
+        })));
+      });
+      it('the very first order of the station creates the counter at 2 with WR-0001', async () => {
+        await seed((db) => deleteDoc(counters(db)));
+        const db = buyer('b1');
+        const b = writeBatch(db);
+        b.set(ord(db, ORDER_ID), schedOrder({ number: 'WR-0001' }));
+        b.set(counters(db), { nextOrderNumber: 2, lastOrderId: ORDER_ID });
+        await assertSucceeds(b.commit());
+      });
+      it('a UTANG schedule makes a UTANG order within the limit', async () => {
+        await seed((db) => setDoc(sch(db), scheduleDoc({ paymentMethod: 'UTANG' })));
+        await assertSucceeds(create(buyer('b1'), schedOrder({ paymentMethod: 'UTANG' }), { withNote: false }));
+      });
+      it('a UTANG schedule whose order falls back to CASH is accepted', async () => {
+        await seed((db) => setDoc(sch(db), scheduleDoc({ paymentMethod: 'UTANG' })));
+        await assertSucceeds(create(buyer('b1'), schedOrder({ paymentMethod: 'CASH' }), { withNote: false }));
+      });
+      it('utang over what is left of the limit is refused (balance 300 + 150 + more > 500)', async () => {
+        await seed(async (db) => {
+          await setDoc(sch(db), scheduleDoc({ paymentMethod: 'UTANG' }));
+          await setDoc(doc(db, 'customers', 'b1'), customerDoc('b1', { creditEnabled: true, creditLimit: 40000, balance: 30000, createdAt: new Date() }));
+        });
+        await assertFails(create(buyer('b1'), schedOrder({ paymentMethod: 'UTANG' }), { withNote: false }));
+        await assertFails(create(owner(), schedOrder({ paymentMethod: 'UTANG' }), { withNote: false, noteUid: 'b1' }));
+      });
+      it('utang with credit switched off is refused', async () => {
+        await seed(async (db) => {
+          await setDoc(sch(db, 'sch1'), scheduleDoc({ paymentMethod: 'UTANG', buyerUid: 'b2', customerId: 'b2' }));
+        });
+        await assertFails(create(buyer('b2'), schedOrder({ paymentMethod: 'UTANG', buyerUid: 'b2', customerId: 'b2' }), { withNote: false }));
+      });
+
+      describe('demo e-wallet payment (D1)', () => {
+        for (const [method, ref] of [['GCASH', 'GC-DEMO-4F7K2Q'], ['MAYA', 'MY-DEMO-4F7K2Q']]) {
+          it(`${method} schedule: the order is held as PROCESSING with a demo reference`, async () => {
+            await seed((db) => setDoc(sch(db), scheduleDoc({ paymentMethod: method })));
+            await assertSucceeds(create(buyer('b1'), schedOrder({
+              paymentMethod: method, paymentStatus: 'PROCESSING', isDemoPayment: true, paymentRef: ref,
+            })));
+          });
+          it(`${method} created by the owner is held as PROCESSING too`, async () => {
+            await seed((db) => setDoc(sch(db), scheduleDoc({ paymentMethod: method })));
+            await assertSucceeds(create(owner(), schedOrder({
+              paymentMethod: method, paymentStatus: 'PROCESSING', isDemoPayment: true, paymentRef: ref,
+            })));
+          });
+        }
+        it('PAID, UNPAID or REFUNDED at create is refused for a demo order', async () => {
+          await seed((db) => setDoc(sch(db), scheduleDoc({ paymentMethod: 'GCASH' })));
+          for (const paymentStatus of ['PAID', 'UNPAID', 'REFUNDED']) {
+            await assertFails(create(buyer('b1'), schedOrder({ ...gcash, paymentStatus })));
+          }
+        });
+        it('a missing, wrong-prefix or malformed demo reference is refused', async () => {
+          await seed((db) => setDoc(sch(db), scheduleDoc({ paymentMethod: 'GCASH' })));
+          await assertFails(create(buyer('b1'), schedOrder({ ...gcash, paymentRef: undefined })));
+          await assertFails(create(buyer('b1'), schedOrder({ ...gcash, paymentRef: 'MY-DEMO-4F7K2Q' })));
+          await assertFails(create(buyer('b1'), schedOrder({ ...gcash, paymentRef: 'real-ref' })));
+          await assertFails(create(buyer('b1'), schedOrder({ ...gcash, isDemoPayment: false })));
+        });
+        it('a cash order cannot claim PROCESSING', async () => {
+          await assertFails(create(buyer('b1'), schedOrder({ paymentStatus: 'PROCESSING' })));
+        });
+        it('the order\'s method must be the schedule\'s (no switching to an e-wallet or from one)', async () => {
+          await assertFails(create(buyer('b1'), schedOrder(gcash)));
+          await seed((db) => setDoc(sch(db), scheduleDoc({ paymentMethod: 'GCASH' })));
+          await assertFails(create(buyer('b1'), schedOrder({ paymentMethod: 'CASH' })));
+          await assertFails(create(buyer('b1'), schedOrder({ paymentMethod: 'UTANG' })));
+        });
+        it('only a UTANG schedule may fall back to CASH, not the other way round', async () => {
+          await seed((db) => setDoc(sch(db), scheduleDoc({ paymentMethod: 'CASH' })));
+          await assertFails(create(buyer('b1'), schedOrder({ paymentMethod: 'UTANG' }), { withNote: false }));
+        });
+      });
+
+      describe('the schedule it comes from', () => {
+        it('a paused schedule is refused', async () => {
+          await seed((db) => setDoc(sch(db), scheduleDoc({ active: false })));
+          await assertFails(create(buyer('b1'), schedOrder()));
+          await assertFails(create(owner(), schedOrder()));
+        });
+        it('a missing schedule is refused', async () => {
+          await seed((db) => deleteDoc(sch(db)));
+          await assertFails(create(buyer('b1'), schedOrder()));
+          await assertFails(create(owner(), schedOrder()));
+        });
+        it("another buyer's schedule is refused, for each of the two buyers", async () => {
+          await seed((db) => setDoc(sch(db, 'sch1'), scheduleDoc({ buyerUid: 'b2', customerId: 'b2' })));
+          await assertFails(create(buyer('b1'), schedOrder()));
+          await assertFails(create(buyer('b2'), schedOrder()));
+        });
+        it('a buyer cannot create an order for another buyer, even for that buyer\'s own schedule', async () => {
+          await assertFails(create(buyer('b2'), schedOrder({ buyerUid: 'b1' }), { withNote: false }));
+        });
+        it('the owner cannot attach an order to a schedule of another buyer than the order\'s buyer', async () => {
+          await assertFails(create(owner(), schedOrder({ buyerUid: 'b2', customerId: 'b2' }), { withNote: false }));
+        });
+        it('anonymous users cannot create one', async () => {
+          await assertFails(create(anon(), schedOrder(), { withNote: false }));
+        });
+        it('scheduleId must name the schedule in the order id', async () => {
+          await seed((db) => setDoc(sch(db, 'other'), scheduleDoc()));
+          await assertFails(create(buyer('b1'), schedOrder({ scheduleId: 'other' })));
+          await assertFails(create(buyer('b1'), schedOrder(), { id: `sched_other_${TOMORROW.ymd}` }));
+          await assertFails(create(buyer('b1'), schedOrder({ scheduleId: undefined }), { withNote: false }));
+        });
+      });
+
+      describe('items, fulfilment, address and window must match the schedule', () => {
+        it('different quantity, refId or kind is refused', async () => {
+          await assertFails(create(buyer('b1'), schedOrder({ lines: [refill({ qty: 4 })], subtotal: 16000, deliveryFee: 4000, total: 20000 })));
+          await assertFails(create(buyer('b1'), schedOrder({ lines: [refill({ qty: 2 })], subtotal: 8000, deliveryFee: 2000, total: 10000 })));
+          await assertFails(create(buyer('b1'), schedOrder({ lines: [refill({ refId: 's2_t1' })] })));
+          await assertFails(create(buyer('b1'), schedOrder({ lines: [{ ...refill(), kind: 'addon' }], deliveryFee: 0, total: 12000 })));
+        });
+        it('an extra or a missing line is refused', async () => {
+          await assertFails(create(buyer('b1'), schedOrder({ lines: [refill(), addon()], subtotal: 13500, total: 16500 })));
+          await seed((db) => setDoc(sch(db), scheduleDoc({ items: [item(), { kind: 'addon', refId: 'cap', qty: 1 }] })));
+          await assertFails(create(buyer('b1'), schedOrder()));
+          await assertFails(create(buyer('b1'), schedOrder({ lines: [addon(), refill()], subtotal: 13500, total: 16500 })));
+        });
+        it('a different fulfilment is refused', async () => {
+          await assertFails(create(buyer('b1'), schedOrder({ fulfilment: 'fetch_refill', fetchFee: 3000, deliveryFee: 0 })));
+          await assertFails(create(buyer('b1'), schedOrder({ fulfilment: 'pickup', address: undefined, deliveryFee: 0, total: 12000 })));
+        });
+        it('a different address is refused', async () => {
+          await assertFails(create(buyer('b1'), schedOrder({ address: address({ line: '99 Other St' }) })));
+          await assertFails(create(buyer('b1'), schedOrder({ address: address({ landmark: '' }) })));
+          await assertFails(create(buyer('b1'), schedOrder({ address: undefined })));
+        });
+        it('a different time window is refused', async () => {
+          await assertFails(create(buyer('b1'), schedOrder({ slotStart: TOMORROW.at(10), slotEnd: TOMORROW.at(12) })));
+          await assertFails(create(buyer('b1'), schedOrder({ slotEnd: TOMORROW.at(11) })));
+          await assertFails(create(buyer('b1'), schedOrder({ slotStart: TOMORROW.at(8, 30) })));
+          await assertFails(create(buyer('b1'), schedOrder({ slotStart: undefined, slotEnd: undefined })));
+          await assertFails(create(buyer('b1'), schedOrder({ slotStart: '08:00', slotEnd: '10:00' })));
+        });
+        it('the window must be on the date in the id', async () => {
+          const next = day(2);
+          await assertFails(create(buyer('b1'), schedOrder({ slotStart: next.at(8), slotEnd: next.at(10) })));
+          await assertFails(create(buyer('b1'), schedOrder({ slotEnd: day(2).at(10) })));
+        });
+      });
+
+      describe('the date in the id: today or tomorrow, a day the schedule delivers', () => {
+        const forDay = (d, over = {}) => ({
+          order: schedOrder({ slotStart: d.at(8), slotEnd: d.at(10), ...over }), id: `sched_sch1_${d.ymd}`,
+        });
+        it('the day after tomorrow is too far', async () => {
+          const { order, id } = forDay(day(2));
+          await assertFails(create(buyer('b1'), order, { id }));
+          await assertFails(create(owner(), order, { id }));
+        });
+        it('far in the future is too far', async () => {
+          const { order, id } = forDay(day(30));
+          await assertFails(create(buyer('b1'), order, { id }));
+        });
+        it('yesterday and earlier are refused (and a window that has started)', async () => {
+          const { order, id } = forDay(day(-1));
+          await assertFails(create(buyer('b1'), order, { id }));
+          await assertFails(create(buyer('b1'), schedOrder({ slotStart: new Date(Date.now() - 3600 * 1000), slotEnd: day(1).at(10) })));
+        });
+        it('an id with a date that is not the window\'s date is refused', async () => {
+          await assertFails(create(buyer('b1'), schedOrder(), { id: `sched_sch1_${day(0).ymd}` }));
+          await assertFails(create(buyer('b1'), schedOrder(), { id: `sched_sch1_${day(2).ymd}` }));
+          await assertFails(create(buyer('b1'), schedOrder(), { id: 'sched_sch1_tomorrow' }));
+          await assertFails(create(buyer('b1'), schedOrder(), { id: 'order1' }));
+        });
+        it('a weekday the schedule does not deliver on is refused', async () => {
+          const other = [1, 2, 3, 4, 5, 6, 7].filter((n) => n !== TOMORROW.iso);
+          await seed((db) => setDoc(sch(db), scheduleDoc({ daysOfWeek: other })));
+          await assertFails(create(buyer('b1'), schedOrder()));
+          await seed((db) => setDoc(sch(db), scheduleDoc({ daysOfWeek: [TOMORROW.iso] })));
+          await assertSucceeds(create(buyer('b1'), schedOrder()));
+        });
+        it('the skipped date is refused, another skip date is not', async () => {
+          await seed((db) => setDoc(sch(db), scheduleDoc({ skipDate: TOMORROW.dashed })));
+          await assertFails(create(buyer('b1'), schedOrder()));
+          await assertFails(create(owner(), schedOrder()));
+          await seed((db) => setDoc(sch(db), scheduleDoc({ skipDate: day(5).dashed })));
+          await assertSucceeds(create(buyer('b1'), schedOrder()));
+        });
+        it('before the schedule\'s start date is refused', async () => {
+          await seed((db) => setDoc(sch(db), scheduleDoc({ startDate: day(2).dashed })));
+          await assertFails(create(buyer('b1'), schedOrder()));
+          await seed((db) => setDoc(sch(db), scheduleDoc({ startDate: TOMORROW.dashed })));
+          await assertSucceeds(create(buyer('b1'), schedOrder()));
+        });
+      });
+
+      describe('duplicates', () => {
+        it('a second create of the same id is refused, by the buyer and by the owner', async () => {
+          await assertSucceeds(create(buyer('b1'), schedOrder()));
+          await assertFails(create(buyer('b1'), schedOrder({ number: 'WR-0008' }), { next: 9, withNote: false }));
+          await assertFails(create(owner(), schedOrder({ number: 'WR-0008' }), { next: 9, withNote: false }));
+        });
+        it('the same, when the first one was created by the other phone', async () => {
+          await assertSucceeds(create(owner(), schedOrder()));
+          await assertFails(create(buyer('b1'), schedOrder({ number: 'WR-0008' }), { next: 9, withNote: false }));
+        });
+        it('an id that already exists as a cancelled order cannot be created again', async () => {
+          await seed((db) => setDoc(ord(db, ORDER_ID), clean(schedOrder({
+            status: 'CANCELLED', cancelledAt: new Date(),
+            statusHistory: [{ status: 'PENDING', at: new Date() }, { status: 'CANCELLED', at: new Date() }],
+          }))));
+          await assertFails(create(buyer('b1'), schedOrder({ number: 'WR-0008' }), { next: 9, withNote: false }));
+        });
+      });
+
+      describe('numbers, money and shape', () => {
+        it('the counter must move by exactly one, and name the order', async () => {
+          const db = buyer('b1');
+          const noBump = writeBatch(db);
+          noBump.set(ord(db, ORDER_ID), schedOrder());
+          await assertFails(noBump.commit());
+          await assertFails(create(buyer('b1'), schedOrder(), { next: 9 }));
+          await assertFails(create(buyer('b1'), schedOrder({ number: 'WR-0008' })));
+          await assertFails(create(buyer('b1'), schedOrder({ number: 'OFF-4F7K2Q', numberPending: true })));
+          const wrongLast = writeBatch(db);
+          wrongLast.set(ord(db, ORDER_ID), schedOrder());
+          wrongLast.update(counters(db), { nextOrderNumber: 8, lastOrderId: 'somethingElse' });
+          await assertFails(wrongLast.commit());
+        });
+        it('fees, subtotal and total must add up', async () => {
+          await assertFails(create(buyer('b1'), schedOrder({ total: 12000 })));
+          await assertFails(create(buyer('b1'), schedOrder({ deliveryFee: 1000, total: 13000 })));
+          await assertFails(create(buyer('b1'), schedOrder({ subtotal: 100, total: 3100 })));
+          await assertFails(create(buyer('b1'), schedOrder({ fetchFee: 3000, total: 18000 })));
+        });
+        it('no deposit and no borrowed gallons on a schedule', async () => {
+          await assertFails(create(buyer('b1'), schedOrder({ borrowedGallons: 1, deposit: 15000, total: 30000 })));
+          await assertFails(create(owner(), schedOrder({ borrowedGallons: 1, deposit: 15000, total: 30000 })));
+        });
+        it('status, history, number flag, keys and a one-off channel are refused', async () => {
+          await assertFails(create(buyer('b1'), schedOrder({ status: 'ACCEPTED' })));
+          await assertFails(create(buyer('b1'), schedOrder({ statusHistory: [] })));
+          await assertFails(create(buyer('b1'), schedOrder({ numberPending: true })));
+          await assertFails(create(buyer('b1'), schedOrder({ isAdmin: true })));
+          await assertFails(create(buyer('b1'), schedOrder({ cancelledAt: new Date() })));
+          await assertFails(create(buyer('b1'), schedOrder({ stockUsed: { water: 1000 } })));
+          await assertFails(create(buyer('b1'), schedOrder({ channel: 'app' })));
+        });
+        it('worst case for the 1000-expression budget: 6 lines, utang, owner as the creator', async () => {
+          await seed(async (db) => {
+            await setDoc(sch(db), scheduleDoc({ paymentMethod: 'UTANG', items: Array.from({ length: 6 }, (_, i) => item({ refId: `s${i}_t1`, qty: 1 })) }));
+            await setDoc(doc(db, 'customers', 'b1'), customerDoc('b1', { creditEnabled: true, creditLimit: 100000, balance: 0, createdAt: new Date() }));
+          });
+          const lines = Array.from({ length: 6 }, (_, i) => refill({ refId: `s${i}_t1`, qty: 1 }));
+          await assertSucceeds(create(owner(), schedOrder({
+            paymentMethod: 'UTANG', lines, subtotal: 24000, deliveryFee: 6000, total: 30000,
+          })));
+        });
+        it('worst case for the owner with a demo e-wallet: 6 lines, PROCESSING, fetch & refill', async () => {
+          await seed((db) => setDoc(sch(db), scheduleDoc({
+            paymentMethod: 'MAYA', fulfilment: 'fetch_refill',
+            items: Array.from({ length: 6 }, (_, i) => item({ refId: `s${i}_t1`, qty: 1 })),
+          })));
+          const lines = Array.from({ length: 6 }, (_, i) => refill({ refId: `s${i}_t1`, qty: 1 }));
+          await assertSucceeds(create(owner(), schedOrder({
+            fulfilment: 'fetch_refill', fetchFee: 6000, deliveryFee: 0, lines, subtotal: 24000, total: 30000,
+            paymentMethod: 'MAYA', paymentStatus: 'PROCESSING', isDemoPayment: true, paymentRef: 'MY-DEMO-ABCD12',
+          })));
+        });
+        it('worst case for a buyer: 6 lines, utang', async () => {
+          await seed(async (db) => {
+            await setDoc(sch(db), scheduleDoc({ paymentMethod: 'UTANG', items: Array.from({ length: 6 }, (_, i) => item({ refId: `s${i}_t1`, qty: 1 })) }));
+            await setDoc(doc(db, 'customers', 'b1'), customerDoc('b1', { creditEnabled: true, creditLimit: 100000, balance: 0, createdAt: new Date() }));
+          });
+          const lines = Array.from({ length: 6 }, (_, i) => refill({ refId: `s${i}_t1`, qty: 1 }));
+          await assertSucceeds(create(buyer('b1'), schedOrder({
+            paymentMethod: 'UTANG', lines, subtotal: 24000, deliveryFee: 6000, total: 30000,
+          })));
+        });
+        it('a buyer cannot move the counter for a scheduled order of someone else', async () => {
+          const db = buyer('b2');
+          const b = writeBatch(db);
+          b.set(ord(db, ORDER_ID), schedOrder());
+          b.update(counters(db), { nextOrderNumber: 8, lastOrderId: ORDER_ID });
+          await assertFails(b.commit());
+        });
+      });
+
+      describe('the booked note', () => {
+        it('the buyer writes it in the commit that creates the order', async () => {
+          await assertSucceeds(create(buyer('b1'), schedOrder()));
+        });
+        it('the owner writes it in the commit that creates the order', async () => {
+          await assertSucceeds(create(owner(), schedOrder()));
+        });
+        it('a note for another buyer\'s order, or for no new order, is refused', async () => {
+          await assertFails(create(buyer('b1'), schedOrder(), { noteUid: 'b2' }));
+          await seed((db) => setDoc(ord(db, ORDER_ID), clean(schedOrder())));
+          await assertFails(setDoc(note(buyer('b1'), 'b1', 'n9'), bookedNote(ORDER_ID)));
+          await assertFails(setDoc(note(owner(), 'b1', 'n9'), bookedNote(ORDER_ID)));
+        });
+        it('a note on a one-off order id is refused (that is the owner-status-change path only)', async () => {
+          await assertFails(setDoc(note(buyer('b1'), 'b1', 'n9'), bookedNote('o1')));
+        });
+        it('the note must be unread with a title, a time and a short body', async () => {
+          const db = buyer('b1');
+          for (const over of [{ read: true }, { title: '' }, { body: 'x'.repeat(501) }, { createdAt: 'now' }, { extra: 1 }]) {
+            const b = writeBatch(db);
+            b.set(ord(db, ORDER_ID), schedOrder());
+            b.update(counters(db), { nextOrderNumber: 8, lastOrderId: ORDER_ID });
+            b.set(note(db, 'b1', 'n1'), bookedNote(ORDER_ID, over));
+            await assertFails(b.commit());
+          }
+        });
+      });
+    });
+
+    describe('skipped notes (users/{uid}/notifications/skip_*)', () => {
+      const skipId = `skip_sch1_${TOMORROW.ymd}`;
+      const skipNote = (over = {}) => clean({
+        title: 'Your Tuesday delivery was skipped', body: 'We did not book Tuesday: the station is closed that day.',
+        read: false, createdAt: new Date(), ...over,
+      });
+      it('the buyer writes their own, with no order', async () => {
+        await assertSucceeds(setDoc(note(buyer('b1'), 'b1', skipId), skipNote()));
+      });
+      it('the owner writes one for a buyer', async () => {
+        await assertSucceeds(setDoc(note(owner(), 'b1', skipId), skipNote()));
+      });
+      it('orderId may be an explicit null', async () => {
+        await assertSucceeds(setDoc(note(buyer('b1'), 'b1', skipId), skipNote({ orderId: null })));
+      });
+      it('a buyer cannot write a note into another buyer\'s inbox', async () => {
+        await assertFails(setDoc(note(buyer('b2'), 'b1', skipId), skipNote()));
+        await assertFails(setDoc(note(anon(), 'b1', skipId), skipNote()));
+      });
+      it('only ids that start with skip_ are allowed without an order change', async () => {
+        await assertFails(setDoc(note(buyer('b1'), 'b1', 'n1'), skipNote()));
+        await assertFails(setDoc(note(buyer('b1'), 'b1', 'skip'), skipNote()));
+        await assertFails(setDoc(note(owner(), 'b1', 'n1'), skipNote()));
+      });
+      it('a note that names an order, is read, is too long or has extra keys is refused', async () => {
+        await assertFails(setDoc(note(buyer('b1'), 'b1', skipId), skipNote({ orderId: 'o1' })));
+        await assertFails(setDoc(note(buyer('b1'), 'b1', skipId), skipNote({ read: true })));
+        await assertFails(setDoc(note(buyer('b1'), 'b1', skipId), skipNote({ title: '' })));
+        await assertFails(setDoc(note(buyer('b1'), 'b1', skipId), skipNote({ title: 'x'.repeat(201) })));
+        await assertFails(setDoc(note(buyer('b1'), 'b1', skipId), skipNote({ body: 'x'.repeat(201) })));
+        await assertFails(setDoc(note(buyer('b1'), 'b1', skipId), skipNote({ body: 5 })));
+        await assertFails(setDoc(note(buyer('b1'), 'b1', skipId), skipNote({ createdAt: 'now' })));
+        await assertFails(setDoc(note(buyer('b1'), 'b1', skipId), skipNote({ extra: 1 })));
+        await assertFails(setDoc(note(buyer('b1'), 'b1', skipId), skipNote({ title: undefined })));
+      });
+      it('a skip note can be created once and then only marked read (a second create is an update)', async () => {
+        await assertSucceeds(setDoc(note(buyer('b1'), 'b1', skipId), skipNote()));
+        await assertFails(setDoc(note(buyer('b1'), 'b1', skipId), skipNote({ title: 'Changed' })));
+        await assertSucceeds(updateDoc(note(buyer('b1'), 'b1', skipId), { read: true }));
+        await assertFails(deleteDoc(note(buyer('b1'), 'b1', skipId)));
+      });
+    });
+
+    describe('held demo payments: cancel, decline and complete', () => {
+      const T = (n) => new Date(1760000000000 + n * 60000);
+      const held = (over = {}) => clean(schedOrder({
+        ...gcash, createdAt: T(0), statusHistory: [{ status: 'PENDING', at: T(0) }], ...over,
+      }));
+      const oneOff = (over = {}) => held({
+        channel: 'app', scheduleId: undefined, ...over,
+      });
+      const cancelPatch = (over = {}) => ({
+        status: 'CANCELLED', cancelledAt: new Date(),
+        statusHistory: [{ status: 'PENDING', at: T(0) }, { status: 'CANCELLED', at: new Date() }], ...over,
+      });
+      const declinePatch = (over = {}) => ({
+        status: 'DECLINED', declineReason: 'OUT_OF_STOCK',
+        statusHistory: [{ status: 'PENDING', at: T(0) }, { status: 'DECLINED', at: new Date() }], ...over,
+      });
+      const kinds = [['one-off app order', oneOff], ['scheduled order', held]];
+
+      for (const [label, make] of kinds) {
+        describe(label, () => {
+          beforeEach(() => seed(async (db) => {
+            await setDoc(ord(db, 'h1'), make());
+            await setDoc(ord(db, 'c1'), make({ paymentMethod: 'CASH', paymentStatus: 'UNPAID', isDemoPayment: false, paymentRef: undefined }));
+            await setDoc(ord(db, 'l1'), make({ paymentStatus: 'PAID' })); // an older order, PAID when placed
+          }));
+
+          it('the buyer cancels it and the held payment flips PROCESSING -> REFUNDED', async () => {
+            await assertSucceeds(updateDoc(ord(buyer('b1'), 'h1'), cancelPatch({ paymentStatus: 'REFUNDED' })));
+          });
+          it('cancelling a held order without refunding it is refused', async () => {
+            await assertFails(updateDoc(ord(buyer('b1'), 'h1'), cancelPatch()));
+            await assertFails(updateDoc(ord(buyer('b1'), 'h1'), cancelPatch({ paymentStatus: 'PROCESSING' })));
+          });
+          it('any other payment change on a cancel is refused', async () => {
+            for (const paymentStatus of ['PAID', 'UNPAID', 'ON_CREDIT']) {
+              await assertFails(updateDoc(ord(buyer('b1'), 'h1'), cancelPatch({ paymentStatus })));
+            }
+            await assertFails(updateDoc(ord(buyer('b1'), 'h1'), cancelPatch({ paymentStatus: 'REFUNDED', paymentMethod: 'CASH' })));
+            await assertFails(updateDoc(ord(buyer('b1'), 'h1'), cancelPatch({ paymentStatus: 'REFUNDED', paymentRef: 'GC-DEMO-ZZZZ' })));
+            await assertFails(updateDoc(ord(buyer('b1'), 'h1'), cancelPatch({ paymentStatus: 'REFUNDED', total: 1 })));
+          });
+          it('a cash order cannot be flipped to REFUNDED, and stays as it is on cancel', async () => {
+            await assertFails(updateDoc(ord(buyer('b1'), 'c1'), cancelPatch({ paymentStatus: 'REFUNDED' })));
+            await assertSucceeds(updateDoc(ord(buyer('b1'), 'c1'), cancelPatch()));
+          });
+          it('an older PAID demo order is cancelled as before, staying PAID', async () => {
+            await assertSucceeds(updateDoc(ord(buyer('b1'), 'l1'), cancelPatch()));
+            await seed((db) => setDoc(ord(db, 'l2'), make({ paymentStatus: 'PAID' })));
+            await assertFails(updateDoc(ord(buyer('b1'), 'l2'), cancelPatch({ paymentStatus: 'REFUNDED' })));
+          });
+          it('another buyer cannot cancel it', async () => {
+            await assertFails(updateDoc(ord(buyer('b2'), 'h1'), cancelPatch({ paymentStatus: 'REFUNDED' })));
+          });
+          it('the owner declines it and the held payment flips PROCESSING -> REFUNDED', async () => {
+            await assertSucceeds(updateDoc(ord(owner(), 'h1'), declinePatch({ paymentStatus: 'REFUNDED' })));
+          });
+          it('declining a held order without refunding it, or with another payment, is refused', async () => {
+            await assertFails(updateDoc(ord(owner(), 'h1'), declinePatch()));
+            for (const paymentStatus of ['PAID', 'UNPAID', 'PROCESSING']) {
+              await assertFails(updateDoc(ord(owner(), 'h1'), declinePatch({ paymentStatus })));
+            }
+            await assertFails(updateDoc(ord(owner(), 'c1'), declinePatch({ paymentStatus: 'REFUNDED' })));
+            await assertSucceeds(updateDoc(ord(owner(), 'c1'), declinePatch()));
+            await assertSucceeds(updateDoc(ord(owner(), 'l1'), declinePatch()));
+          });
+          it('a buyer cannot decline, and the owner\'s cancel is not a thing', async () => {
+            await assertFails(updateDoc(ord(buyer('b1'), 'h1'), declinePatch({ paymentStatus: 'REFUNDED' })));
+            await assertFails(updateDoc(ord(owner(), 'h1'), cancelPatch({ paymentStatus: 'REFUNDED' })));
+          });
+          it('the owner cannot refund a held payment on a step that is not a decline', async () => {
+            await assertFails(updateDoc(ord(owner(), 'h1'), {
+              status: 'ACCEPTED', paymentStatus: 'REFUNDED',
+              statusHistory: [{ status: 'PENDING', at: T(0) }, { status: 'ACCEPTED', at: new Date() }],
+            }));
+          });
+        });
+      }
+
+      describe('completion', () => {
+        const out = (id, over = {}) => seed((db) => setDoc(ord(db, id), held({
+          status: 'OUT_FOR_DELIVERY',
+          statusHistory: ['PENDING', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY'].map((status, i) => ({ status, at: T(i) })),
+          ...over,
+        })));
+        const doneAt = ['PENDING', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY'].map((status, i) => ({ status, at: T(i) }));
+        const complete = (over = {}) => ({
+          status: 'COMPLETED', statusHistory: [...doneAt, { status: 'COMPLETED', at: new Date() }],
+          paymentStatus: 'PAID', stockUsed: {}, ...over,
+        });
+        beforeEach(() => seed((db) => setDoc(doc(db, 'inventory', 'water'), { name: 'Water', unit: 'liters', onHandMilli: 500000 })));
+
+        it('the owner completes a held scheduled order: PROCESSING -> PAID', async () => {
+          await out('s1');
+          await assertSucceeds(updateDoc(ord(owner(), 's1'), complete()));
+        });
+        it('the owner completes a held one-off order: PROCESSING -> PAID', async () => {
+          await out('s1', { channel: 'app', scheduleId: undefined });
+          await assertSucceeds(updateDoc(ord(owner(), 's1'), complete()));
+        });
+        it('Maya too', async () => {
+          await out('s1', { paymentMethod: 'MAYA', paymentRef: 'MY-DEMO-ABCD' });
+          await assertSucceeds(updateDoc(ord(owner(), 's1'), complete()));
+        });
+        it('an older PAID demo order stays PAID on completion', async () => {
+          await out('s1', { paymentStatus: 'PAID' });
+          await assertSucceeds(updateDoc(ord(owner(), 's1'), complete()));
+        });
+        it('completing with the payment left PROCESSING, UNPAID, REFUNDED or ON_CREDIT is refused', async () => {
+          await out('s1');
+          for (const paymentStatus of ['PROCESSING', 'UNPAID', 'REFUNDED', 'ON_CREDIT']) {
+            await assertFails(updateDoc(ord(owner(), 's1'), complete({ paymentStatus })));
+          }
+        });
+        it('completing cannot change the method or the reference of a demo order', async () => {
+          await out('s1');
+          await assertFails(updateDoc(ord(owner(), 's1'), complete({ paymentMethod: 'CASH' })));
+          await assertFails(updateDoc(ord(owner(), 's1'), complete({ paymentMethod: 'MAYA' })));
+          await assertFails(updateDoc(ord(owner(), 's1'), complete({ paymentRef: 'GC-DEMO-ZZZZ' })));
+          await assertFails(updateDoc(ord(owner(), 's1'), complete({ total: 1 })));
+        });
+        it('a buyer cannot complete it', async () => {
+          await out('s1');
+          await assertFails(updateDoc(ord(buyer('b1'), 's1'), complete()));
+        });
+        it('the owner moves a scheduled order along the same steps as an app order', async () => {
+          await seed((db) => setDoc(ord(db, 's2'), held()));
+          await assertSucceeds(updateDoc(ord(owner(), 's2'), {
+            status: 'ACCEPTED', statusHistory: [{ status: 'PENDING', at: T(0) }, { status: 'ACCEPTED', at: new Date() }],
+          }));
+        });
+        it('the owner voids a completed scheduled order', async () => {
+          await seed((db) => setDoc(ord(db, 's3'), held({
+            status: 'COMPLETED', paymentStatus: 'PAID',
+            statusHistory: [...doneAt, { status: 'COMPLETED', at: T(5) }],
+          })));
+          await assertSucceeds(updateDoc(ord(owner(), 's3'), {
+            status: 'VOIDED', voidReason: 'WRONG_ITEM', voidNote: '', voidedAt: new Date(),
+            statusHistory: [...doneAt, { status: 'COMPLETED', at: T(5) }, { status: 'VOIDED', at: new Date() }],
+          }));
+        });
       });
     });
   });

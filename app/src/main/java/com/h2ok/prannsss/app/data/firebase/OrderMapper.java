@@ -163,7 +163,8 @@ public final class OrderMapper {
 
     /**
      * Returns only the fields that change when the owner declines an order: status, history, the
-     * decline reason and its note (the note is left out when empty).
+     * decline reason and its note (the note is left out when empty), plus {@code paymentStatus:
+     * REFUNDED} when a held (PROCESSING) demo payment is released.
      *
      * @param order the declined order
      * @return a mutable map; empty when the order is not declined
@@ -178,6 +179,7 @@ public final class OrderMapper {
         map.put(FirestorePaths.STATUS, order.getStatus().name());
         map.put(FirestorePaths.STATUS_HISTORY, historyToList(order.getStatusHistory()));
         map.putAll(declineExtras(order));
+        putRefund(map, order);
         return map;
     }
 
@@ -229,7 +231,8 @@ public final class OrderMapper {
 
     /**
      * Returns only the fields that change when a buyer cancels: status, cancel time and the status
-     * history. Empty when the order is not cancelled.
+     * history, plus {@code paymentStatus: REFUNDED} when a held (PROCESSING) demo payment is released.
+     * Empty when the order is not cancelled.
      *
      * @param order the cancelled order
      * @return a mutable map
@@ -244,7 +247,15 @@ public final class OrderMapper {
         map.put(FirestorePaths.STATUS, order.getStatus().name());
         map.put(FirestorePaths.CANCELLED_AT, FieldCodec.timestamp(order.getCancelledAt()));
         map.put(FirestorePaths.STATUS_HISTORY, historyToList(order.getStatusHistory()));
+        putRefund(map, order);
         return map;
+    }
+
+    /** A held (PROCESSING) demo payment that was released is written as REFUNDED with the status. */
+    private static void putRefund(Map<String, Object> map, Order order) {
+        if (order.getPaymentStatus() == PaymentStatus.REFUNDED) {
+            map.put(FirestorePaths.PAYMENT_STATUS, order.getPaymentStatus().name());
+        }
     }
 
     /**

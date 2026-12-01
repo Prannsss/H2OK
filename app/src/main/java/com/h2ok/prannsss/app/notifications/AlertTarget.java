@@ -6,6 +6,9 @@ public enum AlertTarget {
     /** The buyer's tracking screen of one order. */
     BUYER_TRACKING,
 
+    /** The buyer's Schedules tab (a reminder about a delivery whose order is not created yet). */
+    BUYER_SCHEDULES,
+
     /** The owner's Orders tab. */
     OWNER_ORDERS
 }
