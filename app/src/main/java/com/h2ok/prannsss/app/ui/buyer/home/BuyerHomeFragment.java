@@ -11,8 +11,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
 
 import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.notifications.NotificationPermissionPrefs;
+import com.h2ok.prannsss.app.notifications.NotificationPermissionPrompter;
+import com.h2ok.prannsss.app.ui.buyer.inbox.UnreadCountViewModel;
 import com.h2ok.prannsss.app.ui.buyer.BuyerNavigator;
 import com.h2ok.prannsss.app.databinding.FragmentBuyerHomeBinding;
 
@@ -32,6 +36,11 @@ public class BuyerHomeFragment extends Fragment implements BuyerHomeScreen.Host 
     @Inject
     Clock clock;
 
+    @Inject
+    NotificationPermissionPrefs permissionPrefs;
+
+    private NotificationPermissionPrompter permissionPrompter;
+
     private final Handler ticker = new Handler(Looper.getMainLooper());
     private FragmentBuyerHomeBinding binding;
     private BuyerHomeViewModel viewModel;
@@ -42,6 +51,12 @@ public class BuyerHomeFragment extends Fragment implements BuyerHomeScreen.Host 
             ticker.postDelayed(this, viewModel.millisUntilNextMinute());
         }
     };
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        permissionPrompter = NotificationPermissionPrompter.create(this, permissionPrefs);
+    }
 
     @NonNull
     @Override
@@ -56,6 +71,9 @@ public class BuyerHomeFragment extends Fragment implements BuyerHomeScreen.Host 
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(BuyerHomeViewModel.class);
         BuyerHomeScreen.bind(binding, viewModel, getViewLifecycleOwner(), this, clock);
+        permissionPrompter.bind(binding.buyerHomePermissionCard);
+        new ViewModelProvider(this).get(UnreadCountViewModel.class).getUnreadCount()
+                .observe(getViewLifecycleOwner(), count -> binding.buyerHomeBell.setUnreadCount(count));
     }
 
     @Override
@@ -94,4 +112,9 @@ public class BuyerHomeFragment extends Fragment implements BuyerHomeScreen.Host 
         BuyerNavigator.openNewOrder(this, null);
     }
 
+    /** Opens the notification inbox. */
+    @Override
+    public void openInbox() {
+        NavHostFragment.findNavController(this).navigate(R.id.actionGlobalInbox);
+    }
 }

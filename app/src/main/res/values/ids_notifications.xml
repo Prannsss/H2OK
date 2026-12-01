@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The owner's Orders tab once the graph is wired; OwnerActivity selects it from a notification tap. -->
+    <item name="navOwnerOrders" type="id" />
+</resources>

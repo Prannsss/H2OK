@@ -1,5 +1,6 @@
 package com.h2ok.prannsss.app.ui.buyer;
 
+import android.content.Intent;
 import android.os.Bundle;
 
 import androidx.activity.EdgeToEdge;
@@ -15,6 +16,7 @@ import androidx.navigation.ui.NavigationUI;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.ActivityBuyerBinding;
+import com.h2ok.prannsss.app.notifications.NotificationIntents;
 import com.h2ok.prannsss.app.ui.common.EdgeToEdgeInsets;
 import com.h2ok.prannsss.app.ui.common.appearance.AppearanceViewModel;
 
@@ -28,6 +30,7 @@ import dagger.hilt.android.AndroidEntryPoint;
 public class BuyerActivity extends AppCompatActivity {
 
     private ActivityBuyerBinding binding;
+    private NavController navController;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -38,13 +41,35 @@ public class BuyerActivity extends AppCompatActivity {
         EdgeToEdgeInsets.applyToShell(binding.buyerRoot, binding.buyerBottomNav);
 
         Fragment host = getSupportFragmentManager().findFragmentById(binding.buyerNavHost.getId());
-        NavController navController = ((NavHostFragment) host).getNavController();
+        navController = ((NavHostFragment) host).getNavController();
         NavigationUI.setupWithNavController(binding.buyerBottomNav.getNavigationView(), navController);
         // The new-order flow is a focused, full-screen task: the tabs hide until it ends.
         navController.addOnDestinationChangedListener((controller, destination, args) ->
                 binding.buyerBottomNav.setSuppressed(isInOrderFlow(destination)));
         new ViewModelProvider(this).get(AppearanceViewModel.class).getAppearance()
                 .observe(this, binding.buyerBottomNav::setAppearance);
+        if (savedInstanceState == null) {
+            openTrackingFromNotification(getIntent());
+        }
+    }
+
+    @Override
+    protected void onNewIntent(@NonNull Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        openTrackingFromNotification(intent);
+    }
+
+    /** A tap on a status notification carries the order id: open that order's tracking screen. */
+    private void openTrackingFromNotification(@Nullable Intent intent) {
+        if (intent == null) {
+            return;
+        }
+        String orderId = NotificationIntents.trackingOrderId(intent);
+        NotificationIntents.consume(intent);
+        if (orderId != null) {
+            BuyerNavigator.openTracking(navController, orderId);
+        }
     }
 
     private static boolean isInOrderFlow(@NonNull NavDestination destination) {

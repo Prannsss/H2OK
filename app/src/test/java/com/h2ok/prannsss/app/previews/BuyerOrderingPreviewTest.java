@@ -319,6 +319,10 @@ public class BuyerOrderingPreviewTest {
         @Override
         public void openNewOrder() {
         }
+
+        @Override
+        public void openInbox() {
+        }
     }
 
     private static final class IdleOrdersHost implements OrdersScreen.Host {
