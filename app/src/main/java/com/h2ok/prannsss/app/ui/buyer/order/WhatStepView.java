@@ -101,12 +101,31 @@ public class WhatStepView extends LinearLayout {
      */
     public void render(@NonNull NewOrderState state) {
         Objects.requireNonNull(state, "state");
+        render(state.getSizes(), state.getWaterTypes(), state.getAddons(), state.getIssue(),
+                state.getDraft().isEmpty());
+    }
+
+    /**
+     * Draws step 1 from its parts, for screens that build an order without a {@link NewOrderState}
+     * (the schedule editor).
+     *
+     * @param sizes the container size rows
+     * @param waterTypes the water type choices
+     * @param addons the add-on rows
+     * @param issue why the items cannot be used, or null
+     * @param empty true when nothing is chosen yet
+     */
+    public void render(@NonNull List<OrderSizeRow> sizes, @NonNull List<OrderTypeOption> waterTypes,
+            @NonNull List<OrderAddonRow> addons, @Nullable DraftIssue issue, boolean empty) {
+        Objects.requireNonNull(sizes, "sizes");
+        Objects.requireNonNull(waterTypes, "waterTypes");
+        Objects.requireNonNull(addons, "addons");
         rendering = true;
         try {
-            renderSizes(state.getSizes());
-            renderWater(state);
-            renderAddons(state.getAddons());
-            renderMessage(state);
+            renderSizes(sizes);
+            renderWater(waterTypes);
+            renderAddons(addons);
+            renderMessage(issue, empty);
         } finally {
             rendering = false;
         }
@@ -158,10 +177,10 @@ public class WhatStepView extends LinearLayout {
                 : R.string.order_size_price_each, PesoFormatter.format(price));
     }
 
-    private void renderWater(NewOrderState state) {
+    private void renderWater(List<OrderTypeOption> waterTypes) {
         List<ChoiceGroupView.Choice> choices = new ArrayList<>();
         boolean anyDisabled = false;
-        for (OrderTypeOption type : state.getWaterTypes()) {
+        for (OrderTypeOption type : waterTypes) {
             choices.add(new ChoiceGroupView.Choice(type.getId(), type.getName(), type.isEnabled(),
                     type.isSelected()));
             anyDisabled |= !type.isEnabled();
@@ -213,9 +232,8 @@ public class WhatStepView extends LinearLayout {
         return item;
     }
 
-    private void renderMessage(NewOrderState state) {
+    private void renderMessage(@Nullable DraftIssue issue, boolean empty) {
         Context context = getContext();
-        DraftIssue issue = state.getIssue();
         int color = com.google.android.material.R.attr.colorOnSurfaceVariant;
         String text = null;
         if (issue != null) {
@@ -231,7 +249,7 @@ public class WhatStepView extends LinearLayout {
                     text = context.getString(R.string.order_issue_not_offered);
                     break;
             }
-        } else if (state.getDraft().isEmpty()) {
+        } else if (empty) {
             text = context.getString(R.string.order_what_empty);
         }
         binding.whatMessage.setText(text);

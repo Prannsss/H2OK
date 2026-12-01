@@ -30,15 +30,7 @@
         app:popUpTo="@id/navBuyerOrder"
         app:popUpToInclusive="true" />
 
-    <fragment
-        android:id="@+id/buyerSchedulesFragment"
-        android:name="com.h2ok.prannsss.app.ui.common.ComingSoonFragment"
-        android:label="@string/buyer_tab_schedules">
-        <argument
-            android:name="titleRes"
-            android:defaultValue="@string/buyer_tab_schedules"
-            app:argType="reference" />
-    </fragment>
+    <include app:graph="@navigation/nav_buyer_schedules" />
 
     <navigation
         android:id="@+id/buyerProfileGraph"

@@ -79,6 +79,15 @@ public final class OrderCardModel {
     }
 
     /**
+     * Tells whether a buyer's schedule created the order.
+     *
+     * @return true for the "Scheduled" tag
+     */
+    public boolean isScheduled() {
+        return order.isScheduled();
+    }
+
+    /**
      * Returns the one action the card offers.
      *
      * @return the action, or null for a finished order

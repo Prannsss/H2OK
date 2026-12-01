@@ -34,6 +34,7 @@ import com.h2ok.prannsss.app.domain.model.StockMovement;
 import com.h2ok.prannsss.app.domain.model.StockMovementType;
 import com.h2ok.prannsss.app.domain.model.VoidReason;
 import com.h2ok.prannsss.app.domain.order.CompletionResult;
+import com.h2ok.prannsss.app.domain.order.StatusNotice;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -86,7 +87,16 @@ import javax.inject.Inject;
  * {@link #advance}, {@link #decline}, {@link #complete}, {@link #setRiderNote} and {@link #voidSale}
  * for an app order are delegated to {@link OwnerOrderActions}: one transaction each, online only
  * (see that class for why), with the buyer's notification written in the same commit.
- * {@link #observeQueue} listens to the app orders of the last {@link #QUEUE_WINDOW_DAYS} days.
+ * {@link #observeQueue} listens to the app and schedule orders of the last
+ * {@link #QUEUE_WINDOW_DAYS} days.
+ *
+ * <h2>Scheduled orders and held demo payments (Stage 6)</h2>
+ * {@link #createScheduledOrder} is delegated to {@link ScheduledOrderWriter} (one create-if-absent
+ * transaction, online only). A demo GCash / Maya payment is held as PROCESSING when the order is
+ * placed; {@link #cancelOrder} (and the owner's decline) write {@code paymentStatus: REFUNDED} together
+ * with the status change because {@link OrderMapper#cancelFields} and
+ * {@link OrderMapper#declineFields} include it when the domain moved it, and completion writes PAID
+ * ({@link OrderMapper#completeFields}).
  */
 public final class FirestoreOrderRepository implements OrderRepository {
 
@@ -102,6 +112,7 @@ public final class FirestoreOrderRepository implements OrderRepository {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final LocalWriteAck writeAck = new LocalWriteAck(mainHandler);
     private final OwnerOrderActions ownerActions;
+    private final ScheduledOrderWriter scheduledOrders;
 
     /**
      * Creates the repository.
@@ -111,12 +122,14 @@ public final class FirestoreOrderRepository implements OrderRepository {
      * @param saleReversal computes what a void reverses
      * @param clock gives the time of a void and today's date
      * @param ownerActions the owner's transactional actions on app orders
+     * @param scheduledOrders creates the orders schedules make (create-if-absent)
      */
     @Inject
     public FirestoreOrderRepository(@NonNull FirebaseFirestore db, @NonNull NetworkStatus network,
             @NonNull SaleReversal saleReversal, @NonNull Clock clock,
-            @NonNull OwnerOrderActions ownerActions) {
+            @NonNull OwnerOrderActions ownerActions, @NonNull ScheduledOrderWriter scheduledOrders) {
         this.ownerActions = Objects.requireNonNull(ownerActions, "ownerActions");
+        this.scheduledOrders = Objects.requireNonNull(scheduledOrders, "scheduledOrders");
         this.db = Objects.requireNonNull(db, "db");
         this.network = Objects.requireNonNull(network, "network");
         this.saleReversal = Objects.requireNonNull(saleReversal, "saleReversal");
@@ -354,7 +367,7 @@ public final class FirestoreOrderRepository implements OrderRepository {
         Objects.requireNonNull(order, "order");
         Objects.requireNonNull(reason, "reason");
         Objects.requireNonNull(callback, "callback");
-        if (order.getChannel() == Channel.APP) {
+        if (order.getChannel().isBuyerOrder()) {
             ownerActions.voidOrder(order, reason, note, callback);
             return;
         }
@@ -517,10 +530,17 @@ public final class FirestoreOrderRepository implements OrderRepository {
         Instant cutoff = clock.instant().minus(Duration.ofDays(QUEUE_WINDOW_DAYS));
         // channel == app plus a createdAt range uses the (channel, createdAt desc) index.
         Query query = db.collection(FirestorePaths.ORDERS)
-                .whereEqualTo(FirestorePaths.CHANNEL, FieldCodec.write(Channel.APP))
+                .whereIn(FirestorePaths.CHANNEL, List.of(FieldCodec.write(Channel.APP),
+                        FieldCodec.write(Channel.SCHEDULE)))
                 .whereGreaterThanOrEqualTo(FirestorePaths.CREATED_AT, FieldCodec.timestamp(cutoff))
                 .orderBy(FirestorePaths.CREATED_AT, Query.Direction.DESCENDING);
         return QueryLiveData.of(query, OrderMapper::fromMap);
+    }
+
+    @Override
+    public void createScheduledOrder(@NonNull Order order, @Nullable StatusNotice notice,
+            @NonNull Callback<Boolean> callback) {
+        scheduledOrders.create(order, notice, callback);
     }
 
     @Override

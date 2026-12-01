@@ -5,6 +5,7 @@ import androidx.annotation.Nullable;
 
 import com.h2ok.prannsss.app.domain.ChangeCalculator;
 import com.h2ok.prannsss.app.domain.order.OrderTransitions;
+import com.h2ok.prannsss.app.domain.schedule.ScheduledOrderIds;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -29,6 +30,11 @@ import java.util.TreeMap;
  * address and a slot; PICKUP has no address and an optional slot; a PENDING order is UNPAID, or PAID
  * only with a demo e-wallet (GCash/Maya, with its reference). Utang app orders stay UNPAID with
  * method UTANG until the owner completes them.
+ *
+ * <p><b>Schedule orders</b> ({@link Channel#SCHEDULE}) are created by a repeating schedule. They follow
+ * every app-order rule and handling flow, and add: a {@link #getScheduleId() schedule id} (present
+ * exactly for this channel), the fixed id {@code sched_{scheduleId}_{yyyyMMdd}}, DELIVERY or
+ * FETCH_REFILL only, and no borrowed gallons or deposit.
  */
 public final class Order {
 
@@ -71,6 +77,7 @@ public final class Order {
     private final DeclineReason declineReason;
     private final String declineNote;
     private final String riderNote;
+    private final String scheduleId;
 
     private Order(Builder b) {
         this.id = ModelValidation.id(b.id, "id");
@@ -108,6 +115,7 @@ public final class Order {
         this.declineReason = b.declineReason;
         this.declineNote = b.declineNote;
         this.riderNote = b.riderNote == null || b.riderNote.isBlank() ? null : b.riderNote.trim();
+        this.scheduleId = b.scheduleId == null || b.scheduleId.isBlank() ? null : b.scheduleId.trim();
         validate();
     }
 
@@ -132,9 +140,11 @@ public final class Order {
                     + " must equal subtotal + fees + deposit " + expectedTotal);
         }
         validateAppFields();
-        if (status == OrderStatus.COMPLETED && paymentStatus == PaymentStatus.UNPAID) {
+        if (status == OrderStatus.COMPLETED
+                && (paymentStatus == PaymentStatus.UNPAID || paymentStatus == PaymentStatus.PROCESSING)) {
             throw new IllegalArgumentException("a COMPLETED order must be PAID or ON_CREDIT");
         }
+        validateHeldPayment();
         if (paymentMethod == PaymentMethod.UTANG && paymentStatus == PaymentStatus.PAID) {
             throw new IllegalArgumentException("an utang order cannot be PAID");
         }
@@ -193,6 +203,7 @@ public final class Order {
     }
 
     private void validateAppFields() {
+        validateScheduleFields();
         if (deliveryFeeCentavos > 0 && fulfilment != Fulfilment.DELIVERY) {
             throw new IllegalArgumentException("a delivery fee needs DELIVERY fulfilment");
         }
@@ -243,15 +254,58 @@ public final class Order {
                 throw new IllegalArgumentException("a PENDING order can only be PAID with a demo e-wallet");
             }
             if (paymentStatus == PaymentStatus.UNPAID && paymentMethod.isDemo()) {
-                throw new IllegalArgumentException("a demo e-wallet order is PAID when it is placed");
+                throw new IllegalArgumentException("a demo e-wallet order is PAID or PROCESSING when it is placed");
             }
+            if (paymentStatus == PaymentStatus.REFUNDED) {
+                throw new IllegalArgumentException("a PENDING order cannot be refunded");
+            }
+        }
+    }
+
+    private void validateHeldPayment() {
+        boolean processing = paymentStatus == PaymentStatus.PROCESSING;
+        boolean refunded = paymentStatus == PaymentStatus.REFUNDED;
+        if (!processing && !refunded) {
+            return;
+        }
+        if (!paymentMethod.isDemo()) {
+            throw new IllegalArgumentException(paymentStatus + " is only for GCash/Maya orders");
+        }
+        if (channel == Channel.WALK_IN) {
+            throw new IllegalArgumentException("a walk-in sale has no held payment");
+        }
+        boolean ended = status == OrderStatus.CANCELLED || status == OrderStatus.DECLINED;
+        if (processing && (ended || status == OrderStatus.COMPLETED || status == OrderStatus.VOIDED)) {
+            throw new IllegalArgumentException("a PROCESSING payment needs an order that is not finished: " + status);
+        }
+        if (refunded && !ended) {
+            throw new IllegalArgumentException("a REFUNDED payment needs a CANCELLED or DECLINED order: " + status);
+        }
+    }
+
+    private void validateScheduleFields() {
+        if ((channel == Channel.SCHEDULE) != (scheduleId != null)) {
+            throw new IllegalArgumentException("a schedule id is required exactly for SCHEDULE orders");
+        }
+        if (channel != Channel.SCHEDULE) {
+            return;
+        }
+        if (!id.startsWith(ScheduledOrderIds.idPrefix(scheduleId))) {
+            throw new IllegalArgumentException("a schedule order id must be sched_{scheduleId}_{yyyyMMdd}: " + id);
+        }
+        if (fulfilment == Fulfilment.PICKUP) {
+            throw new IllegalArgumentException("a schedule order is DELIVERY or FETCH_REFILL, not PICKUP");
+        }
+        if (depositCentavos > 0 || borrowedGallons > 0) {
+            throw new IllegalArgumentException("a schedule order has no borrowed gallons or deposit");
         }
     }
 
     /**
      * Cancels this order. Only a PENDING order can be cancelled; the buyer cannot cancel once the
      * owner has accepted it. A PAID demo e-wallet order stays PAID and then reads as
-     * {@link #isRefundedDemo() refunded (demo)}.
+     * {@link #isRefundedDemo() refunded (demo)}; a PROCESSING (held) demo payment is released and
+     * becomes REFUNDED.
      *
      * @param at when it was cancelled, required
      * @return the cancelled order, with a CANCELLED history entry and {@link #getCancelledAt()} set
@@ -265,7 +319,8 @@ public final class Order {
         }
         List<StatusChange> history = new ArrayList<>(statusHistory);
         history.add(new StatusChange(OrderStatus.CANCELLED, at));
-        return toBuilder().status(OrderStatus.CANCELLED).cancelledAt(at).statusHistory(history).build();
+        return toBuilder().status(OrderStatus.CANCELLED).cancelledAt(at).statusHistory(history)
+                .paymentStatus(releasedPayment()).build();
     }
 
     /**
@@ -284,8 +339,9 @@ public final class Order {
      * @return true when the receipt should say refunded (demo)
      */
     public boolean isRefundedDemo() {
-        return paymentMethod.isDemo() && paymentStatus == PaymentStatus.PAID
-                && (status == OrderStatus.CANCELLED || status == OrderStatus.DECLINED);
+        return paymentMethod.isDemo() && (paymentStatus == PaymentStatus.REFUNDED
+                || (paymentStatus == PaymentStatus.PAID
+                        && (status == OrderStatus.CANCELLED || status == OrderStatus.DECLINED)));
     }
 
     /**
@@ -384,7 +440,7 @@ public final class Order {
             throw new IllegalArgumentException("A note is required when the reason is " + reason);
         }
         return toBuilder().status(OrderStatus.DECLINED).declineReason(reason).declineNote(cleanNote)
-                .statusHistory(historyWith(OrderStatus.DECLINED, at)).build();
+                .statusHistory(historyWith(OrderStatus.DECLINED, at)).paymentStatus(releasedPayment()).build();
     }
 
     /**
@@ -411,7 +467,8 @@ public final class Order {
     /**
      * Completes this app order once it is out for delivery or ready for pickup, and settles the
      * payment. Cash gives PAID (with cash received and change when the cash is given); utang gives
-     * ON_CREDIT with method UTANG; an order already paid with a demo e-wallet stays PAID. The stock
+     * ON_CREDIT with method UTANG; an order already paid with a demo e-wallet stays PAID, and a held (PROCESSING) demo payment
+     * is taken and becomes PAID (use {@link Settlement#alreadyPaid()} for both). The stock
      * the sale used is not set here; {@code CompletionBuilder} adds it.
      *
      * @param settlement how the payment is settled, required
@@ -430,9 +487,11 @@ public final class Order {
         Builder b = toBuilder().status(OrderStatus.COMPLETED).statusHistory(historyWith(OrderStatus.COMPLETED, at));
         switch (settlement.getKind()) {
             case ALREADY_PAID:
-                if (!paymentMethod.isDemo() || paymentStatus != PaymentStatus.PAID) {
-                    throw new IllegalArgumentException("Only a paid demo e-wallet order is already paid");
+                if (!paymentMethod.isDemo()
+                        || (paymentStatus != PaymentStatus.PAID && paymentStatus != PaymentStatus.PROCESSING)) {
+                    throw new IllegalArgumentException("Only a paid or held demo e-wallet payment can be taken");
                 }
+                b.paymentStatus(PaymentStatus.PAID);
                 break;
             case CASH:
                 requireUnpaid(settlement);
@@ -452,6 +511,11 @@ public final class Order {
                 throw new IllegalArgumentException("Unknown settlement " + settlement);
         }
         return b.build();
+    }
+
+    /** A held (PROCESSING) demo payment is released when the order ends without completing. */
+    private PaymentStatus releasedPayment() {
+        return paymentStatus == PaymentStatus.PROCESSING ? PaymentStatus.REFUNDED : paymentStatus;
     }
 
     private void requireUnpaid(Settlement settlement) {
@@ -490,7 +554,26 @@ public final class Order {
                 .fetchFeeCentavos(fetchFeeCentavos).depositCentavos(depositCentavos)
                 .borrowedGallons(borrowedGallons).slot(slotStart, slotEnd).deliveryAddress(deliveryAddress)
                 .cancelledAt(cancelledAt).declineReason(declineReason).declineNote(declineNote)
-                .riderNote(riderNote);
+                .riderNote(riderNote).scheduleId(scheduleId);
+    }
+
+    /**
+     * Returns the schedule that created this order.
+     *
+     * @return the schedule id for a {@link Channel#SCHEDULE} order, otherwise null
+     */
+    @Nullable
+    public String getScheduleId() {
+        return scheduleId;
+    }
+
+    /**
+     * Tells whether a repeating schedule created this order.
+     *
+     * @return true for a {@link Channel#SCHEDULE} order
+     */
+    public boolean isScheduled() {
+        return channel == Channel.SCHEDULE;
     }
 
     /**
@@ -863,7 +946,8 @@ public final class Order {
                 && Objects.equals(slotStart, other.slotStart) && Objects.equals(slotEnd, other.slotEnd)
                 && Objects.equals(deliveryAddress, other.deliveryAddress)
                 && Objects.equals(cancelledAt, other.cancelledAt) && declineReason == other.declineReason
-                && Objects.equals(declineNote, other.declineNote) && Objects.equals(riderNote, other.riderNote);
+                && Objects.equals(declineNote, other.declineNote) && Objects.equals(riderNote, other.riderNote)
+                && Objects.equals(scheduleId, other.scheduleId);
     }
 
     @Override
@@ -872,7 +956,7 @@ public final class Order {
                 cashReceivedCentavos, changeCentavos, lines, subtotalCentavos, totalCentavos, customerId,
                 customerName, createdAt, voidReason, voidNote, voidedAt, statusHistory, stockUsed, buyerUid,
                 deliveryFeeCentavos, fetchFeeCentavos, depositCentavos, borrowedGallons, slotStart, slotEnd,
-                deliveryAddress, cancelledAt, declineReason, declineNote, riderNote);
+                deliveryAddress, cancelledAt, declineReason, declineNote, riderNote, scheduleId);
     }
 
     @Override
@@ -887,6 +971,7 @@ public final class Order {
         private String id = NEW_ID;
         private OrderNumber number;
         private Channel channel;
+        private String scheduleId;
         private Fulfilment fulfilment;
         private OrderStatus status;
         private PaymentStatus paymentStatus;
@@ -1286,6 +1371,18 @@ public final class Order {
         @NonNull
         public Builder riderNote(@Nullable String value) {
             this.riderNote = value;
+            return this;
+        }
+
+        /**
+         * Sets the schedule that created the order.
+         *
+         * @param value the schedule id; required for SCHEDULE orders and null for every other channel
+         * @return this builder
+         */
+        @NonNull
+        public Builder scheduleId(@Nullable String value) {
+            this.scheduleId = value;
             return this;
         }
 

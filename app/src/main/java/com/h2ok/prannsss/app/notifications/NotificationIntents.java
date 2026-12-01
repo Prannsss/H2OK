@@ -20,6 +20,9 @@ public final class NotificationIntents {
     /** String extra of {@link BuyerActivity}: the id of the order whose tracking screen to open. */
     public static final String EXTRA_ORDER_ID = "com.h2ok.prannsss.app.extra.TRACK_ORDER_ID";
 
+    /** Boolean extra of {@link BuyerActivity}: select the Schedules tab (a delivery reminder without an order yet). */
+    public static final String EXTRA_OPEN_BUYER_SCHEDULES = "com.h2ok.prannsss.app.extra.OPEN_BUYER_SCHEDULES";
+
     /** Boolean extra of {@link OwnerActivity}: select the Orders tab. */
     public static final String EXTRA_OPEN_OWNER_ORDERS = "com.h2ok.prannsss.app.extra.OPEN_OWNER_ORDERS";
 
@@ -42,7 +45,9 @@ public final class NotificationIntents {
             intent = new Intent(context, OwnerActivity.class).putExtra(EXTRA_OPEN_OWNER_ORDERS, true);
         } else {
             intent = new Intent(context, BuyerActivity.class);
-            if (message.getOrderId() != null) {
+            if (message.getTarget() == AlertTarget.BUYER_SCHEDULES) {
+                intent.putExtra(EXTRA_OPEN_BUYER_SCHEDULES, true);
+            } else if (message.getOrderId() != null) {
                 intent.putExtra(EXTRA_ORDER_ID, message.getOrderId());
             }
         }
@@ -59,6 +64,16 @@ public final class NotificationIntents {
     @Nullable
     public static String trackingOrderId(@NonNull Intent intent) {
         return Objects.requireNonNull(intent, "intent").getStringExtra(EXTRA_ORDER_ID);
+    }
+
+    /**
+     * Tells whether an intent asks for the buyer's Schedules tab.
+     *
+     * @param intent the activity intent, required
+     * @return true when it does
+     */
+    public static boolean opensBuyerSchedules(@NonNull Intent intent) {
+        return Objects.requireNonNull(intent, "intent").getBooleanExtra(EXTRA_OPEN_BUYER_SCHEDULES, false);
     }
 
     /**
@@ -79,6 +94,7 @@ public final class NotificationIntents {
     public static void consume(@NonNull Intent intent) {
         Objects.requireNonNull(intent, "intent");
         intent.removeExtra(EXTRA_ORDER_ID);
+        intent.removeExtra(EXTRA_OPEN_BUYER_SCHEDULES);
         intent.removeExtra(EXTRA_OPEN_OWNER_ORDERS);
     }
 }

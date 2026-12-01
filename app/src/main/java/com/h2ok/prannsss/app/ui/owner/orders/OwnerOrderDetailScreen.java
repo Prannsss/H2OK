@@ -169,6 +169,7 @@ public final class OwnerOrderDetailScreen {
                 BuyerOrderLabels.statusTime(order.getCreatedAt(), now)));
         binding.orderDetailStatus.setText(OwnerOrderTexts.statusLabel(order.getStatus()));
         binding.orderDetailStatus.setTone(BuyerOrderLabels.tone(order.getStatus()));
+        binding.orderDetailScheduled.setVisibility(order.isScheduled() ? View.VISIBLE : View.GONE);
     }
 
     private void showReason(Order order, Instant now) {

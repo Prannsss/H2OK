@@ -7,10 +7,15 @@ import androidx.annotation.StringRes;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.domain.model.DeclineReason;
+import com.h2ok.prannsss.app.domain.model.Fulfilment;
 import com.h2ok.prannsss.app.domain.order.NoticeTexts;
 import com.h2ok.prannsss.app.domain.order.StatusNotice;
 
 import dagger.hilt.android.qualifiers.ApplicationContext;
+
+import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
+import java.util.Locale;
 
 import javax.inject.Inject;
 
@@ -49,6 +54,11 @@ public final class ResourceNoticeTexts implements NoticeTexts {
                 return context.getString(R.string.notice_declined_title);
             case VOIDED:
                 return context.getString(R.string.notice_voided_title);
+            case BOOKED:
+            case BOOKED_CASH_FALLBACK:
+                return context.getString(R.string.notice_booked_title, weekday(notice), kindWord(notice));
+            case SKIPPED:
+                return context.getString(R.string.notice_skipped_title, weekday(notice), kindWord(notice));
             default:
                 throw new IllegalArgumentException("Unknown notice " + notice.getKind());
         }
@@ -71,16 +81,66 @@ public final class ResourceNoticeTexts implements NoticeTexts {
             case READY_FOR_PICKUP:
                 return context.getString(R.string.notice_ready_for_pickup_body, number);
             case COMPLETED_DELIVERED:
-                return context.getString(R.string.notice_completed_delivered_body, number);
+                return withDemoPaid(notice, context.getString(R.string.notice_completed_delivered_body, number));
             case COMPLETED_PICKED_UP:
-                return context.getString(R.string.notice_completed_picked_up_body, number);
+                return withDemoPaid(notice, context.getString(R.string.notice_completed_picked_up_body, number));
             case DECLINED:
                 return declinedBody(notice);
             case VOIDED:
                 return context.getString(R.string.notice_voided_body, number);
+            case BOOKED:
+                return context.getString(R.string.notice_booked_body, number, dateText(notice), notice.getWindow());
+            case BOOKED_CASH_FALLBACK:
+                return context.getString(R.string.notice_booked_cash_body, number, dateText(notice),
+                        notice.getWindow());
+            case SKIPPED:
+                return context.getString(R.string.notice_skipped_body, dateText(notice), notice.getWindow(),
+                        skipReasonText(notice));
             default:
                 throw new IllegalArgumentException("Unknown notice " + notice.getKind());
         }
+    }
+
+    private String withDemoPaid(StatusNotice notice, String text) {
+        return notice.isDemoPaid() ? text + " " + context.getString(R.string.notice_demo_paid_suffix) : text;
+    }
+
+    private String weekday(StatusNotice notice) {
+        return notice.getWeekday().getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+    }
+
+    private String kindWord(StatusNotice notice) {
+        return context.getString(notice.getFulfilment() == Fulfilment.FETCH_REFILL
+                ? R.string.notice_schedule_kind_fetch_refill : R.string.notice_schedule_kind_delivery);
+    }
+
+    private static String dateText(StatusNotice notice) {
+        return DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH).format(notice.getDate());
+    }
+
+    private String skipReasonText(StatusNotice notice) {
+        @StringRes int res;
+        switch (notice.getSkipReason()) {
+            case STATION_CLOSED:
+                res = R.string.notice_skip_station_closed;
+                break;
+            case OUTSIDE_HOURS:
+                res = R.string.notice_skip_outside_hours;
+                break;
+            case SLOT_REMOVED:
+                res = R.string.notice_skip_slot_removed;
+                break;
+            case NOT_OFFERED:
+                res = R.string.notice_skip_not_offered;
+                break;
+            case WINDOW_MISSED:
+                res = R.string.notice_skip_window_missed;
+                break;
+            default:
+                res = R.string.notice_skip_customer_missing;
+                break;
+        }
+        return context.getString(res);
     }
 
     private String declinedBody(StatusNotice notice) {

@@ -19,14 +19,14 @@ import java.util.Objects;
  * Works out what step 1 offers for a draft: which sizes can be ordered with the chosen water type,
  * which water types fit the chosen sizes, and the add-on rows. Pure Java, no Android.
  */
-final class OrderItemRows {
+public final class OrderItemRows {
 
     private OrderItemRows() {
     }
 
     /** Returns one row per active size that is offered in at least one water type. */
     @NonNull
-    static List<OrderSizeRow> sizeRows(@NonNull Catalog catalog, @NonNull OrderDraft draft) {
+    public static List<OrderSizeRow> sizeRows(@NonNull Catalog catalog, @NonNull OrderDraft draft) {
         Objects.requireNonNull(catalog, "catalog");
         Objects.requireNonNull(draft, "draft");
         String typeId = draft.getWaterTypeId();
@@ -55,7 +55,7 @@ final class OrderItemRows {
 
     /** Returns the water types offered in at least one active size; disabled when a chosen size lacks them. */
     @NonNull
-    static List<OrderTypeOption> typeOptions(@NonNull Catalog catalog, @NonNull OrderDraft draft) {
+    public static List<OrderTypeOption> typeOptions(@NonNull Catalog catalog, @NonNull OrderDraft draft) {
         Objects.requireNonNull(catalog, "catalog");
         Objects.requireNonNull(draft, "draft");
         List<OrderTypeOption> options = new ArrayList<>();
@@ -75,7 +75,7 @@ final class OrderItemRows {
 
     /** Returns one row per active add-on. */
     @NonNull
-    static List<OrderAddonRow> addonRows(@NonNull Catalog catalog, @NonNull OrderDraft draft) {
+    public static List<OrderAddonRow> addonRows(@NonNull Catalog catalog, @NonNull OrderDraft draft) {
         Objects.requireNonNull(catalog, "catalog");
         Objects.requireNonNull(draft, "draft");
         List<OrderAddonRow> rows = new ArrayList<>();
@@ -87,7 +87,8 @@ final class OrderItemRows {
     }
 
     /** Returns true when every chosen size is offered in the water type. */
-    static boolean fitsChosenSizes(@NonNull Catalog catalog, @NonNull OrderDraft draft, @NonNull String typeId) {
+    public static boolean fitsChosenSizes(@NonNull Catalog catalog, @NonNull OrderDraft draft,
+            @NonNull String typeId) {
         for (Map.Entry<String, Integer> entry : draft.getSizeQuantities().entrySet()) {
             if (!catalog.isOffered(entry.getKey(), typeId)) {
                 return false;
@@ -98,7 +99,7 @@ final class OrderItemRows {
 
     /** Returns the first water type (in catalog order) that the size is offered in, or null. */
     @Nullable
-    static String firstTypeFor(@NonNull Catalog catalog, @NonNull String sizeId) {
+    public static String firstTypeFor(@NonNull Catalog catalog, @NonNull String sizeId) {
         for (WaterType type : catalog.activeWaterTypes()) {
             if (catalog.isOffered(sizeId, type.getId())) {
                 return type.getId();

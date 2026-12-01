@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- An inline message under a field of the schedule editor, hidden until it has text -->
+    <style name="Widget.H2OK.FieldError" parent="">
+        <item name="android:accessibilityLiveRegion">polite</item>
+        <item name="android:textAppearance">@style/TextAppearance.H2OK.BodyMedium</item>
+        <item name="android:textColor">?attr/colorError</item>
+        <item name="android:visibility">gone</item>
+    </style>
+</resources>

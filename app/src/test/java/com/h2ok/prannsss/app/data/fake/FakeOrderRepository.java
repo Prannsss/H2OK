@@ -197,6 +197,38 @@ public class FakeOrderRepository implements OrderRepository {
     }
 
     @Override
+    public void createScheduledOrder(@NonNull Order order, @Nullable StatusNotice notice,
+            @NonNull Callback<Boolean> callback) {
+        if (failure != null) {
+            callback.onResult(Result.failure(failure));
+            return;
+        }
+        if (offline) {
+            callback.onResult(Result.failure(AppError.of(AppError.Kind.NETWORK, "Booking needs a connection")));
+            return;
+        }
+        if (order.getChannel() != Channel.SCHEDULE || order.getStatus() != OrderStatus.PENDING
+                || !order.isNumberPending()) {
+            callback.onResult(Result.failure(AppError.of(AppError.Kind.INVALID_INPUT,
+                    "A scheduled order must be SCHEDULE, PENDING and have a pending number")));
+            return;
+        }
+        if (orders.containsKey(order.getId())) {
+            callback.onResult(Result.success(false));
+            return;
+        }
+        OrderNumber number = OrderNumber.assigned(nextNumber++);
+        Order saved = order.withNumber(number);
+        orders.put(saved.getId(), saved);
+        if (notifications != null && notice != null) {
+            notifications.add(saved.getBuyerUid(),
+                    notice.withOrderNumber(number.getValue()).toNotification(texts, clock.instant()));
+        }
+        publish();
+        callback.onResult(Result.success(true));
+    }
+
+    @Override
     public void cancelOrder(@NonNull Order order, @NonNull Callback<Void> callback) {
         if (failure != null) {
             callback.onResult(Result.failure(failure));
@@ -495,7 +527,7 @@ public class FakeOrderRepository implements OrderRepository {
         Instant oldest = clock.instant().minus(Duration.ofDays(QUEUE_WINDOW_DAYS));
         List<Order> queue = new ArrayList<>();
         for (Order o : orders.values()) {
-            if (o.getChannel() == Channel.APP && !o.getCreatedAt().isBefore(oldest)) {
+            if (o.getChannel().isBuyerOrder() && !o.getCreatedAt().isBefore(oldest)) {
                 queue.add(o);
             }
         }

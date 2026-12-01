@@ -76,6 +76,7 @@ public class StationDetailsViewModel extends ViewModel {
     private int pendingSlotIndex = NO_SLOT;
     @Nullable
     private SlotField pendingSlotField;
+    private boolean pendingReminder;
 
     /**
      * Creates the view model and starts observing the station settings.
@@ -238,6 +239,19 @@ public class StationDetailsViewModel extends ViewModel {
         pendingField = Objects.requireNonNull(field, "field");
         pendingSlotIndex = NO_SLOT;
         pendingSlotField = null;
+        pendingReminder = false;
+    }
+
+    /**
+     * Remembers that the owner is picking the reminder time, like {@link #requestTimeEdit} does for
+     * the weekly hours.
+     */
+    public void requestReminderTimeEdit() {
+        pendingReminder = true;
+        pendingDay = null;
+        pendingField = null;
+        pendingSlotIndex = NO_SLOT;
+        pendingSlotField = null;
     }
 
     /**
@@ -252,6 +266,7 @@ public class StationDetailsViewModel extends ViewModel {
         pendingSlotField = Objects.requireNonNull(field, "field");
         pendingDay = null;
         pendingField = null;
+        pendingReminder = false;
     }
 
     /**
@@ -267,6 +282,8 @@ public class StationDetailsViewModel extends ViewModel {
         HoursField field = pendingField;
         int slotIndex = pendingSlotIndex;
         SlotField slotField = pendingSlotField;
+        boolean reminder = pendingReminder;
+        pendingReminder = false;
         pendingDay = null;
         pendingField = null;
         pendingSlotIndex = NO_SLOT;
@@ -275,6 +292,22 @@ public class StationDetailsViewModel extends ViewModel {
             setTime(day, field, time);
         } else if (slotIndex != NO_SLOT && slotField != null) {
             setSlotTime(slotIndex, slotField, time);
+        } else if (reminder) {
+            setReminderTime(time);
+        }
+    }
+
+    /**
+     * Saves the time of the evening-before reminder that buyers with a schedule get. Nothing is
+     * sent when the time did not change.
+     *
+     * @param time the new reminder time
+     */
+    public void setReminderTime(@NonNull LocalTime time) {
+        Objects.requireNonNull(time, "time");
+        StationSettings settings = requireSettings();
+        if (!time.equals(settings.getReminderTime())) {
+            save(settings.toBuilder().reminderTime(time).build(), StationMessage.REMINDER_SAVED);
         }
     }
 

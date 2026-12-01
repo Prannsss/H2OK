@@ -51,6 +51,7 @@
     <string name="owner_orders_pay_paid">Paid</string>
     <string name="owner_orders_pay_unpaid">Unpaid</string>
     <string name="owner_orders_pay_on_utang">On utang</string>
+    <string name="owner_orders_pay_processing">Processing (demo)</string>
     <string name="owner_orders_pay_refunded_demo">Refunded (demo)</string>
     <string name="owner_orders_pay_chip">%1$s · %2$s</string>
 

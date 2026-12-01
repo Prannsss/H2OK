@@ -9,7 +9,7 @@
         android:icon="@drawable/ic_receipt"
         android:title="@string/buyer_tab_orders" />
     <item
-        android:id="@+id/buyerSchedulesFragment"
+        android:id="@+id/navBuyerSchedules"
         android:icon="@drawable/ic_schedule"
         android:title="@string/buyer_tab_schedules" />
     <item

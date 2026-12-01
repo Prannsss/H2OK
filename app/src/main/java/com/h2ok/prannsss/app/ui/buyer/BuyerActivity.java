@@ -60,15 +60,21 @@ public class BuyerActivity extends AppCompatActivity {
         openTrackingFromNotification(intent);
     }
 
-    /** A tap on a status notification carries the order id: open that order's tracking screen. */
+    /**
+     * A tap on a status notification carries the order id: open that order's tracking screen. A
+     * delivery reminder without an order yet opens the Schedules tab instead.
+     */
     private void openTrackingFromNotification(@Nullable Intent intent) {
         if (intent == null) {
             return;
         }
         String orderId = NotificationIntents.trackingOrderId(intent);
+        boolean schedules = NotificationIntents.opensBuyerSchedules(intent);
         NotificationIntents.consume(intent);
         if (orderId != null) {
             BuyerNavigator.openTracking(navController, orderId);
+        } else if (schedules) {
+            binding.buyerBottomNav.getNavigationView().setSelectedItemId(R.id.navBuyerSchedules);
         }
     }
 

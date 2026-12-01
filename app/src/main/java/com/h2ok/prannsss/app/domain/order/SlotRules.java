@@ -158,6 +158,38 @@ public final class SlotRules {
         if (date.isAfter(today.plusDays(MAX_DAYS_AHEAD))) {
             return Availability.BEYOND_RANGE;
         }
+        Availability dayCheck = dayAvailability(settings, option);
+        if (dayCheck != Availability.AVAILABLE) {
+            return dayCheck;
+        }
+        if (date.equals(today)) {
+            LocalDateTime local = LocalDateTime.ofInstant(now, STATION_ZONE);
+            if (!StationStatus.isOpen(settings, local)) {
+                return Availability.STATION_CLOSED_NOW;
+            }
+        }
+        if (option.getStart().isBefore(now.plus(LEAD_TIME))) {
+            return Availability.TOO_SOON;
+        }
+        return Availability.AVAILABLE;
+    }
+
+    /**
+     * Checks only what depends on the date and the station's setup, not on the current time: the
+     * window is one of the station's slots, the station is open that day (weekly hours and the
+     * closed-today override) and the window lies inside opening hours and outside the break. Used
+     * for scheduled orders, which are planned a day ahead.
+     *
+     * @param settings the station settings, required
+     * @param option the date and window, required
+     * @return {@link Availability#AVAILABLE}, {@link Availability#NOT_A_STATION_SLOT},
+     *         {@link Availability#STATION_CLOSED_THAT_DAY} or {@link Availability#OUTSIDE_HOURS}
+     */
+    @NonNull
+    public static Availability dayAvailability(@NonNull StationSettings settings, @NonNull SlotOption option) {
+        Objects.requireNonNull(settings, "settings");
+        Objects.requireNonNull(option, "option");
+        LocalDate date = option.getDate();
         if (!settings.getSlots().contains(option.getSlot())) {
             return Availability.NOT_A_STATION_SLOT;
         }
@@ -170,15 +202,6 @@ public final class SlotRules {
         }
         if (!isInsideHours(day, option.getSlot().getRange())) {
             return Availability.OUTSIDE_HOURS;
-        }
-        if (date.equals(today)) {
-            LocalDateTime local = LocalDateTime.ofInstant(now, STATION_ZONE);
-            if (!StationStatus.isOpen(settings, local)) {
-                return Availability.STATION_CLOSED_NOW;
-            }
-        }
-        if (option.getStart().isBefore(now.plus(LEAD_TIME))) {
-            return Availability.TOO_SOON;
         }
         return Availability.AVAILABLE;
     }

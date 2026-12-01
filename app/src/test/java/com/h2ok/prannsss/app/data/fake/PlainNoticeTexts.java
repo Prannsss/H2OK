@@ -30,6 +30,11 @@ public final class PlainNoticeTexts implements NoticeTexts {
                 return "Picked up and paid";
             case DECLINED:
                 return "Station couldn't take it";
+            case BOOKED:
+            case BOOKED_CASH_FALLBACK:
+                return "Your " + notice.getWeekday() + " " + notice.getFulfilment() + " is booked";
+            case SKIPPED:
+                return "Your " + notice.getWeekday() + " " + notice.getFulfilment() + " was skipped";
             default:
                 return "Voided by the station";
         }
@@ -38,7 +43,15 @@ public final class PlainNoticeTexts implements NoticeTexts {
     @NonNull
     @Override
     public String body(@NonNull StatusNotice notice) {
-        String base = "Order " + notice.getOrderNumber() + " " + notice.getKind();
+        String base = notice.getOrderNumber() == null
+                ? "Skipped " + notice.getDate() + " " + notice.getWindow() + " " + notice.getSkipReason()
+                : "Order " + notice.getOrderNumber() + " " + notice.getKind();
+        if (notice.getDate() != null && notice.getOrderNumber() != null) {
+            base += " " + notice.getDate() + " " + notice.getWindow();
+        }
+        if (notice.isDemoPaid()) {
+            base += " Demo payment went through";
+        }
         if (notice.getRiderNote() != null) {
             base += " Rider: " + notice.getRiderNote();
         }

@@ -18,5 +18,11 @@ public enum NoticeKind {
     /** "Station couldn't take it", with the reason. */
     DECLINED,
     /** "Voided by the station". */
-    VOIDED
+    VOIDED,
+    /** "Your Thursday delivery is booked": a schedule created its order (Stage 6). */
+    BOOKED,
+    /** Booked, but as cash on delivery because the buyer's utang limit is used up. */
+    BOOKED_CASH_FALLBACK,
+    /** "Your Thursday delivery was skipped", with the reason; there is no order. */
+    SKIPPED
 }

@@ -139,6 +139,7 @@ public class OrderCardView extends MaterialCardView {
         binding.orderCardPayment.setText(OwnerOrderTexts.paymentChip(context, order));
         binding.orderCardFresh.setVisibility(card.isFresh() ? View.VISIBLE : View.GONE);
         binding.orderCardStatus.setVisibility(card.isFresh() ? View.GONE : View.VISIBLE);
+        binding.orderCardScheduled.setVisibility(card.isScheduled() ? View.VISIBLE : View.GONE);
         String customer = order.getCustomerName();
         binding.orderCardCustomer.setText(customer == null || customer.isBlank()
                 ? context.getString(R.string.owner_orders_customer_unknown) : customer);

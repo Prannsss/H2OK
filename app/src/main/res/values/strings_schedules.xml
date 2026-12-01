@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Schedules tab -->
+    <string name="schedules_title">Schedules</string>
+    <string name="schedules_loading">Loading your schedules</string>
+    <string name="schedules_summary">%1$d active · %2$d paused</string>
+    <string name="schedules_add">Add a schedule</string>
+    <string name="schedules_empty_title">No schedules yet</string>
+    <string name="schedules_empty_body">Set up a repeating delivery or Fetch &amp; Refill once. We send each order the day before and remind you in the evening.</string>
+    <string name="schedules_empty_action">Set up a schedule</string>
+    <string name="schedules_fulfilment_days">%1$s · %2$s · %3$s</string>
+    <string name="schedules_every_week">every week</string>
+    <string name="schedules_every_other_week">every other week</string>
+    <string name="schedules_payment_held">%1$s · held until delivered</string>
+    <string name="schedules_next">Next: %1$s</string>
+    <string name="schedules_skipping">Skipping %1$s</string>
+    <string name="schedules_paused">Paused</string>
+    <string name="schedules_no_next">No delivery coming up</string>
+    <string name="schedules_switch_description">Schedule on or off for %1$s</string>
+    <string name="schedules_more_description">More actions for %1$s</string>
+    <string name="schedules_menu_skip">Skip next delivery</string>
+    <string name="schedules_menu_undo_skip">Undo skip</string>
+    <string name="schedules_menu_edit">Edit</string>
+    <string name="schedules_menu_delete">Delete</string>
+    <string name="schedules_date_format">EEE, MMM d</string>
+
+    <!-- Confirmations -->
+    <string name="schedules_confirm_action_pause">pause this schedule</string>
+    <string name="schedules_confirm_pause_message">No orders or reminders until you turn it back on.</string>
+    <string name="schedules_confirm_pause_button">Pause</string>
+    <string name="schedules_confirm_action_skip">skip the delivery on %1$s</string>
+    <string name="schedules_confirm_skip_message">No order is sent for that day. Your other deliveries stay as they are.</string>
+    <string name="schedules_confirm_skip_button">Skip it</string>
+    <string name="schedules_confirm_action_delete">delete this schedule</string>
+    <string name="schedules_confirm_delete_message">No more orders or reminders will come from it. Orders already sent stay as they are.</string>
+
+    <!-- Messages -->
+    <string name="schedules_message_paused">Schedule paused</string>
+    <string name="schedules_message_resumed">Schedule is on again</string>
+    <string name="schedules_message_skipped">Delivery skipped</string>
+    <string name="schedules_message_skip_undone">Skip undone</string>
+    <string name="schedules_message_nothing_to_skip">There is no delivery left to skip.</string>
+    <string name="schedules_message_deleted">Schedule deleted</string>
+    <string name="schedules_message_failed">We could not save that. Please try again.</string>
+
+    <!-- Editor -->
+    <string name="schedule_editor_title_new">New schedule</string>
+    <string name="schedule_editor_title_edit">Edit schedule</string>
+    <string name="schedule_editor_back">Back</string>
+    <string name="schedule_editor_loading">Loading the schedule</string>
+    <string name="schedule_editor_edit_note">Changes apply from the next delivery that isn\'t booked yet.</string>
+    <string name="schedule_editor_how_title">Delivery or Fetch &amp; Refill</string>
+    <string name="schedule_editor_address_title">Address</string>
+    <string name="schedule_editor_window_title">Time window</string>
+    <string name="schedule_editor_window_none">The station has no delivery time windows yet. Check back later.</string>
+    <string name="schedule_editor_days_title">Days</string>
+    <string name="schedule_editor_repeat_title">How often</string>
+    <string name="schedule_editor_repeat_weekly">Every week</string>
+    <string name="schedule_editor_repeat_biweekly">Every other week</string>
+    <string name="schedule_editor_start_title">Start date</string>
+    <string name="schedule_editor_start_choose">Choose a date</string>
+    <string name="schedule_editor_start_description">Start date, %1$s. Tap to change.</string>
+    <string name="schedule_editor_start_picker">Start date</string>
+    <string name="schedule_editor_pay_title">How will you pay?</string>
+    <string name="schedule_editor_pay_held_note">Held until delivered, refunded if cancelled. No real money is charged.</string>
+    <string name="schedule_editor_pay_utang_help">If an order no longer fits your utang limit, that day\'s order is paid in cash on delivery.</string>
+    <string name="schedule_editor_pay_cash_help">Pay when each order arrives.</string>
+    <string name="schedule_editor_preview">About %1$s per delivery at today\'s prices</string>
+    <string name="schedule_editor_preview_none">Choose your items to see the price.</string>
+    <string name="schedule_editor_save">Save schedule</string>
+    <string name="schedule_editor_saving">Saving your schedule</string>
+    <string name="schedule_editor_discard_title">Discard changes?</string>
+    <string name="schedule_editor_discard_message">What you changed in this schedule will be lost.</string>
+    <string name="schedule_editor_error_banner">Please check the parts marked below.</string>
+    <string name="schedule_editor_error_no_items">Add at least one item.</string>
+    <string name="schedule_editor_error_too_many">A schedule holds up to %1$d different products. Take one off.</string>
+    <string name="schedule_editor_error_water_type">Choose a water type.</string>
+    <string name="schedule_editor_error_not_offered">One of your items is no longer offered. Take it off.</string>
+    <string name="schedule_editor_error_pickup">A schedule is a delivery or Fetch &amp; Refill, not pickup.</string>
+    <string name="schedule_editor_error_address">Choose an address, or add one.</string>
+    <string name="schedule_editor_error_window">Choose a time window.</string>
+    <string name="schedule_editor_error_window_gone">That time window is no longer offered. Choose another one.</string>
+    <string name="schedule_editor_error_days">Choose at least one day.</string>
+    <string name="schedule_editor_error_start_missing">Choose a start date.</string>
+    <string name="schedule_editor_error_start_past">The start date can\'t be in the past.</string>
+    <string name="schedule_editor_message_saved">Schedule saved</string>
+    <string name="schedule_editor_message_failed">We could not save your schedule. Please try again.</string>
+    <string name="schedule_editor_message_gone">That schedule is no longer there.</string>
+
+    <!-- Owner -->
+    <string name="owner_order_scheduled_tag">Scheduled</string>
+    <string name="owner_section_reminder">Reminders</string>
+    <string name="owner_reminder_title">Reminder time</string>
+    <string name="owner_reminder_body">Buyers with a schedule get a reminder at this time on the evening before each delivery.</string>
+    <string name="owner_reminder_change">Change</string>
+    <string name="owner_reminder_row_description">Reminder time, %1$s. Tap to change.</string>
+    <string name="owner_picker_reminder">Reminder time</string>
+    <string name="owner_reminder_saved">Reminder time saved</string>
+</resources>

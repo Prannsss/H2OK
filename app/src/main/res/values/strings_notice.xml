@@ -17,7 +17,23 @@
     <string name="notice_declined_title">Station couldn\'t take it</string>
     <string name="notice_declined_body">Order %1$s was declined: %2$s</string>
     <string name="notice_declined_body_no_reason">Order %1$s was declined.</string>
-    <string name="notice_declined_refund_suffix">Your demo payment is refunded (demo).</string>
+    <string name="notice_declined_refund_suffix">Your held demo payment was released and refunded (demo).</string>
+    <string name="notice_demo_paid_suffix">Your demo payment went through.</string>
+
+    <!-- Schedules (Stage 6). %1$s weekday, %2$s the delivery or Fetch &amp; Refill word -->
+    <string name="notice_schedule_kind_delivery">delivery</string>
+    <string name="notice_schedule_kind_fetch_refill">Fetch &amp; Refill</string>
+    <string name="notice_booked_title">Your %1$s %2$s is booked</string>
+    <string name="notice_booked_body">Order %1$s is booked for %2$s, %3$s.</string>
+    <string name="notice_booked_cash_body">Order %1$s is booked for %2$s, %3$s, as cash on delivery: your utang limit is used up.</string>
+    <string name="notice_skipped_title">Your %1$s %2$s was skipped</string>
+    <string name="notice_skipped_body">We did not book %1$s, %2$s: %3$s</string>
+    <string name="notice_skip_station_closed">the station is closed that day.</string>
+    <string name="notice_skip_outside_hours">that time window is outside the station\'s hours that day.</string>
+    <string name="notice_skip_slot_removed">that time window is no longer offered.</string>
+    <string name="notice_skip_not_offered">an item in your schedule is no longer offered.</string>
+    <string name="notice_skip_window_missed">the time window had already started.</string>
+    <string name="notice_skip_customer_missing">your account details could not be found.</string>
     <string name="notice_voided_title">Voided by the station</string>
     <string name="notice_voided_body">Order %1$s was voided by the station.</string>
 

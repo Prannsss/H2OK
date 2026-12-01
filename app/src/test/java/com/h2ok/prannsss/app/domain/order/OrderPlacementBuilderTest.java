@@ -181,9 +181,9 @@ public class OrderPlacementBuilderTest {
     }
 
     @Test
-    public void demoGcashIsPaidWithAReference() {
+    public void demoGcashIsProcessingWithAReference() {
         Order order = build(deliveryDraft().withPaymentMethod(PaymentMethod.GCASH));
-        assertEquals(PaymentStatus.PAID, order.getPaymentStatus());
+        assertEquals(PaymentStatus.PROCESSING, order.getPaymentStatus());
         assertTrue(order.getPaymentRef().startsWith("GC-DEMO-"));
         assertEquals(OrderStatus.PENDING, order.getStatus());
         Order maya = build(deliveryDraft().withPaymentMethod(PaymentMethod.MAYA));

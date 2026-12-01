@@ -37,6 +37,7 @@ import java.util.Objects;
 public final class AppAlertCoordinator implements Application.ActivityLifecycleCallbacks, ViewingProbe {
 
     private final Lazy<OrderAlerts> alerts;
+    private final Runnable onAppScreenStarted;
     @Nullable
     private WeakReference<Activity> resumed;
 
@@ -46,7 +47,18 @@ public final class AppAlertCoordinator implements Application.ActivityLifecycleC
      * @param alerts the alerts to refresh, created on first use, required
      */
     public AppAlertCoordinator(@NonNull Lazy<OrderAlerts> alerts) {
+        this(alerts, () -> { });
+    }
+
+    /**
+     * Creates the coordinator with an extra step for every app screen start (the schedule jobs).
+     *
+     * @param alerts the alerts to refresh, created on first use, required
+     * @param onAppScreenStarted runs after the alerts are refreshed, on the main thread, required
+     */
+    public AppAlertCoordinator(@NonNull Lazy<OrderAlerts> alerts, @NonNull Runnable onAppScreenStarted) {
         this.alerts = Objects.requireNonNull(alerts, "alerts");
+        this.onAppScreenStarted = Objects.requireNonNull(onAppScreenStarted, "onAppScreenStarted");
     }
 
     /**
@@ -86,6 +98,7 @@ public final class AppAlertCoordinator implements Application.ActivityLifecycleC
     public void onActivityStarted(@NonNull Activity activity) {
         if (isAppScreen(activity)) {
             alerts.get().refresh(this);
+            onAppScreenStarted.run();
         }
     }
 

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Delivery reminder, the evening before: "Delivery tomorrow, 10:00 AM–12:00 PM" / "3× Round 5-gal · Purified" -->
+    <string name="reminder_title_delivery">Delivery tomorrow, %1$s</string>
+    <string name="reminder_title_fetch">Fetch &amp; Refill tomorrow, %1$s</string>
+    <string name="reminder_title_pickup">Pickup tomorrow, %1$s</string>
+    <string name="reminder_item">%1$d× %2$s</string>
+    <string name="reminder_item_separator">", "</string>
+</resources>

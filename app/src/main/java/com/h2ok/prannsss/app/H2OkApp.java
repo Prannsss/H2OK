@@ -2,9 +2,14 @@ package com.h2ok.prannsss.app;
 
 import android.app.Application;
 
+import androidx.annotation.NonNull;
+import androidx.hilt.work.HiltWorkerFactory;
+import androidx.work.Configuration;
+
 import com.h2ok.prannsss.app.notifications.AppAlertCoordinator;
 import com.h2ok.prannsss.app.notifications.NotificationChannels;
 import com.h2ok.prannsss.app.notifications.OrderAlerts;
+import com.h2ok.prannsss.app.work.WorkCoordinator;
 
 import dagger.Lazy;
 import dagger.hilt.android.HiltAndroidApp;
@@ -14,18 +19,32 @@ import javax.inject.Inject;
 /**
  * Application entry point. Hilt generates the dependency graph from here. At start it creates the
  * notification channels and begins watching the app's screens so that the live order alerts start
- * after sign-in and stop after sign-out.
+ * after sign-in and stop after sign-out, and the schedule jobs are queued after sign-in and
+ * cancelled after sign-out. It also gives WorkManager the Hilt worker factory (WorkManager starts on
+ * demand, the default initializer is removed in the manifest).
  */
 @HiltAndroidApp
-public class H2OkApp extends Application {
+public class H2OkApp extends Application implements Configuration.Provider {
 
     @Inject
     Lazy<OrderAlerts> orderAlerts;
+
+    @Inject
+    Lazy<WorkCoordinator> workCoordinator;
+
+    @Inject
+    HiltWorkerFactory workerFactory;
 
     @Override
     public void onCreate() {
         super.onCreate();
         NotificationChannels.createAll(this);
-        new AppAlertCoordinator(orderAlerts).register(this);
+        new AppAlertCoordinator(orderAlerts, () -> workCoordinator.get().onAppScreenStarted()).register(this);
+    }
+
+    @NonNull
+    @Override
+    public Configuration getWorkManagerConfiguration() {
+        return new Configuration.Builder().setWorkerFactory(workerFactory).build();
     }
 }
