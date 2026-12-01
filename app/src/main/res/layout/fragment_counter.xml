@@ -100,5 +100,6 @@
         style="@style/Widget.H2OK.Card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/space_sm" />
+        android:layout_marginHorizontal="@dimen/space_sm"
+        android:layout_marginBottom="@dimen/space_sm" />
 </LinearLayout>

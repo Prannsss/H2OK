@@ -60,6 +60,9 @@ public class PillNavigationBar extends FrameLayout {
     private final int compactColor;
     private final int floatColor;
     private final float compactTopCornerPx;
+    /** Share of the float margin kept free above the pill (16dp margin gives an 8dp gap). */
+    private static final float FLOAT_TOP_GAP_RATIO = 0.5f;
+
     private final float floatMarginPx;
     private final float floatElevationPx;
 
@@ -249,6 +252,8 @@ public class PillNavigationBar extends FrameLayout {
     /** Derives margins, padding, shape, color and shadow from the current progress. */
     private void applyProgress() {
         int sideMargin = Math.round(floatMarginPx * floatProgress);
+        // Float leaves a small gap above the pill so content never touches it.
+        int topMargin = Math.round(floatMarginPx * FLOAT_TOP_GAP_RATIO * floatProgress);
         int bottomMargin = Math.round((floatMarginPx + bottomSystemInset) * floatProgress);
         int bottomPadding = Math.round(bottomSystemInset * (FULL_PROGRESS - floatProgress));
         if (getPaddingBottom() != bottomPadding) {
@@ -258,8 +263,8 @@ public class PillNavigationBar extends FrameLayout {
         if (params instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
             if (margins.leftMargin != sideMargin || margins.rightMargin != sideMargin
-                    || margins.bottomMargin != bottomMargin) {
-                margins.setMargins(sideMargin, 0, sideMargin, bottomMargin);
+                    || margins.topMargin != topMargin || margins.bottomMargin != bottomMargin) {
+                margins.setMargins(sideMargin, topMargin, sideMargin, bottomMargin);
                 setLayoutParams(margins);
             }
         }
