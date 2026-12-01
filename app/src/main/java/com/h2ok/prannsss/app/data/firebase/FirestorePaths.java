@@ -69,6 +69,8 @@ public final class FirestorePaths {
     public static final String STOCK_USED = "stockUsed";
     // orders/{id}, app orders only
     public static final String BUYER_UID = "buyerUid";
+    /** Order field: the schedule that created a SCHEDULE order. */
+    public static final String SCHEDULE_ID = "scheduleId";
     public static final String DELIVERY_FEE_PAID = "deliveryFee";
     public static final String FETCH_FEE_PAID = "fetchFee";
     public static final String DEPOSIT_PAID = "deposit";

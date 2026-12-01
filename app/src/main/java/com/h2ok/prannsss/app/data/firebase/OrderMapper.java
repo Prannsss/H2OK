@@ -85,7 +85,7 @@ public final class OrderMapper {
         }
         map.put(FirestorePaths.STOCK_USED, stock);
         map.putAll(voidFields(order));
-        if (order.getChannel() == Channel.APP) {
+        if (order.getChannel().isBuyerOrder()) {
             map.putAll(appFields(order));
         }
         return map;
@@ -99,6 +99,9 @@ public final class OrderMapper {
         Map<String, Object> map = new HashMap<>();
         if (order.getBuyerUid() != null) {
             map.put(FirestorePaths.BUYER_UID, order.getBuyerUid());
+        }
+        if (order.getScheduleId() != null) {
+            map.put(FirestorePaths.SCHEDULE_ID, order.getScheduleId());
         }
         map.put(FirestorePaths.DELIVERY_FEE_PAID, order.getDeliveryFeeCentavos());
         map.put(FirestorePaths.FETCH_FEE_PAID, order.getFetchFeeCentavos());
@@ -309,6 +312,7 @@ public final class OrderMapper {
                     .voidedAt(FieldCodec.instant(data, FirestorePaths.VOIDED_AT));
         }
         b.buyerUid(MapReader.optionalString(data, FirestorePaths.BUYER_UID))
+                .scheduleId(MapReader.optionalString(data, FirestorePaths.SCHEDULE_ID))
                 .deliveryFeeCentavos(optionalNumber(data, FirestorePaths.DELIVERY_FEE_PAID))
                 .fetchFeeCentavos(optionalNumber(data, FirestorePaths.FETCH_FEE_PAID))
                 .depositCentavos(optionalNumber(data, FirestorePaths.DEPOSIT_PAID))

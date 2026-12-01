@@ -354,7 +354,7 @@ public final class FirestoreOrderRepository implements OrderRepository {
         Objects.requireNonNull(order, "order");
         Objects.requireNonNull(reason, "reason");
         Objects.requireNonNull(callback, "callback");
-        if (order.getChannel() == Channel.APP) {
+        if (order.getChannel().isBuyerOrder()) {
             ownerActions.voidOrder(order, reason, note, callback);
             return;
         }
@@ -517,7 +517,8 @@ public final class FirestoreOrderRepository implements OrderRepository {
         Instant cutoff = clock.instant().minus(Duration.ofDays(QUEUE_WINDOW_DAYS));
         // channel == app plus a createdAt range uses the (channel, createdAt desc) index.
         Query query = db.collection(FirestorePaths.ORDERS)
-                .whereEqualTo(FirestorePaths.CHANNEL, FieldCodec.write(Channel.APP))
+                .whereIn(FirestorePaths.CHANNEL, List.of(FieldCodec.write(Channel.APP),
+                        FieldCodec.write(Channel.SCHEDULE)))
                 .whereGreaterThanOrEqualTo(FirestorePaths.CREATED_AT, FieldCodec.timestamp(cutoff))
                 .orderBy(FirestorePaths.CREATED_AT, Query.Direction.DESCENDING);
         return QueryLiveData.of(query, OrderMapper::fromMap);

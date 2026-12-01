@@ -173,6 +173,8 @@ public final class OwnerOrderTexts {
                 return R.string.owner_orders_pay_paid;
             case ON_CREDIT:
                 return R.string.owner_orders_pay_on_utang;
+            case PROCESSING:
+                return R.string.owner_orders_pay_processing;
             case UNPAID:
             default:
                 return R.string.owner_orders_pay_unpaid;

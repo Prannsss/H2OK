@@ -525,7 +525,7 @@ public class NewOrderViewModelTest {
 
         Order placed = consume(viewModel.getPlaced());
         assertNotNull(placed);
-        assertEquals(PaymentStatus.PAID, placed.getPaymentStatus());
+        assertEquals(PaymentStatus.PROCESSING, placed.getPaymentStatus());
         assertTrue(placed.getPaymentRef().startsWith("GC-DEMO-"));
     }
 

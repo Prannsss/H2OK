@@ -7,6 +7,7 @@ import com.h2ok.prannsss.app.data.fake.FakeCustomerRepository;
 import com.h2ok.prannsss.app.data.fake.FakeInventoryRepository;
 import com.h2ok.prannsss.app.data.fake.FakeNotificationRepository;
 import com.h2ok.prannsss.app.data.fake.FakeOrderRepository;
+import com.h2ok.prannsss.app.data.fake.FakeScheduleRepository;
 import com.h2ok.prannsss.app.data.fake.FakeStationRepository;
 import com.h2ok.prannsss.app.data.fake.FakeUserRepository;
 import com.h2ok.prannsss.app.data.repo.AddressRepository;
@@ -16,6 +17,7 @@ import com.h2ok.prannsss.app.data.repo.CustomerRepository;
 import com.h2ok.prannsss.app.data.repo.InventoryRepository;
 import com.h2ok.prannsss.app.data.repo.NotificationRepository;
 import com.h2ok.prannsss.app.data.repo.OrderRepository;
+import com.h2ok.prannsss.app.data.repo.ScheduleRepository;
 import com.h2ok.prannsss.app.data.repo.StationRepository;
 import com.h2ok.prannsss.app.data.repo.UserRepository;
 
@@ -97,5 +99,13 @@ public final class FakeRepositoryModule {
     @Singleton
     static CustomerRepository provideCustomer() {
         return new FakeCustomerRepository();
+    }
+
+    @Provides
+    @Singleton
+    static ScheduleRepository provideSchedule(FakeNotificationRepository notifications) {
+        FakeScheduleRepository schedules = new FakeScheduleRepository();
+        schedules.linkNotifications(notifications);
+        return schedules;
     }
 }

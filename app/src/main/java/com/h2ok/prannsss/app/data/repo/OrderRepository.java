@@ -16,6 +16,7 @@ import com.h2ok.prannsss.app.domain.model.OrderStatus;
 import com.h2ok.prannsss.app.domain.model.StockMovement;
 import com.h2ok.prannsss.app.domain.model.VoidReason;
 import com.h2ok.prannsss.app.domain.order.CompletionResult;
+import com.h2ok.prannsss.app.domain.order.StatusNotice;
 
 import java.time.ZoneId;
 import java.util.List;
@@ -260,5 +261,34 @@ public interface OrderRepository {
      */
     default void setRiderNote(@NonNull Order order, @NonNull String note, @NonNull Callback<Void> callback) {
         callback.onResult(Result.failure(AppError.of(AppError.Kind.UNKNOWN, "setRiderNote is not implemented")));
+    }
+
+    /**
+     * Creates the order of a repeating schedule for one date, only if it does not exist yet
+     * (create-if-absent), together with the buyer's "booked" inbox note, in one transaction. This is
+     * what keeps an occurrence from being created twice when the buyer's phone and the owner's phone
+     * both run the job.
+     *
+     * <p>The order comes from {@code ScheduleOrderBuilder}: a fixed id
+     * {@code sched_{scheduleId}_{yyyyMMdd}}, channel SCHEDULE, PENDING, with a pending number. In
+     * the transaction the implementation reads the order id first: when it already exists (even
+     * cancelled) nothing is written and the callback gets {@code false}. Otherwise it assigns the real
+     * {@code WR-} number from {@code station/counters}, writes the order and the buyer's counters,
+     * turns {@code notice} into a notification with {@link
+     * StatusNotice#withOrderNumber the real number} and writes it
+     * (notice may be null for no note). It needs a connection (a transaction) and fails with NETWORK
+     * offline. The planner decides when an occurrence is worth creating; the repository does not
+     * re-check hours or the lead time.
+     *
+     * <p>The default implementation fails with {@code UNKNOWN}; real implementations override it.
+     *
+     * @param order the SCHEDULE order, required
+     * @param notice the buyer's inbox message ({@code StatusNotice.booked}), or null for none
+     * @param callback receives true when the order was created, false when it already existed, or an
+     *        error
+     */
+    default void createScheduledOrder(@NonNull Order order,
+            @Nullable StatusNotice notice, @NonNull Callback<Boolean> callback) {
+        callback.onResult(Result.failure(AppError.of(AppError.Kind.UNKNOWN, "createScheduledOrder is not supported")));
     }
 }

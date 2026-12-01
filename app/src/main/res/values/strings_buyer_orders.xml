@@ -23,6 +23,7 @@
     <string name="buyer_payment_status_paid">Paid</string>
     <string name="buyer_payment_status_unpaid">Not paid yet</string>
     <string name="buyer_payment_status_on_credit">On credit</string>
+    <string name="buyer_payment_status_processing">Processing (demo)</string>
     <string name="buyer_payment_refunded_demo">Refunded (demo)</string>
     <string name="buyer_day_today">Today</string>
     <string name="buyer_day_tomorrow">Tomorrow</string>

@@ -3,7 +3,6 @@ package com.h2ok.prannsss.app.domain.order;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.h2ok.prannsss.app.domain.model.Channel;
 import com.h2ok.prannsss.app.domain.model.Fulfilment;
 import com.h2ok.prannsss.app.domain.model.Order;
 import com.h2ok.prannsss.app.domain.model.OrderStatus;
@@ -45,13 +44,13 @@ public final class OrderTransitions {
         Objects.requireNonNull(order, "order");
         Objects.requireNonNull(actor, "actor");
         if (actor == Role.BUYER) {
-            return order.getChannel() == Channel.APP && order.getStatus() == OrderStatus.PENDING
+            return order.getChannel().isBuyerOrder() && order.getStatus() == OrderStatus.PENDING
                     ? List.of(OrderStatus.CANCELLED) : NONE;
         }
         if (order.getStatus() == OrderStatus.COMPLETED) {
             return List.of(OrderStatus.VOIDED);
         }
-        if (order.getChannel() != Channel.APP) {
+        if (!order.getChannel().isBuyerOrder()) {
             return NONE;
         }
         OrderStatus handover = handoverStatus(order.getFulfilment());
@@ -124,7 +123,7 @@ public final class OrderTransitions {
     @Nullable
     public static OrderAction primaryAction(@NonNull Order order) {
         Objects.requireNonNull(order, "order");
-        if (order.getChannel() != Channel.APP) {
+        if (!order.getChannel().isBuyerOrder()) {
             return null;
         }
         switch (order.getStatus()) {
@@ -190,7 +189,7 @@ public final class OrderTransitions {
      */
     public static boolean canEditRiderNote(@NonNull Order order) {
         Objects.requireNonNull(order, "order");
-        if (order.getChannel() != Channel.APP || order.getFulfilment() == Fulfilment.PICKUP) {
+        if (!order.getChannel().isBuyerOrder() || order.getFulfilment() == Fulfilment.PICKUP) {
             return false;
         }
         OrderStatus status = order.getStatus();

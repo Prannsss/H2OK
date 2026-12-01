@@ -162,6 +162,8 @@ public final class BuyerOrderLabels {
                 return R.string.buyer_payment_status_paid;
             case ON_CREDIT:
                 return R.string.buyer_payment_status_on_credit;
+            case PROCESSING:
+                return R.string.buyer_payment_status_processing;
             case UNPAID:
             default:
                 return R.string.buyer_payment_status_unpaid;
@@ -180,6 +182,7 @@ public final class BuyerOrderLabels {
             return StatusChip.Tone.WARNING;
         }
         return order.getPaymentStatus() == PaymentStatus.UNPAID
+                || order.getPaymentStatus() == PaymentStatus.PROCESSING
                 ? StatusChip.Tone.NEUTRAL : StatusChip.Tone.SUCCESS;
     }
 

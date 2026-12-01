@@ -28,6 +28,11 @@ public class AppOrderModelTest {
                 AppOrderFixtures.customer(false, 0L, 0L), AppOrderFixtures.buyer());
     }
 
+    /** An older one-off demo order that was PAID when it was placed (before PROCESSING existed). */
+    private static Order legacyPaidGcash() {
+        return gcash().toBuilder().paymentStatus(PaymentStatus.PAID).build();
+    }
+
     @Test
     public void totalMustEqualSubtotalPlusFeesAndDeposit() {
         Order.Builder b = cash().toBuilder();
@@ -86,7 +91,8 @@ public class AppOrderModelTest {
     @Test
     public void aPendingOrderIsUnpaidOrPaidOnlyByDemoEwallet() {
         assertEquals(PaymentStatus.UNPAID, cash().getPaymentStatus());
-        assertEquals(PaymentStatus.PAID, gcash().getPaymentStatus());
+        assertEquals(PaymentStatus.PROCESSING, gcash().getPaymentStatus());
+        assertEquals(PaymentStatus.PAID, legacyPaidGcash().getPaymentStatus());
         assertThrows(IllegalArgumentException.class,
                 () -> cash().toBuilder().paymentStatus(PaymentStatus.PAID).build());
         assertThrows(IllegalArgumentException.class,
@@ -129,14 +135,16 @@ public class AppOrderModelTest {
     public void aCancelledOrderIsNotCancellableAgainButKeepsItsData() {
         Order cancelled = gcash().cancelled(LATER);
         assertEquals(gcash().getPaymentRef(), cancelled.getPaymentRef());
-        assertEquals(PaymentStatus.PAID, cancelled.getPaymentStatus());
+        assertEquals(PaymentStatus.REFUNDED, cancelled.getPaymentStatus());
+        assertEquals(PaymentStatus.PAID, legacyPaidGcash().cancelled(LATER).getPaymentStatus());
     }
 
     @Test
     public void refundedDemoIsDemoPaidAndCancelledOrDeclined() {
         assertFalse(gcash().isRefundedDemo());
         assertTrue(gcash().cancelled(LATER).isRefundedDemo());
-        assertTrue(gcash().toBuilder().status(OrderStatus.DECLINED).build().isRefundedDemo());
+        assertTrue(legacyPaidGcash().cancelled(LATER).isRefundedDemo());
+        assertTrue(legacyPaidGcash().toBuilder().status(OrderStatus.DECLINED).build().isRefundedDemo());
         assertFalse(cash().cancelled(LATER).isRefundedDemo());
         assertFalse(gcash().toBuilder().status(OrderStatus.ACCEPTED).build().isRefundedDemo());
     }

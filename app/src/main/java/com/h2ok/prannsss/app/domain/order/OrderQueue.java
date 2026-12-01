@@ -2,7 +2,6 @@ package com.h2ok.prannsss.app.domain.order;
 
 import androidx.annotation.NonNull;
 
-import com.h2ok.prannsss.app.domain.model.Channel;
 import com.h2ok.prannsss.app.domain.model.Order;
 import com.h2ok.prannsss.app.domain.model.StatusChange;
 
@@ -86,7 +85,7 @@ public final class OrderQueue {
         List<Order> active = new ArrayList<>();
         List<Order> done = new ArrayList<>();
         for (Order order : orders) {
-            if (order.getChannel() != Channel.APP) {
+            if (!order.getChannel().isBuyerOrder()) {
                 continue;
             }
             switch (segmentOf(order)) {

@@ -39,8 +39,10 @@ import java.util.Random;
  * pending {@code OFF-} number (the repository assigns the real {@code WR-} number in its
  * transaction), line snapshots at today's prices, the fees, deposit and total from the price
  * breakdown, the buyer's uid, the customer snapshot, and the address and slot. Cash and utang orders
- * are UNPAID (utang is charged when the owner completes the order); GCash and Maya orders are PAID
- * with a {@link DemoReference}, so call this only after the demo payment succeeded.
+ * are UNPAID (utang is charged when the owner completes the order); GCash and Maya orders are PROCESSING
+ * (the demo payment is held, not yet taken) with a {@link DemoReference}, so call this only after the demo
+ * payment sheet succeeded; the payment goes through (PAID) when the owner completes the order and is
+ * released (REFUNDED) if it is cancelled or declined.
  */
 public final class OrderPlacementBuilder {
 
@@ -145,7 +147,7 @@ public final class OrderPlacementBuilder {
                 break;
             case GCASH:
             case MAYA:
-                order.paymentStatus(PaymentStatus.PAID).paymentRef(DemoReference.generate(method, random));
+                order.paymentStatus(PaymentStatus.PROCESSING).paymentRef(DemoReference.generate(method, random));
                 break;
             case UTANG:
                 CreditCheck check = CreditCheck.evaluate(customer, total);

@@ -193,7 +193,7 @@ public final class OwnerOrderActions {
         Objects.requireNonNull(result, "result");
         Objects.requireNonNull(callback, "callback");
         Order done = result.getOrder();
-        if (done.getChannel() != Channel.APP || done.getStatus() != OrderStatus.COMPLETED) {
+        if (!done.getChannel().isBuyerOrder() || done.getStatus() != OrderStatus.COMPLETED) {
             callback.onResult(Result.failure(AppError.of(AppError.Kind.INVALID_INPUT,
                     "Only a completed app order can be saved here")));
             return;
@@ -377,7 +377,7 @@ public final class OwnerOrderActions {
         }
         try {
             Order stored = OrderMapper.fromMap(snap.getId(), snap.getData());
-            if (stored.getChannel() != Channel.APP) {
+            if (!stored.getChannel().isBuyerOrder()) {
                 return Result.failure(AppError.of(AppError.Kind.INVALID_INPUT,
                         "Only app orders are handled here"));
             }
