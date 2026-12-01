@@ -1,0 +1,122 @@
+# Stage 7: Customers and credit (plan for review)
+
+**Branch:** `feat/customersCredit`. **Spec:** §6.4, §6.5, §6.6, §9.3 and §13 (criteria 7 and 8) of `docs/SPEC.md`.
+**Goal:** the owner keeps one list of customers (app buyers and walk-ins), sees what each one owes and how many station gallons they hold, records utang payments and adjustments, and lends or takes back gallons with their deposit. Every balance change has a ledger entry, so the numbers can always be explained.
+
+---
+
+## 1. What you will be able to do at the end
+
+| Who | Flow |
+|---|---|
+| Owner | **Customers tab** (replaces "coming soon"): search by name or mobile; each row shows utang owed with a `Near` / `Limit` chip, gallons held, and an "App" tag for buyers with an account |
+| Owner | **Add a customer** without an app account (name, mobile, address, landmark), e.g. a walk-in who buys on utang |
+| Owner | **Customer profile:** customer since, mobile with Call / Text, address and landmark, stats (orders, utang ₱, gallons held, total spent), recent orders, Edit |
+| Owner | **Credit settings per customer:** utang on/off and their limit; a **default limit** for new customers in Settings (₱500) |
+| Owner | **Utang ledger:** total owed and how many customers owe; per customer: balance, owing since, a progress bar against the limit, chips at 80 % (`Near`) and 100 % (`Limit`) |
+| Owner | **Record payment** (partial or full, cash or GCash / Maya demo) and **Adjust** (with a reason), each with a confirmation; a per-customer ledger history |
+| Owner | **Gallons:** **Lend** (charges the ₱150 deposit per gallon) and **Return** (refunds it) from the profile, and a **Borrow gallons** option on Counter sales for a chosen customer |
+| Buyer | **Profile** shows their utang (₱ of limit) and gallons held, with their own payment history (read-only) |
+
+---
+
+## 2. Screens
+
+1. **Customers tab:** search field, filter chips (All · Owes utang · Holds gallons · App buyers), list, **+ Add customer**. Top card: **Total utang ₱… from n customers** → Utang ledger.
+2. **Customer profile:** header, stats row, actions (Call, Text, Edit), sections: **Utang** (balance, limit, progress, Record payment, Adjust, history), **Gallons** (held, deposit paid, Lend, Return, history), **Recent orders** (walk-in and app; tap → receipt or order detail).
+3. **Add / Edit customer** sheet (locked-until-Edit fields for existing ones).
+4. **Utang ledger:** sorted by largest balance; chips; tap → profile.
+5. **Record payment**, **Adjust**, **Lend gallons**, **Return gallons** sheets, each ending in a confirmation.
+6. **Settings › Credit:** default limit for new customers.
+7. **Buyer Profile:** "Utang ₱120 of ₱500" and "Gallons held 2", tap → their history.
+
+---
+
+## 3. Data (Cloud Firestore, §9.3)
+
+| Path | What this stage writes |
+|---|---|
+| `customers/{id}` | name, mobile, address, landmark, creditEnabled, creditLimit, balance, gallonsHeld, depositHeld, totalSpent, orderCount, uid? (for app buyers), createdAt |
+| `creditLedger/{id}` | `payment` (method, ref for demo), `adjust` (reason, note); charges already come from sales and completed orders |
+| `containerLedger/{id}` | `lend` / `return` with qty and deposit, outside orders too |
+| `station/settings.defaultCreditLimit` | editable |
+| `orders` (walk-in) | Counter sales may carry borrowed gallons + deposit for a chosen customer |
+
+- **One batched write per action:** the ledger entry and the customer's running totals (`FieldValue.increment`) together.
+- **Owing since:** the date the balance last went from ₱0 to above ₱0, kept on the customer so the ledger doesn't need to be re-read.
+
+---
+
+## 4. Security Rules v7
+
+- **Customers:** the owner creates walk-in customers and edits name, mobile, address, landmark and credit settings. A buyer still can't change their own credit, balance or gallons.
+- **Balance changes:** `balance` may change only in the same commit as a matching `creditLedger` entry (`getAfter`), whose amount equals the change. A payment can't take the balance below ₱0.
+- **Gallons:** `gallonsHeld` and `depositHeld` change only with a matching `containerLedger` entry; `gallonsHeld` never goes below 0.
+- **Credit limit** (criterion 7, unchanged): an utang charge is refused when credit is off or the balance after it would pass the limit.
+- **Buyer reads:** a buyer can read their own customer record, their own `creditLedger` and `containerLedger` entries, and nothing of anyone else's.
+- Tests for each rule, including "payment larger than the balance refused", "balance changed without a ledger entry refused", "return more gallons than held refused", "buyer reading another customer's ledger refused".
+
+---
+
+## 5. How it's built
+
+```
+domain/customer/  CustomerProfile (stats), CreditStatus (OK / Near ≥ 80 % / Limit 100 %),
+                  PaymentBuilder, AdjustmentBuilder (reason), ContainerBuilder (lend / return,
+                  deposit math), CustomerSearch (exists), OwingSince
+data/repo/        CustomerRepository += update, recordPayment, adjust, lend, returnGallons,
+                  observeLedger(customerId), observeContainerLedger(customerId),
+                  observeCustomerOrders(customerId); SettingsRepository default limit
+data/firebase/    batched writes, rules v7 + emulator tests
+ui/owner/customers/  CustomersFragment, CustomerProfileFragment, UtangLedgerFragment, sheets
+ui/owner/counter/    "Borrow gallons" option in the payment sheet (with a customer)
+ui/buyer/            utang and gallons on Profile, their history screen
+```
+
+---
+
+## 6. Work split (subagents)
+
+| # | Task | Model | Depends on |
+|---|---|---|---|
+| 1 | Domain (credit status, payment / adjust / lend / return builders, owing-since, deposit math, counter borrow), repository interfaces + fakes, tests | Sonnet | — |
+| 2 | Firestore writes and reads, rules v7 + emulator tests | Sonnet | 1 |
+| 3 | Owner Customers tab, profile, utang ledger, sheets, default limit | Sonnet | 1 |
+| 4 | Counter borrow-gallons option; buyer Profile utang and gallons with history | Sonnet | 1 |
+| 5 | Strings, previews, polish | Haiku | 2, 3, 4 |
+| — | Review, integrate, test audit, build, tests, lint, previews, APK, pull request | Me | all |
+
+---
+
+## 7. How it's checked
+
+- **Unit tests:** credit chips at 79 / 80 / 100 %; payment partial / full / over the balance refused; adjust needs a reason; lend adds ₱150 per gallon and +gallons; return refunds and −gallons, more than held refused; owing-since set and cleared; counter sale with borrowed gallons; every ViewModel with fakes.
+- **Rules tests:** listed in §4.
+- **Previews (light + dark):** Customers tab, profile (owes and holds gallons), utang ledger with Near and Limit, record payment, adjust, lend, return, buyer Profile with utang.
+
+**Acceptance criteria (spec §13)**
+1. A credit sale over the customer's limit is blocked, even when written directly to Firestore (criterion 7, re-tested).
+2. Lending a gallon adds the ₱150 deposit and +1 gallons held; returning reverses both (criterion 8).
+3. Recording a ₱100 payment on a ₱300 balance leaves ₱200, with both entries in the ledger.
+4. The owner can add a walk-in customer, turn utang on with a limit, and sell to them on utang at the Counter.
+
+---
+
+## 8. Decisions for you
+
+| # | Question | My recommendation |
+|---|---|---|
+| D1 | A payment larger than what's owed: | **Blocked.** The sheet offers "Pay ₱300 (full)" as the most. |
+| D2 | Refund when gallons are returned: | **Your choice at return:** cash back (default) or take it off their utang. |
+| D3 | Where can gallons be lent? | **From the customer profile and as a "Borrow gallons" option on Counter sales** (app and scheduled orders already handle it). |
+| D4 | A walk-in customer who later installs the app: | **Not merged in v1.** The list warns when two customers share a mobile number; you can keep using the walk-in record. |
+| D5 | Turning utang off for someone who still owes: | **Allowed.** Their balance stays and can be paid; new utang is blocked. |
+| D6 | Buyers see their own utang and gallons: | **Yes, read-only** on Profile, with their payment history. |
+| D7 | Adjust reasons: | Correction · Forgiven · Returned item · Other (note required); always confirmed, in red when it lowers what's owed. |
+| D8 | Deleting customers: | **Never** (orders and ledgers point to them). Editing their details is always possible. |
+
+---
+
+## 9. What I need from you
+- **Now:** approve this plan (and D1–D8), or tell me what to change.
+- **Rules:** deploy automatically when Stage 7 is merged.
