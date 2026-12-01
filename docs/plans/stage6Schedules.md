@@ -104,7 +104,7 @@ ui/owner/         Reminder time row in Station details; "Scheduled" tag on order
 
 | # | Question | My recommendation |
 |---|---|---|
-| D1 | Payment on scheduled orders: | **Your choice: cash on delivery, utang, or GCash / Maya (demo).** A demo e-wallet schedule is "auto-paid": each created order is marked paid with a new `GC-DEMO-…` / `MY-DEMO-…` reference, and shows "Refunded (demo)" if it is cancelled or declined. |
+| D1 | Payment on scheduled orders: | **Your choice: cash on delivery, utang, or GCash / Maya (demo).** For a demo e-wallet schedule, each created order's payment is **held as "Processing"** with its own `GC-DEMO-…` / `MY-DEMO-…` reference. It **goes through only when the owner completes the order**. If the order is cancelled or declined, the held payment is **refunded (demo)** without ever reaching the station. |
 | D2 | Utang that no longer fits the limit when the order is created: | **Create it as cash on delivery** and tell the buyer in the inbox. |
 | D3 | Borrowing station gallons on a schedule: | **Not on schedules.** Recurring buyers exchange their own gallons; they can still borrow on a one-off order. |
 | D4 | Pickup schedules: | **No** — the spec has Delivery and Fetch & Refill only. |
