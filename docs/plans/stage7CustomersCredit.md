@@ -29,6 +29,8 @@
 5. **Record payment**, **Adjust**, **Lend gallons**, **Return gallons** sheets, each ending in a confirmation.
 6. **Settings › Credit:** default limit for new customers.
 7. **Buyer Profile:** "Utang ₱120 of ₱500" and "Gallons held 2", tap → their history.
+8. **Same person?** card on a matching walk-in and app buyer, with **Link** (confirmed).
+9. **Close utang** on a customer whose utang is ₱0.
 
 ---
 
@@ -36,7 +38,7 @@
 
 | Path | What this stage writes |
 |---|---|
-| `customers/{id}` | name, mobile, address, landmark, creditEnabled, creditLimit, balance, gallonsHeld, depositHeld, totalSpent, orderCount, uid? (for app buyers), createdAt |
+| `customers/{id}` | name (Title Case), mobile (`+639…`), address, landmark, creditEnabled, creditLimit, balance, owingSince, utangClosedAt, gallonsHeld, depositHeld, totalSpent, orderCount, uid? (for app buyers), linkedInto? (walk-in linked to a buyer), createdAt |
 | `creditLedger/{id}` | `payment` (method, ref for demo), `adjust` (reason, note); charges already come from sales and completed orders |
 | `containerLedger/{id}` | `lend` / `return` with qty and deposit, outside orders too |
 | `station/settings.defaultCreditLimit` | editable |
@@ -54,6 +56,8 @@
 - **Gallons:** `gallonsHeld` and `depositHeld` change only with a matching `containerLedger` entry; `gallonsHeld` never goes below 0.
 - **Credit limit** (criterion 7, unchanged): an utang charge is refused when credit is off or the balance after it would pass the limit.
 - **Buyer reads:** a buyer can read their own customer record, their own `creditLedger` and `containerLedger` entries, and nothing of anyone else's.
+- **Close utang:** allowed only when `balance == 0`. **Link:** owner only; the walk-in's balance, deposit and gallons move with matching ledger entries on both records in one commit.
+- **Mobile numbers:** stored values must look like `+639` followed by 9 digits.
 - Tests for each rule, including "payment larger than the balance refused", "balance changed without a ledger entry refused", "return more gallons than held refused", "buyer reading another customer's ledger refused".
 
 ---
@@ -109,14 +113,16 @@ ui/buyer/            utang and gallons on Profile, their history screen
 | D1 | A payment larger than what's owed: | **Blocked.** The sheet offers "Pay ₱300 (full)" as the most. |
 | D2 | Refund when gallons are returned: | **Your choice at return:** cash back (default) or take it off their utang. |
 | D3 | Where can gallons be lent? | **From the customer profile and as a "Borrow gallons" option on Counter sales** (app and scheduled orders already handle it). |
-| D4 | A walk-in customer who later installs the app: | **Not merged in v1.** The list warns when two customers share a mobile number; you can keep using the walk-in record. |
+| D4 | A walk-in customer who later installs the app: | **You link them.** When an app buyer's mobile number **and** name (compared in Title Case, e.g. "Maria Dela Cruz") match a walk-in customer, both profiles show **"Same person?"** with a **Link** button. Linking moves the walk-in's utang, deposit and gallons to the buyer's record through ledger entries ("Moved from walk-in record"), shows the walk-in's past orders in the buyer's history, and hides the walk-in record. Nothing links without your tap. |
 | D5 | Turning utang off for someone who still owes: | **Allowed.** Their balance stays and can be paid; new utang is blocked. |
 | D6 | Buyers see their own utang and gallons: | **Yes, read-only** on Profile, with their payment history. |
 | D7 | Adjust reasons: | Correction · Forgiven · Returned item · Other (note required); always confirmed, in red when it lowers what's owed. |
-| D8 | Deleting customers: | **Never** (orders and ledgers point to them). Editing their details is always possible. |
+| D8 | Deleting: | **Customers are never deleted** (orders and ledgers point to them). An utang can be **closed only when it is fully paid** (₱0): closing removes the customer from the Utang ledger list and keeps their history; a new utang charge reopens it. Enforced by the rules too. |
+| D9 | Names: | **Saved in Title Case everywhere they are typed** ("maria  dela cruz" → "Maria Dela Cruz"): onboarding, profiles, walk-in customers, the Counter's quick add. |
+| D10 | Philippine mobile numbers: | **One shared field everywhere a mobile is typed**, with a fixed **+63** prefix you can't erase, room for exactly 10 digits starting with 9, shown as `912 345 6789`; pasting `0912…`, `63912…` or `+63912…` is cleaned up; saved as `+639123456789`. |
 
 ---
 
 ## 9. What I need from you
-- **Now:** approve this plan (and D1–D8), or tell me what to change.
+- **Now:** approve this plan (D1–D3, D5–D7 as recommended; D4, D8, D9 and D10 as you asked), or tell me what to change.
 - **Rules:** deploy automatically when Stage 7 is merged.
