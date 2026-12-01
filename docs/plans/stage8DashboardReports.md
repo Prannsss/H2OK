@@ -108,5 +108,5 @@ ui/common/appearance/  theme mode + dynamic color
 ---
 
 ## 9. What I need from you
-- **Now:** approve this plan (and D1–D8), or tell me what to change.
+- **Approved 2026-12-01:** D1–D8 as recommended.
 - **Rules:** deploy automatically when Stage 8 is merged.
