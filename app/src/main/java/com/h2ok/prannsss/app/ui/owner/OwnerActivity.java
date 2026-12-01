@@ -56,6 +56,7 @@ public class OwnerActivity extends AppCompatActivity {
                 .observe(this, this::renderLowStockBadge);
         if (savedInstanceState == null) {
             openOrdersFromNotification(getIntent());
+            openInventoryFromNotification(getIntent());
         }
     }
 
@@ -64,6 +65,22 @@ public class OwnerActivity extends AppCompatActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         openOrdersFromNotification(intent);
+        openInventoryFromNotification(intent);
+    }
+
+    /** A tap on a low-stock notification asks for Settings, then Inventory. */
+    private void openInventoryFromNotification(@Nullable Intent intent) {
+        if (intent == null || !NotificationIntents.opensOwnerInventory(intent)) {
+            return;
+        }
+        NotificationIntents.consume(intent);
+        binding.ownerBottomNav.getNavigationView().setSelectedItemId(R.id.ownerSettingsGraph);
+        Fragment host = getSupportFragmentManager().findFragmentById(R.id.ownerNavHost);
+        NavController controller = ((NavHostFragment) host).getNavController();
+        // Back to the Settings list first, so Inventory opens once and Back leads to Settings.
+        if (controller.popBackStack(R.id.ownerSettingsFragment, false)) {
+            controller.navigate(R.id.actionOwnerSettingsToInventory);
+        }
     }
 
     /** A tap on a new-order notification asks for the Orders tab. */

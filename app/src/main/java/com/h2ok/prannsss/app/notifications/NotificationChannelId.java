@@ -14,7 +14,11 @@ public enum NotificationChannelId {
     /** Reminders such as scheduled refills (Stage 6). */
     REMINDERS("reminders", R.string.channel_reminders_name, R.string.channel_reminders_description, false),
 
-    /** Low stock and maintenance notes for the owner (later stage). */
+    /** Owner alerts when an item drops under its reorder level. */
+    STOCK_ALERTS("stock_alerts", R.string.channel_stock_alerts_name,
+            R.string.channel_stock_alerts_description, false),
+
+    /** Maintenance notes for the owner (later stage). */
     STOCK_MAINTENANCE("stock_maintenance", R.string.channel_stock_name,
             R.string.channel_stock_description, false);
 

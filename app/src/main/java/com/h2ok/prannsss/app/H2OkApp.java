@@ -8,7 +8,9 @@ import androidx.work.Configuration;
 
 import com.h2ok.prannsss.app.notifications.AppAlertCoordinator;
 import com.h2ok.prannsss.app.notifications.NotificationChannels;
+import com.h2ok.prannsss.app.notifications.LowStockWatcher;
 import com.h2ok.prannsss.app.notifications.OrderAlerts;
+import com.h2ok.prannsss.app.ui.common.appearance.AppCompatThemeApplier;
 import com.h2ok.prannsss.app.work.WorkCoordinator;
 
 import dagger.Lazy;
@@ -17,11 +19,12 @@ import dagger.hilt.android.HiltAndroidApp;
 import javax.inject.Inject;
 
 /**
- * Application entry point. Hilt generates the dependency graph from here. At start it creates the
- * notification channels and begins watching the app's screens so that the live order alerts start
- * after sign-in and stop after sign-out, and the schedule jobs are queued after sign-in and
- * cancelled after sign-out. It also gives WorkManager the Hilt worker factory (WorkManager starts on
- * demand, the default initializer is removed in the manifest).
+ * Application entry point. Hilt generates the dependency graph from here. At start it applies the
+ * saved theme (light or dark, and Dynamic color), creates the notification channels and begins
+ * watching the app's screens so that the live order alerts and the owner's low-stock watch start after
+ * sign-in and stop after sign-out, and the schedule jobs are queued after sign-in and cancelled after
+ * sign-out. It also gives WorkManager the Hilt worker factory (WorkManager starts on demand, the
+ * default initializer is removed in the manifest).
  */
 @HiltAndroidApp
 public class H2OkApp extends Application implements Configuration.Provider {
@@ -33,13 +36,23 @@ public class H2OkApp extends Application implements Configuration.Provider {
     Lazy<WorkCoordinator> workCoordinator;
 
     @Inject
+    Lazy<LowStockWatcher> lowStockWatcher;
+
+    @Inject
+    AppCompatThemeApplier themeApplier;
+
+    @Inject
     HiltWorkerFactory workerFactory;
 
     @Override
     public void onCreate() {
         super.onCreate();
+        themeApplier.start(this);
         NotificationChannels.createAll(this);
-        new AppAlertCoordinator(orderAlerts, () -> workCoordinator.get().onAppScreenStarted()).register(this);
+        new AppAlertCoordinator(orderAlerts, () -> {
+            workCoordinator.get().onAppScreenStarted();
+            lowStockWatcher.get().refresh();
+        }).register(this);
     }
 
     @NonNull

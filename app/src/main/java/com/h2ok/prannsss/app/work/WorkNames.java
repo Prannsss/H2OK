@@ -15,6 +15,9 @@ public final class WorkNames {
     /** The delayed one-time run that shows the next reminder. */
     public static final String REMINDER_FIRE = "h2ok.schedule.reminder.fire";
 
+    /** The owner's periodic low-stock check for when the app is closed. */
+    public static final String LOW_STOCK_DAILY = "h2ok.stock.low.daily";
+
     private WorkNames() {
     }
 }

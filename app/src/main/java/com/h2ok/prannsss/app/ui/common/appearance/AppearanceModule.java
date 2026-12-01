@@ -16,4 +16,18 @@ public abstract class AppearanceModule {
     @Binds
     @Singleton
     abstract NavigationPrefs bindNavigationPrefs(SharedPreferencesNavigationPrefs impl);
+
+    /** Binds the theme choices store. */
+    @Binds
+    @Singleton
+    abstract ThemePrefs bindThemePrefs(SharedPreferencesThemePrefs impl);
+
+    /** Binds the Android version check for Dynamic color. */
+    @Binds
+    @Singleton
+    abstract DynamicColorSupport bindDynamicColorSupport(SystemDynamicColorSupport impl);
+
+    /** Binds the applier to the AppCompat one that the Application also starts. */
+    @Binds
+    abstract ThemeApplier bindThemeApplier(AppCompatThemeApplier impl);
 }

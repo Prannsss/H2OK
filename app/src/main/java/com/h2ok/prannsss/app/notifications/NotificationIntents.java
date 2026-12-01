@@ -26,6 +26,10 @@ public final class NotificationIntents {
     /** Boolean extra of {@link OwnerActivity}: select the Orders tab. */
     public static final String EXTRA_OPEN_OWNER_ORDERS = "com.h2ok.prannsss.app.extra.OPEN_OWNER_ORDERS";
 
+    /** Boolean extra of {@link OwnerActivity}: open the Inventory screen. */
+    public static final String EXTRA_OPEN_OWNER_INVENTORY =
+            "com.h2ok.prannsss.app.extra.OPEN_OWNER_INVENTORY";
+
     private NotificationIntents() {
     }
 
@@ -43,6 +47,8 @@ public final class NotificationIntents {
         Intent intent;
         if (message.getTarget() == AlertTarget.OWNER_ORDERS) {
             intent = new Intent(context, OwnerActivity.class).putExtra(EXTRA_OPEN_OWNER_ORDERS, true);
+        } else if (message.getTarget() == AlertTarget.OWNER_INVENTORY) {
+            intent = new Intent(context, OwnerActivity.class).putExtra(EXTRA_OPEN_OWNER_INVENTORY, true);
         } else {
             intent = new Intent(context, BuyerActivity.class);
             if (message.getTarget() == AlertTarget.BUYER_SCHEDULES) {
@@ -87,6 +93,16 @@ public final class NotificationIntents {
     }
 
     /**
+     * Tells whether an intent asks for the owner's Inventory screen.
+     *
+     * @param intent the activity intent, required
+     * @return true when it does
+     */
+    public static boolean opensOwnerInventory(@NonNull Intent intent) {
+        return Objects.requireNonNull(intent, "intent").getBooleanExtra(EXTRA_OPEN_OWNER_INVENTORY, false);
+    }
+
+    /**
      * Removes the notification extras so a recreated activity does not act on them twice.
      *
      * @param intent the activity intent, required
@@ -96,5 +112,6 @@ public final class NotificationIntents {
         intent.removeExtra(EXTRA_ORDER_ID);
         intent.removeExtra(EXTRA_OPEN_BUYER_SCHEDULES);
         intent.removeExtra(EXTRA_OPEN_OWNER_ORDERS);
+        intent.removeExtra(EXTRA_OPEN_OWNER_INVENTORY);
     }
 }
