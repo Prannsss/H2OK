@@ -117,4 +117,5 @@ ui/owner/         Reminder time row in Station details; "Scheduled" tag on order
 
 ## 9. What I need from you
 - **Approved 2026-12-01** with D1 changed to include GCash / Maya (demo); D2–D8 as recommended.
+- **Also in this stage:** one-off GCash / Maya (demo) orders from Stage 4 switch to the same rule: held as Processing when placed, paid on completion, refunded (demo) on cancel or decline.
 - **Rules:** deploy automatically when Stage 6 is merged.
