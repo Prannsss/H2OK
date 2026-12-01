@@ -28,7 +28,7 @@ public class MoneyTextViewTest {
     public void rendersPesosAndSpokenDescription() {
         MoneyTextView v = new MoneyTextView(context());
         v.setAmount(234000);
-        assertEquals("₱2,340", v.getText().toString());
+        assertEquals("₱2,340.00", v.getText().toString());
         assertEquals("2,340 pesos", v.getContentDescription().toString());
     }
 

@@ -2,8 +2,10 @@ package com.h2ok.prannsss.app.data.firebase;
 
 import androidx.annotation.NonNull;
 
+import com.h2ok.prannsss.app.domain.model.CreditAdjustReason;
 import com.h2ok.prannsss.app.domain.model.CreditEntry;
 import com.h2ok.prannsss.app.domain.model.CreditEntryType;
+import com.h2ok.prannsss.app.domain.model.PaymentMethod;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -19,7 +21,8 @@ public final class CreditEntryMapper {
     }
 
     /**
-     * Converts an entry to stored fields. The order id and note are omitted when absent.
+     * Converts an entry to stored fields. The order id, note, payment method and reference and
+     * adjust reason are omitted when absent.
      *
      * @param entry the entry
      * @return a mutable map
@@ -36,6 +39,15 @@ public final class CreditEntryMapper {
         }
         if (!entry.getNote().isEmpty()) {
             map.put(FirestorePaths.NOTE, entry.getNote());
+        }
+        if (entry.getPaymentMethod() != null) {
+            map.put(FirestorePaths.PAYMENT_METHOD, FieldCodec.write(entry.getPaymentMethod()));
+        }
+        if (entry.getPaymentRef() != null) {
+            map.put(FirestorePaths.PAYMENT_REF, entry.getPaymentRef());
+        }
+        if (entry.getAdjustReason() != null) {
+            map.put(FirestorePaths.LEDGER_ADJUST_REASON, FieldCodec.write(entry.getAdjustReason()));
         }
         map.put(FirestorePaths.AT, FieldCodec.timestamp(entry.getAt()));
         return map;
@@ -58,6 +70,12 @@ public final class CreditEntryMapper {
                 MapReader.number(data, FirestorePaths.LEDGER_AMOUNT),
                 MapReader.optionalString(data, FirestorePaths.LEDGER_ORDER_ID),
                 MapReader.string(data, FirestorePaths.NOTE, ""),
-                FieldCodec.instant(data, FirestorePaths.AT));
+                FieldCodec.instant(data, FirestorePaths.AT),
+                data.containsKey(FirestorePaths.PAYMENT_METHOD)
+                        ? FieldCodec.enumValue(data, FirestorePaths.PAYMENT_METHOD, PaymentMethod.class) : null,
+                MapReader.optionalString(data, FirestorePaths.PAYMENT_REF),
+                data.containsKey(FirestorePaths.LEDGER_ADJUST_REASON)
+                        ? FieldCodec.enumValue(data, FirestorePaths.LEDGER_ADJUST_REASON,
+                                CreditAdjustReason.class) : null);
     }
 }

@@ -125,14 +125,14 @@ public class ProfileViewModelTest {
     @Test
     public void validMobileIsSavedInAnyFormat() {
         assertNull(viewModel.saveMobile("+63 918 765 4321"));
-        assertEquals("0918 765 4321", profileState.getData().getMobile().display());
+        assertEquals("+63 918 765 4321", profileState.getData().getMobile().display());
     }
 
     @Test
     public void invalidMobileGivesInlineError() {
         assertEquals(ProfileFieldError.MOBILE_INVALID, viewModel.saveMobile("12345"));
         assertEquals(ProfileFieldError.MOBILE_INVALID, viewModel.saveMobile("028123456"));
-        assertEquals("0917 123 4567", profileState.getData().getMobile().display());
+        assertEquals("+63 917 123 4567", profileState.getData().getMobile().display());
     }
 
     @Test
@@ -260,7 +260,7 @@ public class ProfileViewModelTest {
             assertEquals(ProfileEvent.OFFLINE, event);
         }
         assertEquals("Maria Santos", profileState.getData().getFullName());
-        assertEquals("0917 123 4567", profileState.getData().getMobile().display());
+        assertEquals("+63 917 123 4567", profileState.getData().getMobile().display());
         assertEquals(2, addressState.getData().size());
         assertTrue(addressState.getData().get(0).isDefault());
     }
@@ -279,5 +279,11 @@ public class ProfileViewModelTest {
         ConsumableEvent<ProfileEvent> event = viewModel.getEvents().getValue();
         assertNotNull(event);
         assertNull(event.consume());
+    }
+
+    @Test
+    public void mobileTypedWithPlus63SpacingIsSavedAsE164() {
+        assertNull(viewModel.saveMobile(" +63 918 765 4321 "));
+        assertEquals("+639187654321", profileState.getData().getMobile().e164());
     }
 }

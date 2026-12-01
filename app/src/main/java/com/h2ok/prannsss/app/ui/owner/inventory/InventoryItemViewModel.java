@@ -25,6 +25,7 @@ import com.h2ok.prannsss.app.domain.model.StockMovement;
 import com.h2ok.prannsss.app.domain.model.WaterType;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.domain.text.TextNormalizer;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 
@@ -206,7 +207,7 @@ public class InventoryItemViewModel extends ViewModel {
                 errors.add(InventoryInputError.COST_INVALID);
             }
         }
-        String note = rawNote.trim();
+        String note = TextNormalizer.singleLine(rawNote);
         if (note.length() > MAX_NOTE_LENGTH) {
             errors.add(InventoryInputError.NOTE_TOO_LONG);
         }
@@ -235,7 +236,7 @@ public class InventoryItemViewModel extends ViewModel {
         Objects.requireNonNull(rawNote, "rawNote");
         Set<InventoryInputError> errors = EnumSet.noneOf(InventoryInputError.class);
         checkQuantity(rawQuantity, requireItem(), errors);
-        String note = rawNote.trim();
+        String note = TextNormalizer.singleLine(rawNote);
         if (reason == null) {
             errors.add(InventoryInputError.REASON_REQUIRED);
         } else if (reason == AdjustReason.OTHER && note.isEmpty()) {
@@ -267,7 +268,7 @@ public class InventoryItemViewModel extends ViewModel {
                 InventoryInput.parseAmount(rawQuantity, requireItem().getUnit()));
         Quantity signed = add ? qty : qty.negate();
         record(StockMovement.adjust(itemId, signed, Objects.requireNonNull(reason),
-                rawNote.trim(), clock.instant()));
+                TextNormalizer.singleLine(rawNote), clock.instant()));
         return FormErrors.none();
     }
 

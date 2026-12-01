@@ -77,9 +77,11 @@ public final class FakeRepositoryModule {
 
     @Provides
     @Singleton
-    static OrderRepository provideOrder(FakeNotificationRepository notifications) {
+    static OrderRepository provideOrder(FakeNotificationRepository notifications,
+            FakeCustomerRepository customers) {
         FakeOrderRepository orders = new FakeOrderRepository();
         orders.linkNotifications(notifications);
+        orders.link(null, customers);
         return orders;
     }
 
@@ -97,8 +99,14 @@ public final class FakeRepositoryModule {
 
     @Provides
     @Singleton
-    static CustomerRepository provideCustomer() {
+    static FakeCustomerRepository provideFakeCustomer() {
         return new FakeCustomerRepository();
+    }
+
+    @Provides
+    @Singleton
+    static CustomerRepository provideCustomer(FakeCustomerRepository fake) {
+        return fake;
     }
 
     @Provides

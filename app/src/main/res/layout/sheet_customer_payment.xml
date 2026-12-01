@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/customerPayRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/space_xl"
+        android:paddingTop="@dimen/space_sm"
+        android:paddingBottom="@dimen/space_xl">
+
+        <TextView
+            android:id="@+id/customerPayTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/customers_pay_title"
+            android:textAppearance="@style/TextAppearance.H2OK.HeadlineSmall.Emphasized"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:id="@+id/customerPayOwes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xs"
+            android:layout_marginBottom="@dimen/space_lg"
+            android:textAppearance="@style/TextAppearance.H2OK.BodyLarge"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <com.h2ok.prannsss.app.ui.components.AmountField
+            android:id="@+id/customerPayAmount"
+            style="@style/Widget.H2OK.TextInputLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/customers_pay_amount" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/customerPayFull"
+            style="@style/Widget.Material3.Chip.Assist"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_sm" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_lg"
+            android:text="@string/customers_pay_method"
+            android:textAppearance="@style/TextAppearance.H2OK.LabelLarge"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/customerPayMethods"
+            style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_sm"
+            app:checkedButton="@id/customerPayCash"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/customerPayCash"
+                style="@style/Widget.H2OK.Button.Toggle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="none"
+                android:maxLines="3"
+                android:minWidth="0dp"
+                android:minHeight="@dimen/touch_target_primary"
+                android:paddingHorizontal="@dimen/space_xs"
+                android:text="@string/owner_orders_pay_cash" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/customerPayGcash"
+                style="@style/Widget.H2OK.Button.Toggle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="none"
+                android:maxLines="3"
+                android:minWidth="0dp"
+                android:minHeight="@dimen/touch_target_primary"
+                android:paddingHorizontal="@dimen/space_xs"
+                android:text="@string/customers_pay_gcash" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/customerPayMaya"
+                style="@style/Widget.H2OK.Button.Toggle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="none"
+                android:maxLines="3"
+                android:minWidth="0dp"
+                android:minHeight="@dimen/touch_target_primary"
+                android:paddingHorizontal="@dimen/space_xs"
+                android:text="@string/customers_pay_maya" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <TextView
+            android:id="@+id/customerPayDemoNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_sm"
+            android:paddingHorizontal="@dimen/space_xs"
+            android:text="@string/customers_pay_demo_note"
+            android:textAppearance="@style/TextAppearance.H2OK.BodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/customerPayError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_sm"
+            android:accessibilityLiveRegion="polite"
+            android:paddingHorizontal="@dimen/space_xs"
+            android:textAppearance="@style/TextAppearance.H2OK.BodySmall"
+            android:textColor="?attr/colorError"
+            android:visibility="gone" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/customerPaySaving"
+            style="@style/Widget.H2OK.LinearProgress.Wavy"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_md"
+            android:contentDescription="@string/customers_saving_description"
+            android:indeterminate="true"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_lg"
+            android:gravity="end"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/customerPayCancel"
+                style="@style/Widget.H2OK.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/action_cancel" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/customerPaySave"
+                style="@style/Widget.H2OK.Button.Large"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_sm"
+                android:text="@string/customers_action_record_payment" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

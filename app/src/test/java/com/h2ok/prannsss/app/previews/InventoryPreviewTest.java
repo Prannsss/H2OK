@@ -147,7 +147,7 @@ public class InventoryPreviewTest {
         binding.inventoryStockInQtyInput.setText("100");
         binding.inventoryStockInDateInput.setText(
                 context.getString(R.string.inventory_stock_in_date_today, "Nov 29, 2026"));
-        binding.inventoryStockInCostInput.setText("1,250.50");
+        binding.inventoryStockInCostLayout.getEditText().setText("1,250.50");
         binding.inventoryStockInNoteInput.setText("Delivery from the supplier");
         show(context, binding.getRoot());
         save(binding.getRoot(), context, sheetSurface(context), name);

@@ -12,6 +12,12 @@
 
     <include app:graph="@navigation/nav_buyer_inbox" />
 
+    <include app:graph="@navigation/nav_buyer_credit" />
+
+    <action
+        android:id="@+id/actionGlobalCreditHistory"
+        app:destination="@id/navBuyerCredit" />
+
     <action
         android:id="@+id/actionGlobalInbox"
         app:destination="@id/navBuyerInbox" />

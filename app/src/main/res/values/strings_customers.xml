@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Customers tab -->
+    <string name="customers_title">Customers</string>
+    <string name="customers_add">Add customer</string>
+    <string name="customers_search_hint">Search name or mobile</string>
+    <string name="customers_search_clear">Clear search</string>
+    <string name="customers_filter_all">All</string>
+    <string name="customers_filter_owes">Owes utang</string>
+    <string name="customers_filter_gallons">Holds gallons</string>
+    <string name="customers_filter_app">App buyers</string>
+    <string name="customers_tag_app">App</string>
+    <string name="customers_loading_description">Loading customers</string>
+    <string name="customers_saving_description">Saving</string>
+    <string name="customers_no_mobile">No mobile number</string>
+    <string name="customers_empty_title">No customers yet</string>
+    <string name="customers_empty_body">Add a customer to keep track of their utang and gallons.</string>
+    <string name="customers_no_match_title">No customers found</string>
+    <string name="customers_no_match_body">Try another name, mobile number or filter.</string>
+    <string name="customers_total_utang">Total utang %1$s</string>
+    <plurals name="customers_total_from">
+        <item quantity="one">from %d customer</item>
+        <item quantity="other">from %d customers</item>
+    </plurals>
+    <string name="customers_total_description">Total utang %1$s, %2$s. Open the utang ledger.</string>
+    <string name="customers_row_utang">Utang %1$s</string>
+    <string name="customers_row_gallons">%1$s held</string>
+    <string name="customers_row_description">%1$s. Open profile.</string>
+    <string name="customers_same_person">Same person?</string>
+    <plurals name="customers_gallons">
+        <item quantity="one">%d gallon</item>
+        <item quantity="other">%d gallons</item>
+    </plurals>
+
+    <!-- Credit chips and the limit bar -->
+    <string name="customers_chip_near">Near</string>
+    <string name="customers_chip_limit">Limit</string>
+    <string name="customers_chip_closed">Closed</string>
+    <string name="customers_chip_off">Utang off</string>
+    <string name="customers_meter_caption">%1$s of %2$s limit · %3$d%%</string>
+    <string name="customers_meter_description">Utang %1$s of %2$s limit, %3$d percent used</string>
+    <string name="customers_owing_since">Owing since %1$s (%2$s)</string>
+    <string name="customers_owing_today">today</string>
+    <plurals name="customers_owing_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+
+    <!-- Add and edit customer -->
+    <string name="customers_form_title_add">Add customer</string>
+    <string name="customers_form_title_edit">Edit customer</string>
+    <string name="customers_form_name">Name</string>
+    <string name="customers_form_mobile">Mobile number (optional)</string>
+    <string name="customers_form_address">Address (optional)</string>
+    <string name="customers_form_landmark">Landmark (optional)</string>
+    <string name="customers_form_credit">Allow utang</string>
+    <string name="customers_form_limit">Utang limit</string>
+    <string name="customers_form_name_required">Enter a name</string>
+    <string name="customers_form_name_too_long">Names are at most 40 characters</string>
+    <string name="customers_form_text_too_long">That is too long (at most 120 characters)</string>
+    <string name="customers_form_limit_required">Enter a limit above ₱0.00</string>
+    <string name="customers_confirm_action_utang_off">turn off utang for %1$s</string>
+    <string name="customers_confirm_utang_off_message">New utang will be blocked. What they owe now stays and can still be paid.</string>
+    <string name="customers_confirm_turn_off">Turn off</string>
+
+    <!-- Profile -->
+    <string name="customers_profile_title">Customer</string>
+    <string name="customers_profile_call">Call</string>
+    <string name="customers_profile_text">Text</string>
+    <string name="customers_profile_edit_description">Edit customer details</string>
+    <string name="customers_profile_since">Customer since %1$s</string>
+    <string name="customers_profile_landmark">Landmark: %1$s</string>
+    <string name="customers_stat_orders">Orders</string>
+    <string name="customers_stat_utang">Utang</string>
+    <string name="customers_stat_gallons">Gallons held</string>
+    <string name="customers_stat_spent">Total spent</string>
+    <string name="customers_section_utang">Utang</string>
+    <string name="customers_section_gallons">Gallons</string>
+    <string name="customers_section_orders">Recent orders</string>
+    <string name="customers_utang_off_note">Utang is off. New utang is blocked; anything owed can still be paid.</string>
+    <string name="customers_gallons_deposit">Deposit held %1$s</string>
+    <string name="customers_action_record_payment">Record payment</string>
+    <string name="customers_action_adjust">Adjust</string>
+    <string name="customers_action_close_utang">Close utang</string>
+    <string name="customers_action_utang_history">Utang history</string>
+    <string name="customers_action_lend">Lend</string>
+    <string name="customers_action_return">Return</string>
+    <string name="customers_action_gallon_history">Gallon history</string>
+    <string name="customers_orders_empty">No orders yet</string>
+    <string name="customers_order_walk_in">Walk-in</string>
+    <string name="customers_order_app">App order</string>
+    <string name="customers_order_meta">%1$s · %2$s</string>
+    <string name="customers_order_description">%1$s, %2$s, %3$s, %4$s. Open it.</string>
+    <string name="customers_no_app_for_action">No app found for this.</string>
+    <string name="customers_confirm_action_close">close the utang of %1$s</string>
+    <string name="customers_confirm_close_message">They will leave the Utang ledger. Their history stays, and a new utang charge opens it again.</string>
+
+    <!-- Same person -->
+    <string name="customers_same_body_buyer">A walk-in record named %1$s has the same mobile number. Link it to bring its utang and gallons here.</string>
+    <string name="customers_same_body_walk_in">%1$s has an app account with the same mobile number. Link this record to it.</string>
+    <string name="customers_same_link">Link records</string>
+    <string name="customers_confirm_action_link">link %1$s\'s walk-in record to their app account</string>
+    <string name="customers_confirm_link_message">Utang %1$s, deposit %2$s and %3$s move to the app account.</string>
+
+    <!-- Record payment -->
+    <string name="customers_pay_title">Record payment</string>
+    <string name="customers_pay_owes">Owes %1$s</string>
+    <string name="customers_pay_amount">Amount paid</string>
+    <string name="customers_pay_full">Pay full %1$s</string>
+    <string name="customers_pay_gcash">GCash</string>
+    <string name="customers_pay_maya">Maya</string>
+    <string name="customers_pay_method">Paid by</string>
+    <string name="customers_pay_demo_note">Demo payment. No real money moves.</string>
+    <string name="customers_confirm_action_payment">record this payment</string>
+    <string name="customers_confirm_payment_message">%1$s pays %2$s by %3$s. Utang goes from %4$s to %5$s.</string>
+
+    <!-- Adjust -->
+    <string name="customers_adjust_title">Adjust utang</string>
+    <string name="customers_adjust_lower">Lower utang</string>
+    <string name="customers_adjust_raise">Add utang</string>
+    <string name="customers_adjust_amount">Amount</string>
+    <string name="customers_adjust_preview">Utang goes from %1$s to %2$s</string>
+    <string name="customers_adjust_reason">Reason</string>
+    <string name="customers_adjust_note_optional">Note (optional)</string>
+    <string name="customers_adjust_note_required">Note (required for Other)</string>
+    <string name="customers_reason_correction">Correction</string>
+    <string name="customers_reason_forgiven">Forgiven</string>
+    <string name="customers_reason_returned_item">Returned item</string>
+    <string name="customers_reason_other">Other</string>
+    <string name="customers_confirm_action_lower">lower %1$s\'s utang</string>
+    <string name="customers_confirm_lower_message">Lower it by %1$s for %2$s? Utang goes from %3$s to %4$s.</string>
+    <string name="customers_confirm_lower">Lower utang</string>
+    <string name="customers_confirm_action_raise">raise %1$s\'s utang</string>
+    <string name="customers_confirm_raise_message">Raise it by %1$s for %2$s? Utang goes from %3$s to %4$s.</string>
+    <string name="customers_confirm_raise">Add to utang</string>
+
+    <!-- Lend and return -->
+    <string name="customers_lend_title">Lend gallons</string>
+    <string name="customers_lend_hint">The deposit is %1$s per gallon, paid in cash.</string>
+    <string name="customers_lend_how_many">How many gallons?</string>
+    <string name="customers_lend_deposit_label">Deposit to collect</string>
+    <string name="customers_lend_breakdown">%1$d × %2$s per gallon</string>
+    <string name="customers_confirm_action_lend">lend %1$s to %2$s</string>
+    <string name="customers_confirm_lend_message">Collect a %1$s deposit in cash. %2$s will hold %3$s.</string>
+    <string name="customers_return_title">Return gallons</string>
+    <string name="customers_return_hint">Holds %1$s.</string>
+    <string name="customers_return_how_many">How many are coming back?</string>
+    <string name="customers_return_refund">Refund the deposit</string>
+    <string name="customers_return_cash_back">Cash back</string>
+    <string name="customers_return_off_utang">Off utang</string>
+    <string name="customers_return_refund_label">Deposit refunded</string>
+    <string name="customers_return_breakdown">%1$s off utang · %2$s cash back</string>
+    <string name="customers_confirm_action_return">take back %1$s from %2$s</string>
+    <string name="customers_confirm_return_message">Refund %1$s: %2$s off their utang and %3$s in cash.</string>
+
+    <!-- Messages -->
+    <string name="customers_message_added">Customer added</string>
+    <string name="customers_message_details_saved">Details saved</string>
+    <string name="customers_message_payment_saved">Payment recorded</string>
+    <string name="customers_message_adjustment_saved">Utang adjusted</string>
+    <string name="customers_message_lent">Gallons lent</string>
+    <string name="customers_message_returned">Gallons taken back</string>
+    <string name="customers_message_closed">Utang closed</string>
+    <string name="customers_message_linked">Records linked</string>
+    <string name="customers_message_limit_saved">Default limit saved</string>
+
+    <!-- Problems -->
+    <string name="customers_error_amount_required">Enter an amount above ₱0.00</string>
+    <string name="customers_error_adjust_zero">Enter an amount above ₱0.00</string>
+    <string name="customers_error_nothing_owed">Nothing is owed</string>
+    <string name="customers_error_over_balance">That is more than what is owed</string>
+    <string name="customers_error_over_balance_amount">Can\'t be more than the %1$s owed</string>
+    <string name="customers_error_below_zero">That would take utang below ₱0.00</string>
+    <string name="customers_error_below_zero_amount">Can\'t lower by more than the %1$s owed</string>
+    <string name="customers_error_reason_required">Choose a reason</string>
+    <string name="customers_error_note_required">Write a note for Other</string>
+    <string name="customers_error_note_too_long">The note is too long</string>
+    <string name="customers_error_qty">Choose at least 1 gallon</string>
+    <string name="customers_error_more_than_held">That is more gallons than the customer holds</string>
+    <string name="customers_error_balance_not_zero">Utang can only be closed when it is ₱0.00</string>
+    <string name="customers_error_already_closed">Utang is already closed</string>
+    <string name="customers_error_not_a_match">These two records are not the same person</string>
+    <string name="customers_error_already_linked">One of these records is already linked</string>
+    <string name="customers_error_not_found">This customer could not be found</string>
+    <string name="customers_error_station">Station settings are not loaded yet. Try again.</string>
+
+    <!-- Utang ledger -->
+    <string name="utang_ledger_title">Utang ledger</string>
+    <string name="utang_ledger_total_label">Total utang</string>
+    <string name="utang_ledger_empty_title">Nobody owes utang</string>
+    <string name="utang_ledger_empty_body">When a customer buys on utang, they show up here.</string>
+    <string name="utang_row_description">%1$s owes %2$s %3$s. Open profile.</string>
+
+    <!-- Customer history -->
+    <string name="customer_ledger_title">History</string>
+    <string name="customer_ledger_tab_utang">Utang</string>
+    <string name="customer_ledger_tab_gallons">Gallons</string>
+    <string name="customer_ledger_header_utang">%1$s · owes %2$s</string>
+    <string name="customer_ledger_header_gallons">%1$s · holds %2$s, deposit %3$s</string>
+    <string name="customer_ledger_empty_utang">No utang entries yet</string>
+    <string name="customer_ledger_empty_gallons">No gallon entries yet</string>
+    <string name="customer_ledger_entry_description">%1$s, %2$s, %3$s</string>
+    <string name="customers_entry_charge">Charged to utang</string>
+    <string name="customers_entry_payment">Payment</string>
+    <string name="customers_entry_payment_method">Payment · %1$s</string>
+    <string name="customers_entry_adjustment">Adjustment</string>
+    <string name="customers_entry_adjustment_reason">Adjustment · %1$s</string>
+    <string name="customers_entry_reference">Ref %1$s</string>
+    <string name="customers_entry_lent">Lent %1$s</string>
+    <string name="customers_entry_returned">Took back %1$s</string>
+    <string name="customers_entry_deposit_taken">Deposit %1$s taken</string>
+    <string name="customers_entry_deposit_refunded">Deposit %1$s refunded</string>
+
+    <!-- Settings, Credit -->
+    <string name="default_limit_row_title">Default utang limit</string>
+    <string name="default_limit_row_summary">New customers start at %1$s</string>
+    <string name="default_limit_row_summary_loading">Limit for new customers</string>
+    <string name="default_limit_title">Default utang limit</string>
+    <string name="default_limit_body">New customers start with this utang limit. You can change it for each customer.</string>
+    <string name="default_limit_hint">Limit</string>
+</resources>

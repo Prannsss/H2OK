@@ -56,6 +56,22 @@ public class AuthPreviewTest {
     }
 
     @Test
+    public void onboardingMobileIncompleteLight() throws Exception {
+        android.app.Activity context = themedActivity("");
+        FragmentAuthOnboardingBinding binding = FragmentAuthOnboardingBinding.inflate(
+                LayoutInflater.from(context));
+        attach(binding.getRoot(), context);
+        binding.onboardingHeader.setStep(1, 2, context.getString(
+                R.string.auth_onboarding_about_title));
+        binding.onboardingName.setText("Maria Santos");
+        binding.onboardingMobileLayout.getEditText().setText("91234");
+        binding.onboardingMobileLayout.validate(true);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+        assertTrue(draw(binding.getRoot(), context, "auth_onboarding_mobile_incomplete_light")
+                .exists());
+    }
+
+    @Test
     public void onboardingStep1Dark() throws Exception {
         renderOnboarding("+night", "auth_onboarding_step1_dark", false);
     }
@@ -100,14 +116,15 @@ public class AuthPreviewTest {
 
     private void renderOnboarding(String qualifiers, String name, boolean addressStep)
             throws Exception {
-        Context context = themed(qualifiers);
+        android.app.Activity context = themedActivity(qualifiers);
         FragmentAuthOnboardingBinding binding = FragmentAuthOnboardingBinding.inflate(
                 LayoutInflater.from(context));
+        attach(binding.getRoot(), context);
         if (!addressStep) {
             binding.onboardingHeader.setStep(1, 2, context.getString(
                     R.string.auth_onboarding_about_title));
             binding.onboardingName.setText("Maria Santos");
-            binding.onboardingMobile.setText("0917 123 4567");
+            binding.onboardingMobileLayout.getEditText().setText("0917 123 4567");
         } else {
             binding.onboardingHeader.setStep(2, 2, context.getString(
                     R.string.auth_onboarding_address_title));
@@ -122,7 +139,24 @@ public class AuthPreviewTest {
                     context.getString(R.string.auth_error_city_required));
             binding.onboardingConsentError.setVisibility(View.VISIBLE);
         }
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
         assertTrue(draw(binding.getRoot(), context, name).exists());
+    }
+
+    /** An activity that shows the view, so floating labels and prefixes settle as on a device. */
+    private static void attach(View root, android.app.Activity activity) {
+        activity.setContentView(root);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    private static android.app.Activity themedActivity(String qualifiers) {
+        if (!qualifiers.isEmpty()) {
+            RuntimeEnvironment.setQualifiers(qualifiers);
+        }
+        android.app.Activity activity = org.robolectric.Robolectric.buildActivity(
+                android.app.Activity.class).setup().get();
+        activity.setTheme(R.style.Theme_H2OK);
+        return activity;
     }
 
     private static Context themed(String qualifiers) {

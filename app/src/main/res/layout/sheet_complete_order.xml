@@ -124,23 +124,13 @@
                         android:textColor="?attr/colorOnPrimaryContainer" />
                 </com.google.android.material.card.MaterialCardView>
 
-                <com.google.android.material.textfield.TextInputLayout
+                <com.h2ok.prannsss.app.ui.components.AmountField
                     android:id="@+id/completeCashLayout"
                     style="@style/Widget.H2OK.TextInputLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_md"
-                    android:hint="@string/owner_orders_complete_cash_label"
-                    app:prefixText="@string/counter_peso_prefix">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/completeCashInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:imeOptions="actionDone"
-                        android:inputType="numberDecimal"
-                        android:minHeight="@dimen/touch_target_primary" />
-                </com.google.android.material.textfield.TextInputLayout>
+                    android:hint="@string/owner_orders_complete_cash_label" />
 
                 <com.google.android.material.chip.ChipGroup
                     android:id="@+id/completeQuickChips"

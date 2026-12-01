@@ -5,6 +5,7 @@ import androidx.annotation.Nullable;
 
 import com.h2ok.prannsss.app.core.Money;
 import com.h2ok.prannsss.app.domain.model.Quantity;
+import com.h2ok.prannsss.app.domain.text.TextNormalizer;
 
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -28,7 +29,7 @@ public final class CatalogValidator {
      */
     @Nullable
     public static FieldError nameError(@NonNull String raw) {
-        String text = Objects.requireNonNull(raw, "raw").trim();
+        String text = TextNormalizer.singleLine(Objects.requireNonNull(raw, "raw"));
         if (text.isEmpty()) {
             return FieldError.EMPTY;
         }

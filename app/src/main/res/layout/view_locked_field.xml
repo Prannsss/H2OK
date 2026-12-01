@@ -86,6 +86,20 @@
                     android:minHeight="@dimen/touch_target_min" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <com.h2ok.prannsss.app.ui.components.AmountField
+                android:id="@+id/lockedAmountInput"
+                style="@style/Widget.H2OK.TextInputLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
+            <com.h2ok.prannsss.app.ui.components.PhMobileField
+                android:id="@+id/lockedMobileInput"
+                style="@style/Widget.H2OK.TextInputLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

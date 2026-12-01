@@ -63,23 +63,13 @@
                 android:minHeight="@dimen/touch_target_min" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <com.google.android.material.textfield.TextInputLayout
+        <com.h2ok.prannsss.app.ui.components.AmountField
             android:id="@+id/inventoryStockInCostLayout"
             style="@style/Widget.H2OK.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="@dimen/space_md"
-            android:hint="@string/inventory_stock_in_cost_label"
-            app:prefixText="@string/inventory_peso_prefix">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/inventoryStockInCostInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:imeOptions="actionNext"
-                android:inputType="numberDecimal"
-                android:minHeight="@dimen/touch_target_min" />
-        </com.google.android.material.textfield.TextInputLayout>
+            android:hint="@string/inventory_stock_in_cost_label" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/inventoryStockInNoteLayout"

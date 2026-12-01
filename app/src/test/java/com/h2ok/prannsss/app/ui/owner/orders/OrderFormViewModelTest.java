@@ -298,4 +298,22 @@ public class OrderFormViewModelTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new OrderFormViewModel(new SavedStateHandle(), orders, actions));
     }
+
+    @Test
+    public void declineNoteSpacingIsCleaned() {
+        open(pending());
+
+        viewModel.decline(DeclineReason.OTHER, "  Pump   is \n  broken  ");
+
+        assertEquals("Pump is broken", orders.getOrder(ID).getDeclineNote());
+    }
+
+    @Test
+    public void riderNoteSpacingIsCleaned() {
+        open(in(Fulfilment.DELIVERY, OrderStatus.ACCEPTED));
+
+        assertTrue(viewModel.saveRiderNote("  Kuya   Jun,  blue   motorbike ").isEmpty());
+
+        assertEquals("Kuya Jun, blue motorbike", orders.getOrder(ID).getRiderNote());
+    }
 }

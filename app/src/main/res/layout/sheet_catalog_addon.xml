@@ -40,23 +40,14 @@
                 android:minHeight="@dimen/touch_target_min" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <com.google.android.material.textfield.TextInputLayout
+        <com.h2ok.prannsss.app.ui.components.AmountField
             android:id="@+id/catalogAddonPriceLayout"
             style="@style/Widget.H2OK.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="@dimen/space_md"
             android:hint="@string/catalog_field_price"
-            app:helperText="@string/catalog_field_price_helper">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/catalogAddonPriceInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:imeOptions="actionDone"
-                android:inputType="numberDecimal"
-                android:minHeight="@dimen/touch_target_min" />
-        </com.google.android.material.textfield.TextInputLayout>
+            app:helperText="@string/catalog_field_price_helper" />
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/catalogAddonRecipeRow"

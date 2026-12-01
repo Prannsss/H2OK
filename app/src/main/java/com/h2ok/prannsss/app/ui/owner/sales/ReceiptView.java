@@ -132,6 +132,11 @@ public class ReceiptView extends LinearLayout {
         binding.receiptTotals.removeAllViews();
         addRow(binding.receiptTotals, context.getString(R.string.sales_receipt_subtotal),
                 PesoFormatter.format(model.getSubtotalCentavos()), false, false);
+        if (model.getBorrowedGallons() > 0) {
+            addRow(binding.receiptTotals, context.getString(R.string.receipt_deposit_line,
+                    model.getBorrowedGallons()), PesoFormatter.format(model.getDepositCentavos()),
+                    false, false);
+        }
         ViewReceiptRowBinding total = addRow(binding.receiptTotals,
                 context.getString(R.string.sales_receipt_total),
                 PesoFormatter.format(model.getTotalCentavos()), false, true);
@@ -161,6 +166,11 @@ public class ReceiptView extends LinearLayout {
         if (reference != null && !reference.isEmpty()) {
             addRow(binding.receiptPayment, context.getString(R.string.sales_receipt_reference),
                     reference, false, false);
+        }
+        if (model.getBorrowedGallons() > 0) {
+            addRow(binding.receiptPayment, context.getString(R.string.receipt_borrowed_label),
+                    context.getResources().getQuantityString(R.plurals.receipt_borrowed_gallons,
+                            model.getBorrowedGallons(), model.getBorrowedGallons()), false, false);
         }
         String customer = model.getCustomerName();
         if (customer != null && !customer.isEmpty()) {

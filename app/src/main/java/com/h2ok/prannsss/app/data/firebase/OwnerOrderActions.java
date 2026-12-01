@@ -22,6 +22,7 @@ import com.h2ok.prannsss.app.domain.model.BuyerNotification;
 import com.h2ok.prannsss.app.domain.model.Channel;
 import com.h2ok.prannsss.app.domain.model.ContainerEntry;
 import com.h2ok.prannsss.app.domain.model.CreditEntry;
+import com.h2ok.prannsss.app.domain.model.Customer;
 import com.h2ok.prannsss.app.domain.model.DeclineReason;
 import com.h2ok.prannsss.app.domain.model.Order;
 import com.h2ok.prannsss.app.domain.model.OrderStatus;
@@ -206,24 +207,28 @@ public final class OwnerOrderActions {
             if (!read.isSuccess()) {
                 return read;
             }
+            // Reads come before writes: the customer is read for owingSince / utangClosedAt.
+            Customer before = readCustomer(txn, done.getCustomerId());
             txn.update(ref, OrderMapper.completeFields(done));
             writeStock(txn, result.getStockMovements());
             String orderId = done.getId();
+            Map<String, Object> customer = new HashMap<>();
             CreditEntry credit = result.getCreditEntry();
             if (credit != null) {
-                txn.set(db.collection(FirestorePaths.CREDIT_LEDGER).document(),
-                        CreditEntryMapper.toMap(credit.withOrderId(orderId)));
+                DocumentReference ledger = db.collection(FirestorePaths.CREDIT_LEDGER).document();
+                txn.set(ledger, CreditEntryMapper.toMap(credit.withOrderId(orderId)));
+                CustomerFields.balanceChange(customer, result.getBalanceDeltaCentavos(), before, now,
+                        ledger.getId());
             }
             ContainerEntry lend = result.getContainerEntry();
             if (lend != null) {
-                txn.set(db.collection(FirestorePaths.CONTAINER_LEDGER).document(),
-                        ContainerEntryMapper.toMap(lend.withOrderId(orderId)));
+                DocumentReference ledger = db.collection(FirestorePaths.CONTAINER_LEDGER).document();
+                txn.set(ledger, ContainerEntryMapper.toMap(lend.withOrderId(orderId)));
+                CustomerFields.containerChange(customer, result.getGallonsHeldDelta(),
+                        lend.getDepositCentavos(), ledger.getId());
             }
-            Map<String, Object> customer = new HashMap<>();
-            putIncrement(customer, FirestorePaths.BALANCE, result.getBalanceDeltaCentavos());
             putIncrement(customer, FirestorePaths.TOTAL_SPENT, result.getSpentDeltaCentavos());
             putIncrement(customer, FirestorePaths.ORDER_COUNT, result.getOrderCountDelta());
-            putIncrement(customer, FirestorePaths.GALLONS_HELD, result.getGallonsHeldDelta());
             if (done.getCustomerId() != null && !customer.isEmpty()) {
                 txn.update(db.collection(FirestorePaths.CUSTOMERS).document(done.getCustomerId()), customer);
             }
@@ -268,19 +273,23 @@ public final class OwnerOrderActions {
                 return invalid(e);
             }
             Order voided = reversal.getVoidedOrder();
+            Customer before = readCustomer(txn, voided.getCustomerId());
             txn.update(ref, OrderMapper.voidFields(voided));
             writeStock(txn, reversal.getStockMovements());
             Map<String, Object> customer = new HashMap<>();
             CreditEntry credit = reversal.getCreditEntry();
             if (credit != null) {
-                txn.set(db.collection(FirestorePaths.CREDIT_LEDGER).document(), CreditEntryMapper.toMap(credit));
-                putIncrement(customer, FirestorePaths.BALANCE, credit.getAmountCentavos());
+                DocumentReference ledger = db.collection(FirestorePaths.CREDIT_LEDGER).document();
+                txn.set(ledger, CreditEntryMapper.toMap(credit));
+                CustomerFields.balanceChange(customer, credit.getAmountCentavos(), before, now,
+                        ledger.getId());
             }
             ContainerEntry back = reversal.getContainerEntry();
             if (back != null) {
-                txn.set(db.collection(FirestorePaths.CONTAINER_LEDGER).document(),
-                        ContainerEntryMapper.toMap(back));
-                putIncrement(customer, FirestorePaths.GALLONS_HELD, back.getGallonsDelta());
+                DocumentReference ledger = db.collection(FirestorePaths.CONTAINER_LEDGER).document();
+                txn.set(ledger, ContainerEntryMapper.toMap(back));
+                CustomerFields.containerChange(customer, back.getGallonsDelta(),
+                        Math.negateExact(back.getDepositCentavos()), ledger.getId());
             }
             putIncrement(customer, FirestorePaths.TOTAL_SPENT, Math.negateExact(voided.getTotalCentavos()));
             putIncrement(customer, FirestorePaths.ORDER_COUNT, -1L);
@@ -423,6 +432,24 @@ public final class OwnerOrderActions {
             Map<String, Object> inc = new HashMap<>();
             inc.put(FirestorePaths.ON_HAND_MILLI, FieldValue.increment(e.getValue()));
             txn.update(db.collection(FirestorePaths.INVENTORY).document(e.getKey()), inc);
+        }
+    }
+
+    /** Reads the customer inside a transaction; null when there is none or it cannot be read. */
+    @Nullable
+    private Customer readCustomer(Transaction txn, @Nullable String customerId)
+            throws FirebaseFirestoreException {
+        if (customerId == null) {
+            return null;
+        }
+        DocumentSnapshot snap = txn.get(db.collection(FirestorePaths.CUSTOMERS).document(customerId));
+        if (!snap.exists() || snap.getData() == null) {
+            return null;
+        }
+        try {
+            return CustomerMapper.fromMap(snap.getId(), snap.getData());
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 

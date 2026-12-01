@@ -73,14 +73,14 @@ public class AddonEditSheet extends CatalogSheet {
         }
         if (savedInstanceState == null && existing != null) {
             binding.catalogAddonNameInput.setText(existing.getName());
-            binding.catalogAddonPriceInput.setText(priceInput(existing.getPriceCentavos()));
+            binding.catalogAddonPriceLayout.getEditText().setText(priceInput(existing.getPriceCentavos()));
         }
         renderRecipeRow(existing);
         onTextChanged(binding.catalogAddonNameInput, () -> {
             nameTouched = true;
             render();
         });
-        onTextChanged(binding.catalogAddonPriceInput, () -> {
+        onTextChanged(binding.catalogAddonPriceLayout.getEditText(), () -> {
             priceTouched = true;
             render();
         });
@@ -88,7 +88,7 @@ public class AddonEditSheet extends CatalogSheet {
                 : DirtyTracker.startingWith(existing.getName(),
                         priceInput(existing.getPriceCentavos()));
         guardUnsavedChanges(() -> tracker.isDirty(textOf(binding.catalogAddonNameInput),
-                textOf(binding.catalogAddonPriceInput)));
+                textOf(binding.catalogAddonPriceLayout.getEditText())));
         binding.catalogAddonCancel.setOnClickListener(v -> closeAskingIfDirty());
         binding.catalogAddonSave.setOnClickListener(v -> submit(id));
         observeWrites(binding.getRoot(), binding.catalogAddonSave, binding.catalogAddonSaving);
@@ -126,7 +126,7 @@ public class AddonEditSheet extends CatalogSheet {
 
     private void submit(@Nullable String id) {
         FormErrors errors = viewModel.saveAddon(id, textOf(binding.catalogAddonNameInput),
-                textOf(binding.catalogAddonPriceInput));
+                textOf(binding.catalogAddonPriceLayout.getEditText()));
         if (!errors.isValid()) {
             nameTouched = true;
             priceTouched = true;
@@ -136,7 +136,7 @@ public class AddonEditSheet extends CatalogSheet {
 
     private void render() {
         FormErrors errors = CatalogValidator.addonErrors(textOf(binding.catalogAddonNameInput),
-                textOf(binding.catalogAddonPriceInput));
+                textOf(binding.catalogAddonPriceLayout.getEditText()));
         binding.catalogAddonNameLayout.setError(nameTouched && errors.getName() != null
                 ? nameErrorText(requireContext(), errors.getName()) : null);
         binding.catalogAddonPriceLayout.setError(priceTouched && errors.getAmount() != null

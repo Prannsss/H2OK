@@ -80,12 +80,12 @@ public class PriceCellSheet extends CatalogSheet {
             boolean offered = price == null || price.isActive();
             binding.catalogPriceOfferedSwitch.setChecked(offered);
             if (price != null && price.getPriceCentavos() > 0) {
-                binding.catalogPricePriceInput.setText(
+                binding.catalogPricePriceLayout.getEditText().setText(
                         AddonEditSheet.priceInput(price.getPriceCentavos()));
             }
         }
         renderRecipeRow(price);
-        onTextChanged(binding.catalogPricePriceInput, () -> {
+        onTextChanged(binding.catalogPricePriceLayout.getEditText(), () -> {
             priceTouched = true;
             render();
         });
@@ -99,7 +99,7 @@ public class PriceCellSheet extends CatalogSheet {
                 price != null && price.getPriceCentavos() > 0
                         ? AddonEditSheet.priceInput(price.getPriceCentavos()) : "",
                 String.valueOf(price == null || price.isActive()));
-        guardUnsavedChanges(() -> tracker.isDirty(textOf(binding.catalogPricePriceInput),
+        guardUnsavedChanges(() -> tracker.isDirty(textOf(binding.catalogPricePriceLayout.getEditText()),
                 String.valueOf(binding.catalogPriceOfferedSwitch.isChecked())));
         binding.catalogPriceCancel.setOnClickListener(v -> closeAskingIfDirty());
         binding.catalogPriceSave.setOnClickListener(v -> submit());
@@ -140,7 +140,7 @@ public class PriceCellSheet extends CatalogSheet {
 
     private void submit() {
         FormErrors errors = viewModel.savePrice(sizeId, typeId,
-                textOf(binding.catalogPricePriceInput), binding.catalogPriceOfferedSwitch.isChecked());
+                textOf(binding.catalogPricePriceLayout.getEditText()), binding.catalogPriceOfferedSwitch.isChecked());
         if (!errors.isValid()) {
             priceTouched = true;
             render();
@@ -150,7 +150,7 @@ public class PriceCellSheet extends CatalogSheet {
     private void render() {
         boolean offered = binding.catalogPriceOfferedSwitch.isChecked();
         FormErrors errors = CatalogValidator.priceCellErrors(
-                textOf(binding.catalogPricePriceInput), offered);
+                textOf(binding.catalogPricePriceLayout.getEditText()), offered);
         binding.catalogPricePriceLayout.setEnabled(offered);
         binding.catalogPricePriceLayout.setError(offered && priceTouched && errors.getAmount() != null
                 ? errorText(requireContext(), errors.getAmount(), true) : null);

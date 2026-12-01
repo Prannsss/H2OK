@@ -100,4 +100,15 @@ public class FeesViewModelTest {
         assertEquals(CatalogMessage.ERROR_GENERIC, vm.getMessages().getValue().peek());
         assertEquals(15_000L, vm.getState().getValue().getData().getDepositCentavos());
     }
+
+    @Test
+    public void feesTypedWithCommasAreParsed() {
+        FeesViewModel vm = new FeesViewModel(repository, network);
+
+        assertNull(vm.submit(FeeKind.DELIVERY, "1,250.50"));
+        assertNull(vm.submit(FeeKind.DEPOSIT, "\u20b12,000.00"));
+
+        assertEquals(125_050L, saved().getDeliveryFeeCentavos());
+        assertEquals(200_000L, saved().getDepositCentavos());
+    }
 }

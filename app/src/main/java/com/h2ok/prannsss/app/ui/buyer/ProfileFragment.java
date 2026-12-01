@@ -20,6 +20,7 @@ import com.h2ok.prannsss.app.databinding.FragmentBuyerProfileBinding;
 import com.h2ok.prannsss.app.domain.model.Address;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
 import com.h2ok.prannsss.app.ui.LauncherActivity;
+import com.h2ok.prannsss.app.ui.buyer.credit.BuyerCreditViewModel;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
 import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
@@ -78,6 +79,8 @@ public class ProfileFragment extends Fragment {
     }
 
     private void setUpButtons() {
+        binding.profileUtangCard.setOnClickListener(v -> openCreditHistory());
+        binding.profileGallonsCard.setOnClickListener(v -> openCreditHistory());
         binding.profileAddAddress.setOnClickListener(v -> showAddressSheet(null));
         binding.profileAppearanceRow.setOnClickListener(v ->
                 NavHostFragment.findNavController(this)
@@ -87,7 +90,16 @@ public class ProfileFragment extends Fragment {
         binding.profileRetry.setOnClickListener(v -> viewModel.retry());
     }
 
+    /**
+     * Opens the read-only utang and gallons history.
+     */
+    void openCreditHistory() {
+        NavHostFragment.findNavController(this).navigate(R.id.actionGlobalCreditHistory);
+    }
+
     private void observeViewModel() {
+        new ViewModelProvider(this).get(BuyerCreditViewModel.class).getSummary().observe(
+                getViewLifecycleOwner(), summary -> ProfileRenderer.renderCredit(binding, summary));
         viewModel.getProfileState().observe(getViewLifecycleOwner(), this::renderProfileState);
         viewModel.getAddressesState().observe(getViewLifecycleOwner(), state -> {
             if (state.getData() != null) {

@@ -24,7 +24,10 @@ import com.h2ok.prannsss.app.data.net.NetworkStatus;
 import com.h2ok.prannsss.app.data.repo.OrderRepository;
 import com.h2ok.prannsss.app.domain.SaleReversal;
 import com.h2ok.prannsss.app.domain.model.Channel;
+import com.h2ok.prannsss.app.domain.model.ContainerEntry;
+import com.h2ok.prannsss.app.domain.model.ContainerEntryType;
 import com.h2ok.prannsss.app.domain.model.CreditEntry;
+import com.h2ok.prannsss.app.domain.model.Customer;
 import com.h2ok.prannsss.app.domain.model.DeclineReason;
 import com.h2ok.prannsss.app.domain.model.Order;
 import com.h2ok.prannsss.app.domain.model.OrderNumber;
@@ -46,6 +49,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 import javax.inject.Inject;
 
@@ -141,10 +145,17 @@ public final class FirestoreOrderRepository implements OrderRepository {
     @Override
     public void recordSale(@NonNull Order order, @NonNull List<StockMovement> stockMovements,
             @Nullable CreditEntry creditEntry, @NonNull Callback<Order> callback) {
+        recordSale(order, stockMovements, creditEntry, null, callback);
+    }
+
+    @Override
+    public void recordSale(@NonNull Order order, @NonNull List<StockMovement> stockMovements,
+            @Nullable CreditEntry creditEntry, @Nullable ContainerEntry lend,
+            @NonNull Callback<Order> callback) {
         Objects.requireNonNull(order, "order");
         Objects.requireNonNull(stockMovements, "stockMovements");
         Objects.requireNonNull(callback, "callback");
-        String problem = saleProblem(order, stockMovements, creditEntry);
+        String problem = saleProblem(order, stockMovements, creditEntry, lend);
         if (problem != null) {
             callback.onResult(Result.failure(AppError.of(AppError.Kind.INVALID_INPUT, problem)));
             return;
@@ -153,18 +164,19 @@ public final class FirestoreOrderRepository implements OrderRepository {
         Order withId = order.withId(orderRef.getId());
         List<StockMovement> movements = List.copyOf(stockMovements);
         if (!network.isOnline()) {
-            commitSale(withId, movements, creditEntry, false, callback);
+            commitSale(withId, movements, creditEntry, lend, false, callback);
             return;
         }
-        saveWithNextNumber(orderRef, withId, movements, creditEntry, callback);
+        saveWithNextNumber(orderRef, withId, movements, creditEntry, lend, callback);
     }
 
     private void saveWithNextNumber(DocumentReference orderRef, Order order,
-            List<StockMovement> movements, CreditEntry creditEntry, Callback<Order> callback) {
+            List<StockMovement> movements, CreditEntry creditEntry, ContainerEntry lend,
+            Callback<Order> callback) {
         AtomicBoolean decided = new AtomicBoolean(false);
         Runnable timeout = () -> {
             if (decided.compareAndSet(false, true)) {
-                commitSale(order, movements, creditEntry, true, callback);
+                commitSale(order, movements, creditEntry, lend, true, callback);
             }
         };
         mainHandler.postDelayed(timeout, NUMBER_TIMEOUT_MS);
@@ -174,7 +186,7 @@ public final class FirestoreOrderRepository implements OrderRepository {
                 if (decided.compareAndSet(false, true)) {
                     mainHandler.removeCallbacks(timeout);
                     commitSale(order.withNumber(OrderNumber.assigned(number)), movements,
-                            creditEntry, true, callback);
+                            creditEntry, lend, true, callback);
                 } else {
                     applyLateNumber(orderRef, number);
                 }
@@ -182,7 +194,7 @@ public final class FirestoreOrderRepository implements OrderRepository {
                 mainHandler.removeCallbacks(timeout);
                 AppError error = ErrorMapper.map(t.getException());
                 if (error.getKind() == AppError.Kind.NETWORK) {
-                    commitSale(order, movements, creditEntry, false, callback);
+                    commitSale(order, movements, creditEntry, lend, false, callback);
                 } else {
                     callback.onResult(Result.failure(error));
                 }
@@ -193,27 +205,59 @@ public final class FirestoreOrderRepository implements OrderRepository {
     }
 
     private void commitSale(Order order, List<StockMovement> movements, CreditEntry creditEntry,
-            boolean online, Callback<Order> callback) {
-        DocumentReference orderRef = db.collection(FirestorePaths.ORDERS).document(order.getId());
-        WriteBatch batch = db.batch();
-        batch.set(orderRef, OrderMapper.toMap(order));
-        addStockWrites(batch, movements);
-        Map<String, Object> customerUpdate = new HashMap<>();
-        if (creditEntry != null) {
-            CreditEntry linked = creditEntry.withOrderId(order.getId());
-            batch.set(db.collection(FirestorePaths.CREDIT_LEDGER).document(),
-                    CreditEntryMapper.toMap(linked));
-            customerUpdate.put(FirestorePaths.BALANCE,
-                    FieldValue.increment(linked.getAmountCentavos()));
+            ContainerEntry lend, boolean online, Callback<Order> callback) {
+        // An utang sale also keeps owingSince; that needs the balance before the sale, which is read
+        // from the local cache (no wait, works offline). When the customer is not cached the sale is
+        // still saved, only owingSince is left for the next change to set.
+        cachedCustomer(creditEntry == null ? null : order.getCustomerId(), before -> {
+            DocumentReference orderRef = db.collection(FirestorePaths.ORDERS).document(order.getId());
+            WriteBatch batch = db.batch();
+            batch.set(orderRef, OrderMapper.toMap(order));
+            addStockWrites(batch, movements);
+            Map<String, Object> customerUpdate = new HashMap<>();
+            if (creditEntry != null) {
+                CreditEntry linked = creditEntry.withOrderId(order.getId());
+                DocumentReference ledger = db.collection(FirestorePaths.CREDIT_LEDGER).document();
+                batch.set(ledger, CreditEntryMapper.toMap(linked));
+                CustomerFields.balanceChange(customerUpdate, linked.getAmountCentavos(), before,
+                        clock.instant(), ledger.getId());
+            }
+            if (lend != null) {
+                ContainerEntry linkedLend = lend.withOrderId(order.getId());
+                DocumentReference ledger = db.collection(FirestorePaths.CONTAINER_LEDGER).document();
+                batch.set(ledger, ContainerEntryMapper.toMap(linkedLend));
+                CustomerFields.containerChange(customerUpdate, linkedLend.getGallonsDelta(),
+                        linkedLend.getDepositCentavos(), ledger.getId());
+            }
+            if (order.getCustomerId() != null) {
+                customerUpdate.put(FirestorePaths.TOTAL_SPENT,
+                        FieldValue.increment(order.getTotalCentavos()));
+                customerUpdate.put(FirestorePaths.ORDER_COUNT, FieldValue.increment(1L));
+                batch.update(db.collection(FirestorePaths.CUSTOMERS).document(order.getCustomerId()),
+                        customerUpdate);
+            }
+            writeAck.deliver(batch.commit(), online, order, callback);
+        });
+    }
+
+    /** Reads a customer from the local cache; hands null when there is none or it cannot be read. */
+    private void cachedCustomer(@Nullable String customerId, Consumer<Customer> then) {
+        if (customerId == null) {
+            then.accept(null);
+            return;
         }
-        if (order.getCustomerId() != null) {
-            customerUpdate.put(FirestorePaths.TOTAL_SPENT,
-                    FieldValue.increment(order.getTotalCentavos()));
-            customerUpdate.put(FirestorePaths.ORDER_COUNT, FieldValue.increment(1L));
-            batch.update(db.collection(FirestorePaths.CUSTOMERS).document(order.getCustomerId()),
-                    customerUpdate);
-        }
-        writeAck.deliver(batch.commit(), online, order, callback);
+        db.collection(FirestorePaths.CUSTOMERS).document(customerId).get(Source.CACHE)
+                .addOnCompleteListener(t -> {
+                    Customer found = null;
+                    if (t.isSuccessful() && t.getResult().exists() && t.getResult().getData() != null) {
+                        try {
+                            found = CustomerMapper.fromMap(customerId, t.getResult().getData());
+                        } catch (RuntimeException e) {
+                            Log.w(TAG, "Cached customer could not be read", e);
+                        }
+                    }
+                    then.accept(found);
+                });
     }
 
     private void addStockWrites(WriteBatch batch, List<StockMovement> movements) {
@@ -229,7 +273,7 @@ public final class FirestoreOrderRepository implements OrderRepository {
 
     @Nullable
     private static String saleProblem(Order order, List<StockMovement> movements,
-            @Nullable CreditEntry credit) {
+            @Nullable CreditEntry credit, @Nullable ContainerEntry lend) {
         if (!Order.NEW_ID.equals(order.getId())) {
             return "A new sale must have the id " + Order.NEW_ID;
         }
@@ -247,6 +291,18 @@ public final class FirestoreOrderRepository implements OrderRepository {
         }
         if (credit != null && !credit.getCustomerId().equals(order.getCustomerId())) {
             return "The credit entry belongs to another customer";
+        }
+        if (lend != null) {
+            if (lend.getType() != ContainerEntryType.LEND
+                    || !lend.getCustomerId().equals(order.getCustomerId())) {
+                return "The gallon entry must be a lend for the sale's customer";
+            }
+            if (lend.getQty() != order.getBorrowedGallons()
+                    || lend.getDepositCentavos() != order.getDepositCentavos()) {
+                return "The gallon entry must match the order's borrowed gallons and deposit";
+            }
+        } else if (order.getBorrowedGallons() > 0) {
+            return "An order with borrowed gallons needs its gallon entry";
         }
         return null;
     }
@@ -380,26 +436,36 @@ public final class FirestoreOrderRepository implements OrderRepository {
             return;
         }
         Order voided = reversal.getVoidedOrder();
-        WriteBatch batch = db.batch();
-        batch.update(db.collection(FirestorePaths.ORDERS).document(order.getId()),
-                OrderMapper.voidFields(voided));
-        addStockWrites(batch, reversal.getStockMovements());
-        Map<String, Object> customerUpdate = new HashMap<>();
         CreditEntry credit = reversal.getCreditEntry();
-        if (credit != null) {
-            batch.set(db.collection(FirestorePaths.CREDIT_LEDGER).document(),
-                    CreditEntryMapper.toMap(credit));
-            customerUpdate.put(FirestorePaths.BALANCE,
-                    FieldValue.increment(credit.getAmountCentavos()));
-        }
-        if (order.getCustomerId() != null) {
-            customerUpdate.put(FirestorePaths.TOTAL_SPENT,
-                    FieldValue.increment(Math.negateExact(order.getTotalCentavos())));
-            customerUpdate.put(FirestorePaths.ORDER_COUNT, FieldValue.increment(-1L));
-            batch.update(db.collection(FirestorePaths.CUSTOMERS).document(order.getCustomerId()),
-                    customerUpdate);
-        }
-        writeAck.deliver(batch.commit(), network.isOnline(), null, callback);
+        ContainerEntry back = reversal.getContainerEntry();
+        // Taking an utang sale off the balance may clear owingSince; see commitSale.
+        cachedCustomer(credit == null ? null : order.getCustomerId(), before -> {
+            WriteBatch batch = db.batch();
+            batch.update(db.collection(FirestorePaths.ORDERS).document(order.getId()),
+                    OrderMapper.voidFields(voided));
+            addStockWrites(batch, reversal.getStockMovements());
+            Map<String, Object> customerUpdate = new HashMap<>();
+            if (credit != null) {
+                DocumentReference ledger = db.collection(FirestorePaths.CREDIT_LEDGER).document();
+                batch.set(ledger, CreditEntryMapper.toMap(credit));
+                CustomerFields.balanceChange(customerUpdate, credit.getAmountCentavos(), before,
+                        clock.instant(), ledger.getId());
+            }
+            if (back != null) {
+                DocumentReference ledger = db.collection(FirestorePaths.CONTAINER_LEDGER).document();
+                batch.set(ledger, ContainerEntryMapper.toMap(back));
+                CustomerFields.containerChange(customerUpdate, back.getGallonsDelta(),
+                        Math.negateExact(back.getDepositCentavos()), ledger.getId());
+            }
+            if (order.getCustomerId() != null) {
+                customerUpdate.put(FirestorePaths.TOTAL_SPENT,
+                        FieldValue.increment(Math.negateExact(order.getTotalCentavos())));
+                customerUpdate.put(FirestorePaths.ORDER_COUNT, FieldValue.increment(-1L));
+                batch.update(db.collection(FirestorePaths.CUSTOMERS).document(order.getCustomerId()),
+                        customerUpdate);
+            }
+            writeAck.deliver(batch.commit(), network.isOnline(), null, callback);
+        });
     }
 
     // ---------------------------------------------------------------- buyer app orders

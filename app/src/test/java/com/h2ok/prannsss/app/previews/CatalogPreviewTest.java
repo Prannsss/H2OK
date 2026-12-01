@@ -217,7 +217,7 @@ public class CatalogPreviewTest {
         SheetCatalogAddonBinding binding = SheetCatalogAddonBinding.inflate(LayoutInflater.from(context));
         binding.catalogAddonTitle.setText(R.string.catalog_sheet_addon_edit);
         binding.catalogAddonNameInput.setText("New 5-gal container");
-        binding.catalogAddonPriceInput.setText("200");
+        binding.catalogAddonPriceLayout.getEditText().setText("200");
         binding.catalogAddonRecipeSummary.setText(context.getResources().getQuantityString(
                 R.plurals.catalog_recipe_row_count, 1, 1));
         show(context, binding.getRoot());
@@ -233,7 +233,7 @@ public class CatalogPreviewTest {
         binding.catalogPriceTitle.setText(context.getString(R.string.catalog_sheet_price_title,
                 "Round 5-gal", "Purified"));
         binding.catalogPriceOfferedSwitch.setChecked(true);
-        binding.catalogPricePriceInput.setText("30");
+        binding.catalogPricePriceLayout.getEditText().setText("30");
         binding.catalogPriceRecipeSummary.setText(context.getResources().getQuantityString(
                 R.plurals.catalog_recipe_row_count, 3, 3));
         show(context, binding.getRoot());

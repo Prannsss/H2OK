@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/navOwnerCustomers"
+    app:startDestination="@id/ownerCustomersFragment">
+
+    <fragment
+        android:id="@+id/ownerCustomersFragment"
+        android:name="com.h2ok.prannsss.app.ui.owner.customers.CustomersFragment"
+        android:label="@string/customers_title">
+        <action
+            android:id="@+id/actionOwnerCustomersToProfile"
+            app:destination="@id/customerProfileFragment" />
+        <action
+            android:id="@+id/actionOwnerCustomersToUtangLedger"
+            app:destination="@id/utangLedgerFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/customerProfileFragment"
+        android:name="com.h2ok.prannsss.app.ui.owner.customers.CustomerProfileFragment"
+        android:label="@string/customers_profile_title">
+        <argument
+            android:name="customerId"
+            app:argType="string" />
+        <action
+            android:id="@+id/actionCustomerProfileToLedger"
+            app:destination="@id/customerLedgerFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/utangLedgerFragment"
+        android:name="com.h2ok.prannsss.app.ui.owner.customers.UtangLedgerFragment"
+        android:label="@string/utang_ledger_title">
+        <action
+            android:id="@+id/actionUtangLedgerToProfile"
+            app:destination="@id/customerProfileFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/customerLedgerFragment"
+        android:name="com.h2ok.prannsss.app.ui.owner.customers.CustomerLedgerFragment"
+        android:label="@string/customer_ledger_title">
+        <argument
+            android:name="customerId"
+            app:argType="string" />
+        <argument
+            android:name="showGallons"
+            android:defaultValue="false"
+            app:argType="boolean" />
+    </fragment>
+</navigation>

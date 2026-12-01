@@ -11,7 +11,7 @@ import org.junit.Test;
 public class PhoneNumberTest {
 
     private static final String E164 = "+639171234567";
-    private static final String DISPLAY = "0917 123 4567";
+    private static final String DISPLAY = "+63 917 123 4567";
 
     @Test
     public void acceptsEveryMobileFormat() {

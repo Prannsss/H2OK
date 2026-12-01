@@ -11,6 +11,7 @@ import com.h2ok.prannsss.app.data.net.NetworkStatus;
 import com.h2ok.prannsss.app.data.repo.AddressRepository;
 import com.h2ok.prannsss.app.data.repo.AuthRepository;
 import com.h2ok.prannsss.app.domain.model.Address;
+import com.h2ok.prannsss.app.domain.text.TextNormalizer;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
 import java.util.Objects;
@@ -58,7 +59,7 @@ public class AddressFormViewModel extends ViewModel {
     }
 
     /**
-     * Validates the form and saves it, creating a new address or updating an existing one.
+     * Cleans the spacing of every field, validates the form and saves it, creating a new address or updating an existing one.
      *
      * @param id the address id when editing, or null when adding
      * @param line the street line
@@ -69,7 +70,11 @@ public class AddressFormViewModel extends ViewModel {
      */
     public void save(@Nullable String id, @NonNull String line, @NonNull String barangay,
             @NonNull String city, @NonNull String landmark, boolean makeDefault) {
-        AddressFormErrors found = AddressFormErrors.validate(line, barangay, city);
+        String cleanLine = TextNormalizer.singleLine(Objects.requireNonNull(line, "line"));
+        String cleanBarangay = TextNormalizer.singleLine(Objects.requireNonNull(barangay, "barangay"));
+        String cleanCity = TextNormalizer.singleLine(Objects.requireNonNull(city, "city"));
+        String cleanLandmark = TextNormalizer.singleLine(Objects.requireNonNull(landmark, "landmark"));
+        AddressFormErrors found = AddressFormErrors.validate(cleanLine, cleanBarangay, cleanCity);
         errors.setValue(found);
         if (found.hasErrors() || isSaving()) {
             return;
@@ -84,8 +89,8 @@ public class AddressFormViewModel extends ViewModel {
             saveState.setValue(UiState.error(AppError.of(AppError.Kind.NETWORK, "Offline"), null));
             return;
         }
-        Address address = Address.builder().id(id).line(line).barangay(barangay).city(city)
-                .landmark(landmark).isDefault(makeDefault).build();
+        Address address = Address.builder().id(id).line(cleanLine).barangay(cleanBarangay)
+                .city(cleanCity).landmark(cleanLandmark).isDefault(makeDefault).build();
         saveState.setValue(UiState.loading(null));
         addressRepository.save(uid, address, result -> {
             if (result.isSuccess()) {

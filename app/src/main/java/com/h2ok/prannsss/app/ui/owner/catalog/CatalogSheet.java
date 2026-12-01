@@ -7,6 +7,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.EditText;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -20,7 +21,6 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.snackbar.Snackbar;
-import com.google.android.material.textfield.TextInputEditText;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.ui.components.SheetDiscardGuard;
 
@@ -160,7 +160,7 @@ public abstract class CatalogSheet extends BottomSheetDialogFragment {
      * @param input the input
      * @param callback what to call
      */
-    protected static void onTextChanged(@NonNull TextInputEditText input,
+    protected static void onTextChanged(@NonNull EditText input,
             @NonNull OnTextChanged callback) {
         input.addTextChangedListener(new TextWatcher() {
             @Override
@@ -182,7 +182,7 @@ public abstract class CatalogSheet extends BottomSheetDialogFragment {
 
     /** Returns the text of an input, empty when none. */
     @NonNull
-    protected static String textOf(@NonNull TextInputEditText input) {
+    protected static String textOf(@NonNull EditText input) {
         Editable text = input.getText();
         return text == null ? "" : text.toString();
     }

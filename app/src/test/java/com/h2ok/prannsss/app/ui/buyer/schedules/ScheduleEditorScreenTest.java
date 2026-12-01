@@ -165,7 +165,7 @@ public class ScheduleEditorScreenTest {
 
         assertEquals("About " + PesoFormatter.format(12_000L) + " per delivery at today's prices",
                 text(binding.schedulePreview));
-        assertEquals("About ₱120 per delivery at today's prices", text(binding.schedulePreview));
+        assertEquals("About ₱120.00 per delivery at today's prices", text(binding.schedulePreview));
     }
 
     @Test

@@ -12,6 +12,10 @@ public enum SaleMessage {
     CREDIT_OFF,
     /** The sale would take the customer over the credit limit. */
     OVER_LIMIT,
+    /** Gallons are being borrowed but no customer is chosen. */
+    BORROW_NEEDS_CUSTOMER,
+    /** More gallons are being borrowed than containers refilled. */
+    BORROW_TOO_MANY,
     /** The sale could not be saved. */
     SAVE_FAILED
 }

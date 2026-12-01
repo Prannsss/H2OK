@@ -44,7 +44,25 @@
     <string name="counter_cash_short">Short by %1$s</string>
     <string name="counter_cash_enter">Enter the cash received.</string>
     <string name="counter_cash_invalid">Enter pesos like 100 or 100.50.</string>
-    <string name="counter_peso_prefix">₱</string>
+    <string name="counter_borrow_title">Borrow station gallons</string>
+    <string name="counter_borrow_hint">The customer takes gallons home and pays a deposit for each.</string>
+    <string name="counter_borrow_customer">Borrowed by %1$s</string>
+    <string name="counter_borrow_deposit_line">+%1$s deposit × %2$d</string>
+    <string name="counter_borrow_deposit_value">+%1$s</string>
+    <string name="counter_borrow_new_total">New total</string>
+    <string name="counter_borrow_stepper_description">Gallons to borrow</string>
+    <plurals name="counter_confirm_borrow_message">
+        <item quantity="one">Includes %1$s deposit for %2$d borrowed gallon.</item>
+        <item quantity="other">Includes %1$s deposit for %2$d borrowed gallons.</item>
+    </plurals>
+    <string name="counter_sale_error_borrow_customer">Choose who is borrowing the gallons first.</string>
+    <string name="counter_sale_error_borrow_many">You can borrow one gallon for each container refilled.</string>
+    <string name="receipt_deposit_line">Gallon deposit × %1$d</string>
+    <string name="receipt_borrowed_label">Borrowed</string>
+    <plurals name="receipt_borrowed_gallons">
+        <item quantity="one">%1$d gallon</item>
+        <item quantity="other">%1$d gallons</item>
+    </plurals>
     <string name="counter_demo_badge">DEMO</string>
     <string name="counter_demo_note">No real money moves. A demo reference is saved with the sale.</string>
     <string name="counter_utang_choose">Choose customer</string>

@@ -59,24 +59,13 @@
                         android:singleLine="true" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <com.google.android.material.textfield.TextInputLayout
+                <com.h2ok.prannsss.app.ui.components.PhMobileField
                     android:id="@+id/onboardingMobileLayout"
                     style="@style/Widget.H2OK.TextInputLayout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_md"
-                    android:hint="@string/auth_mobile"
-                    app:placeholderText="@string/auth_mobile_placeholder">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/onboardingMobile"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:autofillHints="phoneNational"
-                        android:imeOptions="actionDone"
-                        android:inputType="phone"
-                        android:singleLine="true" />
-                </com.google.android.material.textfield.TextInputLayout>
+                    android:hint="@string/auth_mobile" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/onboardingSwitchAccount"

@@ -18,11 +18,17 @@ public final class Payment {
     private final PaymentMethod method;
     private final Long cashReceivedCentavos;
     private final Customer customer;
+    private final int borrowedGallons;
 
     private Payment(PaymentMethod method, Long cashReceivedCentavos, Customer customer) {
+        this(method, cashReceivedCentavos, customer, 0);
+    }
+
+    private Payment(PaymentMethod method, Long cashReceivedCentavos, Customer customer, int borrowedGallons) {
         this.method = method;
         this.cashReceivedCentavos = cashReceivedCentavos;
         this.customer = customer;
+        this.borrowedGallons = borrowedGallons;
     }
 
     /**
@@ -75,7 +81,35 @@ public final class Payment {
      */
     @NonNull
     public Payment forCustomer(@NonNull Customer value) {
-        return new Payment(method, cashReceivedCentavos, Objects.requireNonNull(value, "customer"));
+        return new Payment(method, cashReceivedCentavos, Objects.requireNonNull(value, "customer"),
+                borrowedGallons);
+    }
+
+    /**
+     * Returns a copy that also lends station gallons to the customer with this sale. The deposit
+     * ({@code gallons * Fees#getDepositPerGallonCentavos()}) is added to what is due and
+     * {@code SaleBuilder} writes a LEND container entry. A customer is required when the sale is
+     * built.
+     *
+     * @param gallons how many gallons, zero for none
+     * @return a new payment
+     * @throws IllegalArgumentException if gallons is negative
+     */
+    @NonNull
+    public Payment withBorrowedGallons(int gallons) {
+        if (gallons < 0) {
+            throw new IllegalArgumentException("gallons must be >= 0: " + gallons);
+        }
+        return new Payment(method, cashReceivedCentavos, customer, gallons);
+    }
+
+    /**
+     * Returns the station gallons lent with this sale.
+     *
+     * @return gallons, zero when none
+     */
+    public int getBorrowedGallons() {
+        return borrowedGallons;
     }
 
     /**
@@ -118,16 +152,17 @@ public final class Payment {
         }
         Payment other = (Payment) o;
         return method == other.method && Objects.equals(cashReceivedCentavos, other.cashReceivedCentavos)
-                && Objects.equals(customer, other.customer);
+                && Objects.equals(customer, other.customer) && borrowedGallons == other.borrowedGallons;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(method, cashReceivedCentavos, customer);
+        return Objects.hash(method, cashReceivedCentavos, customer, borrowedGallons);
     }
 
     @Override
     public String toString() {
-        return "Payment{" + method + ", cash=" + cashReceivedCentavos + ", customer=" + customer + '}';
+        return "Payment{" + method + ", cash=" + cashReceivedCentavos + ", customer=" + customer
+                + (borrowedGallons > 0 ? ", borrow=" + borrowedGallons : "") + '}';
     }
 }

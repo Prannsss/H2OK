@@ -12,13 +12,16 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.core.PesoFormatter;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerSettingsBinding;
 import com.h2ok.prannsss.app.ui.LauncherActivity;
 import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
+import com.h2ok.prannsss.app.ui.owner.customers.DefaultCreditLimitSheet;
+import com.h2ok.prannsss.app.ui.owner.customers.DefaultCreditLimitViewModel;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
-/** The Settings tab: profile card, station details, catalog and prices, inventory, appearance and sign out. */
+/** The Settings tab: profile card, station details, catalog and prices, inventory, default utang limit, appearance and sign out. */
 @AndroidEntryPoint
 public class SettingsFragment extends Fragment {
 
@@ -50,6 +53,12 @@ public class SettingsFragment extends Fragment {
         binding.ownerSettingsAppearanceRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
                 .navigate(R.id.actionOwnerSettingsToAppearance));
         viewModel.getLowStockCount().observe(getViewLifecycleOwner(), this::renderLowStock);
+        DefaultCreditLimitViewModel creditLimit =
+                new ViewModelProvider(this).get(DefaultCreditLimitViewModel.class);
+        creditLimit.getLimitCentavos().observe(getViewLifecycleOwner(), limit -> binding
+                .ownerSettingsCreditRow.setSummary(getString(R.string.default_limit_row_summary,
+                        PesoFormatter.format(limit))));
+        binding.ownerSettingsCreditRow.setOnClickListener(v -> openDefaultLimit());
         binding.ownerSettingsSignOutRow.setOnClickListener(v -> confirmSignOut());
         viewModel.getSignedOut().observe(getViewLifecycleOwner(), event -> {
             if (event.consume() != null) {
@@ -62,6 +71,12 @@ public class SettingsFragment extends Fragment {
     public void onDestroyView() {
         binding = null;
         super.onDestroyView();
+    }
+
+    private void openDefaultLimit() {
+        if (getChildFragmentManager().findFragmentByTag(DefaultCreditLimitSheet.TAG) == null) {
+            new DefaultCreditLimitSheet().show(getChildFragmentManager(), DefaultCreditLimitSheet.TAG);
+        }
     }
 
     private void renderLowStock(@Nullable Integer count) {

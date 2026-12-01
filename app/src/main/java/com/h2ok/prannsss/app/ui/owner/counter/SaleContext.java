@@ -3,6 +3,8 @@ package com.h2ok.prannsss.app.ui.owner.counter;
 import androidx.annotation.NonNull;
 
 import com.h2ok.prannsss.app.domain.Cart;
+import com.h2ok.prannsss.app.domain.CartLine;
+import com.h2ok.prannsss.app.domain.LineKind;
 import com.h2ok.prannsss.app.domain.model.Catalog;
 import com.h2ok.prannsss.app.domain.model.Fees;
 
@@ -36,6 +38,31 @@ public final class SaleContext {
             throw new IllegalArgumentException("total must be >= 0: " + totalCentavos);
         }
         this.totalCentavos = totalCentavos;
+    }
+
+    /**
+     * Returns how many containers are being refilled; at most that many station gallons can be
+     * borrowed with the sale.
+     *
+     * @return the refilled container count, zero when the cart holds only add-ons
+     */
+    public int getRefilledContainers() {
+        int containers = 0;
+        for (CartLine line : cart.lines()) {
+            if (line.getKind() == LineKind.REFILL) {
+                containers += line.getCount();
+            }
+        }
+        return containers;
+    }
+
+    /**
+     * Returns the deposit charged for each borrowed gallon.
+     *
+     * @return centavos, zero or more
+     */
+    public long getDepositPerGallonCentavos() {
+        return fees.getDepositPerGallonCentavos();
     }
 
     /** Returns the cart. */

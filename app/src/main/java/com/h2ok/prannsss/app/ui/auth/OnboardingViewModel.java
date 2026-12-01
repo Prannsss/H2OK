@@ -14,6 +14,8 @@ import com.h2ok.prannsss.app.data.repo.UserRepository;
 import com.h2ok.prannsss.app.domain.model.Address;
 import com.h2ok.prannsss.app.domain.model.PhoneNumber;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
+import com.h2ok.prannsss.app.domain.text.NameCase;
+import com.h2ok.prannsss.app.domain.text.TextNormalizer;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
@@ -198,14 +200,15 @@ public class OnboardingViewModel extends ViewModel {
             return;
         }
         Address firstAddress = Address.builder()
-                .line(line.trim())
-                .barangay(barangay.trim())
-                .city(city.trim())
-                .landmark(landmark.trim())
+                .line(TextNormalizer.singleLine(line))
+                .barangay(TextNormalizer.singleLine(barangay))
+                .city(TextNormalizer.singleLine(city))
+                .landmark(TextNormalizer.singleLine(landmark))
                 .isDefault(true)
                 .build();
         submitState.setValue(UiState.loading(null));
-        userRepository.completeOnboarding(uid, fullName.trim(), PhoneNumber.parse(mobile),
+        userRepository.completeOnboarding(uid, NameCase.title(fullName),
+                Objects.requireNonNull(PhoneNumber.parseFlexible(mobile), "mobile passed validation"),
                 firstAddress, this::onSaved);
     }
 

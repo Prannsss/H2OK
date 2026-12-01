@@ -344,4 +344,14 @@ public class CompleteViewModelTest {
         assertThrows(IllegalArgumentException.class, () -> new CompleteViewModel(new SavedStateHandle(),
                 orders, catalog, customers, actions));
     }
+
+    @Test
+    public void cashTypedWithCommasIsParsed() {
+        open(handover(PaymentMethod.CASH));
+
+        viewModel.setCashText("1,250.50");
+
+        assertEquals(Long.valueOf(125_050L), state().getCashCentavos());
+        assertTrue(state().canComplete());
+    }
 }

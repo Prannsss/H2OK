@@ -19,6 +19,9 @@ public final class CreditEntry {
     /** Id of an entry that has not been saved yet. */
     public static final String NEW_ID = "new";
 
+    /** Longest note. */
+    public static final int MAX_NOTE_LENGTH = ModelValidation.MAX_NOTE_LENGTH;
+
     private final String id;
     private final String customerId;
     private final CreditEntryType type;
@@ -26,9 +29,21 @@ public final class CreditEntry {
     private final String orderId;
     private final String note;
     private final Instant at;
+    private final PaymentMethod paymentMethod;
+    private final String paymentRef;
+    private final CreditAdjustReason adjustReason;
 
     private CreditEntry(String id, String customerId, CreditEntryType type, long amountCentavos,
             String orderId, String note, Instant at) {
+        this(id, customerId, type, amountCentavos, orderId, note, at, null, null, null);
+    }
+
+    private CreditEntry(String id, String customerId, CreditEntryType type, long amountCentavos,
+            String orderId, String note, Instant at, PaymentMethod paymentMethod, String paymentRef,
+            CreditAdjustReason adjustReason) {
+        this.paymentMethod = paymentMethod;
+        this.paymentRef = paymentRef;
+        this.adjustReason = adjustReason;
         this.id = ModelValidation.id(id, "id");
         this.customerId = ModelValidation.id(customerId, "customerId");
         this.type = Objects.requireNonNull(type, "type");
@@ -111,6 +126,104 @@ public final class CreditEntry {
     }
 
     /**
+     * Creates a payment: money (or a deposit refund) that lowers what the customer owes.
+     *
+     * @param customerId the customer, required
+     * @param paidCentavos the amount paid, above zero (stored as a negative balance change)
+     * @param method CASH, GCASH or MAYA, or null when it is not a payment of money (a deposit
+     *        refund taken off the utang)
+     * @param paymentRef the demo reference for GCash or Maya, or null
+     * @param note optional note
+     * @param at when, required
+     * @return the entry, with id {@link #NEW_ID}
+     * @throws IllegalArgumentException if the amount is not above zero or the method is UTANG
+     */
+    @NonNull
+    public static CreditEntry payment(@NonNull String customerId, long paidCentavos,
+            @Nullable PaymentMethod method, @Nullable String paymentRef, @Nullable String note,
+            @NonNull Instant at) {
+        if (paidCentavos <= 0) {
+            throw new IllegalArgumentException("a payment amount must be above zero: " + paidCentavos);
+        }
+        if (method == PaymentMethod.UTANG) {
+            throw new IllegalArgumentException("UTANG is not a way to pay utang");
+        }
+        return new CreditEntry(NEW_ID, customerId, CreditEntryType.PAYMENT, Math.negateExact(paidCentavos), null,
+                note, at, method, paymentRef, null);
+    }
+
+    /**
+     * Creates an adjustment with a reason chosen by the owner.
+     *
+     * @param customerId the customer, required
+     * @param deltaCentavos the signed change in what is owed, not zero
+     * @param reason why, required
+     * @param note the note (required here; the builder fills in a default when the owner wrote none)
+     * @param at when, required
+     * @return the entry, with id {@link #NEW_ID}
+     */
+    @NonNull
+    public static CreditEntry ownerAdjust(@NonNull String customerId, long deltaCentavos,
+            @NonNull CreditAdjustReason reason, @NonNull String note, @NonNull Instant at) {
+        return new CreditEntry(NEW_ID, customerId, CreditEntryType.ADJUST, deltaCentavos, null, note, at, null,
+                null, Objects.requireNonNull(reason, "reason"));
+    }
+
+    /**
+     * Restores a saved entry with its Stage 7 details.
+     *
+     * @param id the document id
+     * @param customerId the customer
+     * @param type the type
+     * @param amountCentavos the signed balance change
+     * @param orderId the order, or null
+     * @param note the note, or null
+     * @param at when
+     * @param paymentMethod the payment method of a PAYMENT, or null
+     * @param paymentRef the demo reference, or null
+     * @param adjustReason the reason of an ADJUST made by the owner, or null
+     * @return the entry
+     */
+    @NonNull
+    public static CreditEntry restore(@NonNull String id, @NonNull String customerId,
+            @NonNull CreditEntryType type, long amountCentavos, @Nullable String orderId, @Nullable String note,
+            @NonNull Instant at, @Nullable PaymentMethod paymentMethod, @Nullable String paymentRef,
+            @Nullable CreditAdjustReason adjustReason) {
+        return new CreditEntry(id, customerId, type, amountCentavos, orderId, note, at, paymentMethod,
+                paymentRef, adjustReason);
+    }
+
+    /**
+     * Returns how a PAYMENT was paid.
+     *
+     * @return CASH, GCASH or MAYA, or null (other types, or a deposit refund taken off the utang)
+     */
+    @Nullable
+    public PaymentMethod getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    /**
+     * Returns the demo reference of a GCash or Maya payment.
+     *
+     * @return the reference, or null
+     */
+    @Nullable
+    public String getPaymentRef() {
+        return paymentRef;
+    }
+
+    /**
+     * Returns the reason of an owner's adjustment.
+     *
+     * @return the reason, or null for entries that are not owner adjustments
+     */
+    @Nullable
+    public CreditAdjustReason getAdjustReason() {
+        return adjustReason;
+    }
+
+    /**
      * Returns a copy linked to an order. The repository calls this with the saved order's id.
      *
      * @param value the order id, required
@@ -119,7 +232,7 @@ public final class CreditEntry {
     @NonNull
     public CreditEntry withOrderId(@NonNull String value) {
         return new CreditEntry(id, customerId, type, amountCentavos, Objects.requireNonNull(value, "orderId"),
-                note, at);
+                note, at, paymentMethod, paymentRef, adjustReason);
     }
 
     /**
@@ -130,7 +243,8 @@ public final class CreditEntry {
      */
     @NonNull
     public CreditEntry withId(@NonNull String value) {
-        return new CreditEntry(value, customerId, type, amountCentavos, orderId, note, at);
+        return new CreditEntry(value, customerId, type, amountCentavos, orderId, note, at, paymentMethod,
+                paymentRef, adjustReason);
     }
 
     /**
@@ -213,12 +327,14 @@ public final class CreditEntry {
         CreditEntry other = (CreditEntry) o;
         return id.equals(other.id) && customerId.equals(other.customerId) && type == other.type
                 && amountCentavos == other.amountCentavos && Objects.equals(orderId, other.orderId)
-                && note.equals(other.note) && at.equals(other.at);
+                && note.equals(other.note) && at.equals(other.at) && paymentMethod == other.paymentMethod
+                && Objects.equals(paymentRef, other.paymentRef) && adjustReason == other.adjustReason;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, customerId, type, amountCentavos, orderId, note, at);
+        return Objects.hash(id, customerId, type, amountCentavos, orderId, note, at, paymentMethod, paymentRef,
+                adjustReason);
     }
 
     @Override

@@ -198,4 +198,34 @@ public class OwnerProfileViewModelTest {
         assertNull(viewModel.saveMobile("0917 123 4567"));
         assertEquals(List.of(OwnerProfileEvent.OFFLINE), events);
     }
+
+    @Test
+    public void nameWithExtraSpacesIsSavedInTitleCase() {
+        assertNull(viewModel.saveFullName("  maria   dela  cruz "));
+
+        assertEquals("Maria Dela Cruz", stored().getFullName());
+    }
+
+    @Test
+    public void nameThatIsOnlySpacesIsRejected() {
+        assertEquals(OwnerProfileFieldError.NAME_EMPTY, viewModel.saveFullName("   \n  "));
+        assertEquals("Ana Reyes", stored().getFullName());
+    }
+
+    @Test
+    public void spacedAndZeroPrefixedMobilesAreSavedAsE164() {
+        assertNull(viewModel.saveMobile("0917 123  4567"));
+        assertEquals("+639171234567", stored().getMobile().e164());
+
+        assertNull(viewModel.saveMobile("+63 918 765 4321"));
+        assertEquals("+639187654321", stored().getMobile().e164());
+
+        assertNull(viewModel.saveMobile("9191112222"));
+        assertEquals("+639191112222", stored().getMobile().e164());
+    }
+
+    @Test
+    public void incompleteMobileIsRejectedWithTheSharedError() {
+        assertEquals(OwnerProfileFieldError.MOBILE_INVALID, viewModel.saveMobile("+63 917 123"));
+    }
 }

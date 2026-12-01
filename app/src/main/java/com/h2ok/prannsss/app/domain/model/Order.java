@@ -232,8 +232,11 @@ public final class Order {
         }
         if (channel == Channel.WALK_IN) {
             if (buyerUid != null || deliveryAddress != null || slotStart != null || deliveryFeeCentavos > 0
-                    || fetchFeeCentavos > 0 || depositCentavos > 0 || borrowedGallons > 0) {
-                throw new IllegalArgumentException("a walk-in sale has no buyer, address, slot, fees or deposit");
+                    || fetchFeeCentavos > 0) {
+                throw new IllegalArgumentException("a walk-in sale has no buyer, address, slot or fees");
+            }
+            if (borrowedGallons > 0 && (customerId == null || customerId.isBlank())) {
+                throw new IllegalArgumentException("borrowed gallons need a customer");
             }
             if (cancelled) {
                 throw new IllegalArgumentException("a walk-in sale cannot be " + status);

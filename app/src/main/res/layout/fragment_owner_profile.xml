@@ -91,7 +91,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/space_md"
                     app:cardBackgroundColor="?attr/colorSurfaceContainer"
-                    app:fieldInputType="phone"
+                    app:fieldInputType="mobile"
                     app:label="@string/owner_profile_mobile_label" />
 
                 <com.google.android.material.card.MaterialCardView

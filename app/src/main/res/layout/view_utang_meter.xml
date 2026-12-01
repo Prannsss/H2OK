@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="android.widget.LinearLayout">
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/utangMeterBar"
+        style="@style/Widget.H2OK.LinearProgress.Wavy"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:indeterminate="false"
+        android:max="100" />
+
+    <TextView
+        android:id="@+id/utangMeterCaption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm"
+        android:textAppearance="@style/TextAppearance.H2OK.BodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+</merge>

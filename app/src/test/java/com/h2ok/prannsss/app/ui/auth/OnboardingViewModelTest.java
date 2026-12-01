@@ -191,4 +191,42 @@ public class OnboardingViewModelTest {
         assertEquals(AppError.Kind.NOT_SIGNED_IN,
                 vm.getSubmitState().getValue().getError().getKind());
     }
+
+    private UserProfile saved() {
+        return users.observeProfile("u").getValue().getValue();
+    }
+
+    @Test
+    public void savesNameInTitleCaseWithCleanSpacing() {
+        vm.submit("  maria   dela  cruz ", "0917 123 4567", "12 Mabini St", "Poblacion",
+                "Cebu City", "", true);
+        assertEquals("Maria Dela Cruz", saved().getFullName());
+    }
+
+    @Test
+    public void savesAddressLinesWithCleanSpacingAndNoLineBreaks() {
+        vm.submit("Maria", "0917 123 4567", "  12   Mabini\n St ", " Poblacion  Uno ",
+                "  Cebu   City", " blue\n  gate  ", true);
+        assertEquals("12 Mabini St", users.getLastOnboardingAddress().getLine());
+        assertEquals("Poblacion Uno", users.getLastOnboardingAddress().getBarangay());
+        assertEquals("Cebu City", users.getLastOnboardingAddress().getCity());
+        assertEquals("blue gate", users.getLastOnboardingAddress().getLandmark());
+    }
+
+    @Test
+    public void savesMobileAsE164FromEveryFlexibleForm() {
+        String[] forms = {"+63 912 345 6789", "+639123456789", "63 912 345 6789",
+            "0912 345 6789", "912-345-6789"};
+        for (String form : forms) {
+            vm.submit("Maria", form, "a", "b", "c", "", true);
+            assertEquals(form, "+639123456789", saved().getMobile().e164());
+        }
+    }
+
+    @Test
+    public void incompleteMobileTypedInTheFieldIsInvalid() {
+        vm.continueFromAbout("Maria", "+639123");
+        assertEquals(OnboardingErrors.Problem.INVALID,
+                vm.getErrors().getValue().get(OnboardingErrors.Field.MOBILE));
+    }
 }

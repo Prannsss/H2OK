@@ -62,6 +62,15 @@
                 app:rowTitle="@string/owner_settings_inventory" />
 
             <com.h2ok.prannsss.app.ui.components.SettingsRowView
+                android:id="@+id/ownerSettingsCreditRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                app:rowIcon="@drawable/ic_payments"
+                app:rowSummary="@string/default_limit_row_summary_loading"
+                app:rowTitle="@string/default_limit_row_title" />
+
+            <com.h2ok.prannsss.app.ui.components.SettingsRowView
                 android:id="@+id/ownerSettingsAppearanceRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

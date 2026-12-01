@@ -1,9 +1,10 @@
 rules_version = '2';
 
-// H2OK Firestore security rules v6 (Stage 1: accounts and profiles; Stage 2: catalog and stock;
+// H2OK Firestore security rules v7 (Stage 1: accounts and profiles; Stage 2: catalog and stock;
 // Stage 3: counter sales, customers, credit ledger, order counter; Stage 4: buyer app orders,
 // buyer counter transactions, delivery slots; Stage 5: owner order handling, buyer notifications,
-// container ledger; Stage 6: schedules, scheduled orders, held demo e-wallet payments, skip notes).
+// container ledger; Stage 6: schedules, scheduled orders, held demo e-wallet payments, skip notes;
+// Stage 7: customers and credit: walk-in customers, payments, adjustments, gallons, close, link).
 // Spark plan: no Cloud Functions, so these rules are the only server-side protection.
 // Anything not matched below is denied by default.
 service cloud.firestore {
@@ -227,6 +228,14 @@ service cloud.firestore {
     }
 
     // ---------- customers/{cid} ----------
+    // Stage 7. Every change of a customer's balance, gallonsHeld or depositHeld must be explained
+    // by a ledger entry created in the same commit:
+    //  - balance: the customer's lastLedgerId names a NEW creditLedger entry of this customer whose
+    //    amount equals the balance change (charge > 0, payment < 0, adjust either way);
+    //  - gallonsHeld / depositHeld: lastContainerId names a NEW containerLedger entry of this
+    //    customer (lend adds qty and deposit, return takes them off).
+    // "New" is checked with exists() before the commit, so an old entry cannot be pointed at again.
+    // At most one credit entry and one container entry per customer per commit.
     match /customers/{cid} {
       // Decision: a new buyer's creditLimit must equal station/settings.defaultCreditLimit,
       // or 50000 centavos (PHP 500, the seed value) when settings are missing.
@@ -234,6 +243,19 @@ service cloud.firestore {
         return exists(/databases/$(database)/documents/station/settings)
           ? get(/databases/$(database)/documents/station/settings).data.defaultCreditLimit
           : 50000;
+      }
+
+      function ledgerPath(id) {
+        return /databases/$(database)/documents/creditLedger/$(id);
+      }
+
+      function containerPath(id) {
+        return /databases/$(database)/documents/containerLedger/$(id);
+      }
+
+      // Philippine mobile: +639 and nine digits (stored format of the shared mobile field).
+      function validMobile(m) {
+        return m is string && m.matches('^\\+639[0-9]{9}$');
       }
 
       function validNewCustomer(d) {
@@ -244,7 +266,7 @@ service cloud.firestore {
                               'creditLimit', 'balance', 'gallonsHeld', 'totalSpent', 'orderCount'])
           && d.uid == cid
           && d.name is string && d.name.size() <= 100
-          && d.mobile is string && d.mobile.size() <= 20
+          && validMobile(d.mobile)
           && d.address is string && d.address.size() <= 500
           && d.landmark is string && d.landmark.size() <= 200
           && d.creditEnabled == false
@@ -256,18 +278,24 @@ service cloud.firestore {
           && (!('createdAt' in d) || d.createdAt is timestamp);
       }
 
-      // Stage 3: the owner adds customers at the counter and moves their running totals.
+      // Everything a customer document may hold (Stage 3 keys plus the Stage 7 ones).
       function ownerCustomerKeys() {
         return ['uid', 'name', 'mobile', 'address', 'landmark', 'creditEnabled', 'creditLimit',
-                'balance', 'gallonsHeld', 'totalSpent', 'orderCount', 'createdAt'];
+                'balance', 'gallonsHeld', 'totalSpent', 'orderCount', 'createdAt',
+                'depositHeld', 'owingSince', 'utangClosedAt', 'linkedInto',
+                'lastLedgerId', 'lastContainerId'];
       }
 
+      // The owner adds walk-in customers (no uid, nothing owed, no gallons) at the counter.
       function validOwnerNewCustomer(d) {
-        return d.keys().hasOnly(ownerCustomerKeys())
+        return d.keys().hasOnly(['uid', 'name', 'mobile', 'address', 'landmark', 'creditEnabled',
+                                 'creditLimit', 'balance', 'gallonsHeld', 'depositHeld',
+                                 'totalSpent', 'orderCount', 'createdAt'])
           && d.keys().hasAll(['name', 'creditEnabled', 'creditLimit', 'balance', 'totalSpent',
                               'orderCount'])
-          && d.name is string && d.name.size() >= 1 && d.name.size() <= 100
-          && (!('mobile' in d) || (d.mobile is string && d.mobile.size() <= 20))
+          && (!('uid' in d) || d.uid == cid)
+          && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+          && (!('mobile' in d) || validMobile(d.mobile))
           && (!('address' in d) || (d.address is string && d.address.size() <= 500))
           && (!('landmark' in d) || (d.landmark is string && d.landmark.size() <= 200))
           && d.creditEnabled is bool
@@ -276,21 +304,85 @@ service cloud.firestore {
           && d.totalSpent == 0
           && d.orderCount == 0
           && (!('gallonsHeld' in d) || d.gallonsHeld == 0)
+          && (!('depositHeld' in d) || d.depositHeld == 0)
           && (!('createdAt' in d) || d.createdAt is timestamp);
       }
 
-      // Credit limit (spec criterion 7): any write that raises the balance needs credit on and
-      // the new balance within the limit. Payments and voids (balance goes down) are always fine.
+      // The balance moved by exactly the amount of a new ledger entry of this customer. A charge
+      // needs credit on and the balance within the limit (spec criterion 7); a payment may not take
+      // the balance below zero; an adjust may not either, unless it reverses a sale (it has an
+      // orderId, for example a void after payments).
+      function balanceMoved(o, n) {
+        let id = n.get('lastLedgerId', null);
+        return id is string && id != o.get('lastLedgerId', null)
+          && !exists(ledgerPath(id))
+          && getAfter(ledgerPath(id)).data.customerId == cid
+          && getAfter(ledgerPath(id)).data.amount == n.balance - o.balance
+          && (getAfter(ledgerPath(id)).data.type == 'charge'
+                ? (n.creditEnabled == true && n.balance <= n.creditLimit)
+                : (n.balance >= 0 || getAfter(ledgerPath(id)).data.get('orderId', null) != null));
+      }
+
+      // Gallons and deposit moved by exactly the qty and deposit of a new container entry.
+      function containerMoved(o, n) {
+        let id = n.get('lastContainerId', null);
+        let dg = n.get('gallonsHeld', 0) - o.get('gallonsHeld', 0);
+        let dd = n.get('depositHeld', 0) - o.get('depositHeld', 0);
+        return id is string && id != o.get('lastContainerId', null)
+          && !exists(containerPath(id))
+          && getAfter(containerPath(id)).data.customerId == cid
+          && (getAfter(containerPath(id)).data.type == 'lend'
+                ? (dg == getAfter(containerPath(id)).data.qty
+                   && dd == getAfter(containerPath(id)).data.get('deposit', 0))
+                : (dg == -getAfter(containerPath(id)).data.qty
+                   && dd == -getAfter(containerPath(id)).data.get('deposit', 0)));
+      }
+
+      // The buyer's record received exactly what the walk-in gave up, in the same commit.
+      function movedTo(buyerPath, o) {
+        return getAfter(buyerPath).data.balance - get(buyerPath).data.balance == o.balance
+          && getAfter(buyerPath).data.get('gallonsHeld', 0) - get(buyerPath).data.get('gallonsHeld', 0)
+               == o.get('gallonsHeld', 0)
+          && getAfter(buyerPath).data.get('depositHeld', 0) - get(buyerPath).data.get('depositHeld', 0)
+               == o.get('depositHeld', 0);
+      }
+
+      // linkedInto is set once, on a walk-in whose utang and gallons were all moved to the buyer in
+      // the same commit, and never changes afterwards.
+      function linkOk(o, n) {
+        return !('linkedInto' in n)
+          ? !('linkedInto' in o)
+          : ('linkedInto' in o
+              ? n.linkedInto == o.linkedInto
+              : (n.linkedInto is string && n.linkedInto != cid && !('uid' in o)
+                 && n.balance == 0 && n.get('gallonsHeld', 0) == 0 && n.get('depositHeld', 0) == 0
+                 && movedTo(/databases/$(database)/documents/customers/$(n.linkedInto), o)));
+      }
+
       function validOwnerCustomerUpdate(o, n) {
         return n.keys().hasOnly(ownerCustomerKeys())
-          && n.name is string && n.name.size() >= 1 && n.name.size() <= 100
+          && n.name is string && n.name.size() >= 1 && (n.name.size() <= 60 || n.name == o.name)
+          && (!('mobile' in n) || n.get('mobile', null) == o.get('mobile', null) || validMobile(n.mobile))
+          && (!('address' in n) || (n.address is string && n.address.size() <= 500))
+          && (!('landmark' in n) || (n.landmark is string && n.landmark.size() <= 200))
+          && n.get('uid', null) == o.get('uid', null)
           && n.creditEnabled is bool
           && n.creditLimit is int && n.creditLimit >= 0
           && n.balance is int
           && n.totalSpent is int && n.totalSpent >= 0
           && n.orderCount is int && n.orderCount >= 0
-          && (!('gallonsHeld' in n) || (n.gallonsHeld is int && n.gallonsHeld >= 0))
-          && (n.balance <= o.balance || (n.creditEnabled == true && n.balance <= n.creditLimit));
+          && n.get('gallonsHeld', 0) is int && n.get('gallonsHeld', 0) >= 0
+          && n.get('depositHeld', 0) is int && n.get('depositHeld', 0) >= 0
+          && (n.balance == o.balance
+              ? n.get('lastLedgerId', null) == o.get('lastLedgerId', null)
+              : balanceMoved(o, n))
+          && ((n.get('gallonsHeld', 0) == o.get('gallonsHeld', 0)
+               && n.get('depositHeld', 0) == o.get('depositHeld', 0))
+              ? n.get('lastContainerId', null) == o.get('lastContainerId', null)
+              : containerMoved(o, n))
+          && (!('owingSince' in n) || n.owingSince is timestamp)
+          && (!('utangClosedAt' in n) || (n.utangClosedAt is timestamp && n.balance == 0))
+          && linkOk(o, n);
       }
 
       allow read: if isOwner() || isSelf(cid);
@@ -301,10 +393,16 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys()
                  .hasOnly(['name', 'mobile', 'address', 'landmark'])
             && request.resource.data.name is string && request.resource.data.name.size() <= 100
-            && request.resource.data.mobile is string && request.resource.data.mobile.size() <= 20
+            && (request.resource.data.mobile == resource.data.mobile
+                || validMobile(request.resource.data.mobile))
             && request.resource.data.address is string && request.resource.data.address.size() <= 500
             && request.resource.data.landmark is string && request.resource.data.landmark.size() <= 200);
-      allow delete: if isOwner() || isSelf(cid);
+      // Stage 7 (decision D8): a customer with utang, gallons or deposit is never deleted, by
+      // anyone, so the books always add up; a customer with nothing outstanding can still go.
+      allow delete: if (isOwner() || isSelf(cid))
+        && resource.data.balance == 0
+        && resource.data.get('gallonsHeld', 0) == 0
+        && resource.data.get('depositHeld', 0) == 0;
     }
 
     // ---------- station/catalogSeed (one-time seed marker) ----------
@@ -515,11 +613,31 @@ service cloud.firestore {
                == get(customerPath(d.customerId)).data.balance + d.total;
       }
 
+      // Stage 7: a counter sale may lend gallons. Both fields go together (at least one gallon, a
+      // customer is required) and the customer's new lastContainerId must name a lend entry of this
+      // very order with the same gallons and deposit, so the deposit is on the books.
+      function borrowedOk(id, d) {
+        return !('borrowedGallons' in d || 'deposit' in d)
+          || ('borrowedGallons' in d && 'deposit' in d
+              && d.borrowedGallons is int && d.borrowedGallons >= 1
+              && d.deposit is int && d.deposit >= 0
+              && d.customerId is string && d.customerId.size() > 0
+              && getAfter(/databases/$(database)/documents/containerLedger/
+                   $(getAfter(customerPath(d.customerId)).data.lastContainerId)).data.orderId == id
+              && getAfter(/databases/$(database)/documents/containerLedger/
+                   $(getAfter(customerPath(d.customerId)).data.lastContainerId)).data.type == 'lend'
+              && getAfter(/databases/$(database)/documents/containerLedger/
+                   $(getAfter(customerPath(d.customerId)).data.lastContainerId)).data.qty == d.borrowedGallons
+              && getAfter(/databases/$(database)/documents/containerLedger/
+                   $(getAfter(customerPath(d.customerId)).data.lastContainerId)).data.get('deposit', 0) == d.deposit);
+      }
+
       function validWalkInSale(d) {
         return d.keys().hasOnly(['number', 'channel', 'fulfilment', 'status', 'paymentStatus',
                                  'paymentMethod', 'paymentRef', 'isDemoPayment', 'lines', 'subtotal',
                                  'total', 'customerId', 'customerName', 'createdAt', 'statusHistory',
-                                 'stockUsed', 'voidNote', 'numberPending', 'cashReceived', 'change'])
+                                 'stockUsed', 'voidNote', 'numberPending', 'cashReceived', 'change',
+                                 'deposit', 'borrowedGallons'])
           && d.channel == 'walk_in'
           && d.fulfilment == 'pickup'
           && d.status == 'COMPLETED'
@@ -532,7 +650,8 @@ service cloud.firestore {
           && d.numberPending == d.number.matches('^OFF-.*')
           && validLines(d.lines)
           && d.subtotal is int && d.subtotal == linesSum(d.lines)
-          && d.total is int && d.total == d.subtotal && d.total > 0
+          && d.total is int && d.total == d.subtotal + d.get('deposit', 0) && d.total > 0
+          && borrowedOk(oid, d)
           && d.createdAt is timestamp
           && d.statusHistory is list && d.statusHistory.size() == 1
           && d.statusHistory[0].status == 'COMPLETED' && d.statusHistory[0].at is timestamp
@@ -1008,41 +1127,79 @@ service cloud.firestore {
       allow delete: if isMine();
     }
 
-    // ---------- creditLedger (owner only until Stage 7) ----------
+    // ---------- creditLedger (Stage 7) ----------
+    // charge: a sale or completed order on utang (amount > 0). payment: the customer pays (amount < 0,
+    // method cash / gcash / maya, a demo reference for the e-wallets; none when a gallon refund is
+    // taken off the utang). adjust: a signed correction that needs a note, and either a reason
+    // (correction / forgiven / returned_item / other, where other needs the note), or an orderId
+    // (a void), or the fixed note of moving a walk-in's utang when records are linked.
+    // Every entry must be the one its customer's lastLedgerId names, and the customer's balance
+    // must move by exactly its amount (the customer rule checks the other direction).
+    // Entries are never edited or deleted. A buyer reads only their own (customerId == uid).
     match /creditLedger/{id} {
+      function validAdjust(d) {
+        return d.amount != 0
+          && 'note' in d && d.note is string && d.note.size() > 0
+          && (('adjustReason' in d)
+              ? (d.adjustReason in ['correction', 'forgiven', 'returned_item', 'other']
+                 && !('orderId' in d))
+              : (('orderId' in d) || d.note == 'Moved from walk-in record'));
+      }
+
+      function validPayment(d) {
+        return d.amount < 0
+          && !('adjustReason' in d)
+          && (!('paymentMethod' in d) || d.paymentMethod in ['cash', 'gcash', 'maya'])
+          && (!('paymentRef' in d)
+              || (d.paymentRef is string && d.paymentRef.size() <= 40
+                  && d.get('paymentMethod', '') in ['gcash', 'maya']))
+          && (!('orderId' in d));
+      }
+
       function validEntry(d) {
-        return d.keys().hasOnly(['customerId', 'type', 'amount', 'orderId', 'method', 'ref', 'note', 'at'])
+        return d.keys().hasOnly(['customerId', 'type', 'amount', 'orderId', 'paymentMethod',
+                                 'paymentRef', 'adjustReason', 'note', 'at'])
           && d.keys().hasAll(['customerId', 'type', 'amount', 'at'])
           && d.customerId is string && d.customerId.size() > 0
           && d.type in ['charge', 'payment', 'adjust']
           && d.amount is int
-          && (d.type != 'charge' || d.amount > 0)
-          && (d.type != 'payment' || d.amount < 0)
-          && (d.type != 'adjust' || (d.amount != 0 && 'note' in d && d.note is string && d.note.size() > 0))
+          && (d.type != 'charge'
+              || (d.amount > 0 && !('paymentMethod' in d) && !('paymentRef' in d)
+                  && !('adjustReason' in d)))
+          && (d.type != 'payment' || validPayment(d))
+          && (d.type != 'adjust'
+              || (validAdjust(d) && !('paymentMethod' in d) && !('paymentRef' in d)))
           && (!('orderId' in d) || (d.orderId is string && d.orderId.size() > 0))
-          && (!('method' in d) || d.method is string)
-          && (!('ref' in d) || d.ref is string)
           && (!('note' in d) || (d.note is string && d.note.size() <= 200))
+          && (d.get('adjustReason', '') != 'other' || ('note' in d && d.note.size() > 0))
           && d.at is timestamp;
       }
 
-      // A charge only goes through when the customer's balance after the batch is within the limit.
-      function chargeAllowed(d) {
-        return d.type != 'charge'
-          || (getAfter(/databases/$(database)/documents/customers/$(d.customerId)).data.creditEnabled == true
-              && getAfter(/databases/$(database)/documents/customers/$(d.customerId)).data.balance
-                   <= getAfter(/databases/$(database)/documents/customers/$(d.customerId)).data.creditLimit);
+      // The customer's new balance is the old one plus this amount, and this entry is the one the
+      // customer names. A charge also needs credit on and the balance within the limit.
+      function tiedToCustomer(d) {
+        let c = /databases/$(database)/documents/customers/$(d.customerId);
+        return getAfter(c).data.lastLedgerId == id
+          && getAfter(c).data.balance == get(c).data.balance + d.amount
+          && (d.type != 'charge'
+              || (getAfter(c).data.creditEnabled == true
+                  && getAfter(c).data.balance <= getAfter(c).data.creditLimit));
       }
 
-      allow read: if isOwner();
+      allow read: if isOwner()
+        || (signedIn() && resource.data.customerId == request.auth.uid);
       allow create: if isOwner() && validEntry(request.resource.data)
-        && chargeAllowed(request.resource.data);
+        && tiedToCustomer(request.resource.data);
       allow update, delete: if false;
     }
 
-    // ---------- containerLedger (Stage 5: borrowed gallons; owner only) ----------
-    // A lend when an order with borrowed gallons is completed, a return when it is voided (or, in
-    // Stage 7, when the customer brings gallons back). Entries are never edited or deleted.
+    // ---------- containerLedger (Stage 5: borrowed gallons; Stage 7: gallons outside orders) ----------
+    // A lend when an order with borrowed gallons is completed or a counter sale lends, or when the
+    // owner lends from a profile; a return when an order is voided or the customer brings gallons
+    // back. Entries are never edited or deleted. The customer's lastContainerId must name the entry
+    // and gallonsHeld / depositHeld must move by its qty and deposit (the customer rule checks the
+    // other direction, and that gallonsHeld never goes below 0, which refuses returning more than
+    // held). A buyer reads only their own (customerId == uid).
     match /containerLedger/{id} {
       function validContainerEntry(d) {
         return d.keys().hasOnly(['customerId', 'type', 'qty', 'deposit', 'orderId', 'at'])
@@ -1055,8 +1212,17 @@ service cloud.firestore {
           && d.at is timestamp;
       }
 
-      allow read: if isOwner();
-      allow create: if isOwner() && validContainerEntry(request.resource.data);
+      function tiedToCustomer(d) {
+        let c = /databases/$(database)/documents/customers/$(d.customerId);
+        return getAfter(c).data.lastContainerId == id
+          && getAfter(c).data.get('gallonsHeld', 0) - get(c).data.get('gallonsHeld', 0)
+               == (d.type == 'lend' ? d.qty : -d.qty);
+      }
+
+      allow read: if isOwner()
+        || (signedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if isOwner() && validContainerEntry(request.resource.data)
+        && tiedToCustomer(request.resource.data);
       allow update, delete: if false;
     }
 

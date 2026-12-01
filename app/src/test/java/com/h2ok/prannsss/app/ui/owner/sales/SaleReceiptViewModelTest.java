@@ -86,7 +86,7 @@ public class SaleReceiptViewModelTest {
 
         ReceiptModel model = model();
         assertEquals("H2OK", model.getStationName());
-        assertEquals("0995 395 2134", model.getStationPhone());
+        assertEquals("+63 995 395 2134", model.getStationPhone());
         assertEquals("WR-0042", model.getNumberText());
         assertEquals(Long.valueOf(3_500L), model.getChangeCentavos());
     }
@@ -280,5 +280,15 @@ public class SaleReceiptViewModelTest {
 
         assertTrue(viewModel.validateVoid(VoidReason.WRONG_ITEM, null)
                 .contains(VoidInputError.NOT_VOIDABLE));
+    }
+
+    @Test
+    public void voidNoteSpacingIsCleaned() {
+        put(SalesFixtures.cashSale(ORDER_ID, 1, NOW));
+        SaleReceiptViewModel viewModel = open(false);
+
+        assertTrue(viewModel.voidSale(VoidReason.OTHER, "  Wrong   customer \n charged ").isEmpty());
+
+        assertEquals("Wrong customer charged", orders.getOrder(ORDER_ID).getVoidNote());
     }
 }

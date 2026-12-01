@@ -18,6 +18,7 @@ import com.h2ok.prannsss.app.domain.model.VoidReason;
 import com.h2ok.prannsss.app.domain.order.OrderTransitions;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.domain.text.TextNormalizer;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 
@@ -187,7 +188,7 @@ public class OrderFormViewModel extends ViewModel {
         if (!errors.isEmpty() || target == null || isSaving()) {
             return errors;
         }
-        String text = note == null ? "" : note.trim();
+        String text = note == null ? "" : TextNormalizer.singleLine(note);
         save(sink -> actions.setRiderNote(target, text, sink));
         return errors;
     }
@@ -238,7 +239,7 @@ public class OrderFormViewModel extends ViewModel {
 
     private static Set<FormError> noteErrors(@Nullable String note) {
         Set<FormError> errors = EnumSet.noneOf(FormError.class);
-        if (note != null && note.trim().length() > Order.MAX_RIDER_NOTE_LENGTH) {
+        if (note != null && TextNormalizer.singleLine(note).length() > Order.MAX_RIDER_NOTE_LENGTH) {
             errors.add(FormError.NOTE_TOO_LONG);
         }
         return errors;
@@ -247,7 +248,7 @@ public class OrderFormViewModel extends ViewModel {
     private static Set<FormError> reasonErrors(boolean hasReason, boolean noteRequired,
             @Nullable String note, int maxLength) {
         Set<FormError> errors = EnumSet.noneOf(FormError.class);
-        String trimmed = note == null ? "" : note.trim();
+        String trimmed = note == null ? "" : TextNormalizer.singleLine(note);
         if (!hasReason) {
             errors.add(FormError.REASON_REQUIRED);
         } else if (noteRequired && trimmed.isEmpty()) {
@@ -261,7 +262,7 @@ public class OrderFormViewModel extends ViewModel {
 
     @Nullable
     private static String trimmedOrNull(@Nullable String note) {
-        String trimmed = note == null ? "" : note.trim();
+        String trimmed = note == null ? "" : TextNormalizer.singleLine(note);
         return trimmed.isEmpty() ? null : trimmed;
     }
 }

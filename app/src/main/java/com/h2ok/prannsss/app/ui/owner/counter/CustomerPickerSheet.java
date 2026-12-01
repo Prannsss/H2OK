@@ -50,9 +50,10 @@ public class CustomerPickerSheet extends CounterSheet implements CustomerPickerS
         guardUnsavedChanges(() -> binding != null
                 && binding.pickerFormSection.getVisibility() == View.VISIBLE
                 && (!textOf(binding.newNameInput.getText()).isEmpty()
-                        || !textOf(binding.newMobileInput.getText()).isEmpty()));
+                        || !binding.newMobileLayout.getDigits().isEmpty()));
         binding.newNameInput.addTextChangedListener(new AfterTextChanged(text -> refreshGuard()));
-        binding.newMobileInput.addTextChangedListener(new AfterTextChanged(text -> refreshGuard()));
+        binding.newMobileLayout.getEditText().addTextChangedListener(
+                new AfterTextChanged(text -> refreshGuard()));
         binding.newBack.setOnClickListener(v -> viewModel.setCreating(false));
         CustomerPickerScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);
     }

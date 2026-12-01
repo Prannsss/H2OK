@@ -3,6 +3,7 @@ package com.h2ok.prannsss.app.domain;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.h2ok.prannsss.app.domain.model.ContainerEntry;
 import com.h2ok.prannsss.app.domain.model.CreditEntry;
 import com.h2ok.prannsss.app.domain.model.Order;
 import com.h2ok.prannsss.app.domain.model.StockMovement;
@@ -20,11 +21,18 @@ public final class SaleDraft {
     private final Order order;
     private final List<StockMovement> stockMovements;
     private final CreditEntry creditEntry;
+    private final ContainerEntry containerEntry;
 
     SaleDraft(Order order, List<StockMovement> stockMovements, CreditEntry creditEntry) {
+        this(order, stockMovements, creditEntry, null);
+    }
+
+    SaleDraft(Order order, List<StockMovement> stockMovements, CreditEntry creditEntry,
+            ContainerEntry containerEntry) {
         this.order = Objects.requireNonNull(order, "order");
         this.stockMovements = List.copyOf(stockMovements);
         this.creditEntry = creditEntry;
+        this.containerEntry = containerEntry;
     }
 
     /**
@@ -58,6 +66,16 @@ public final class SaleDraft {
         return creditEntry;
     }
 
+    /**
+     * Returns the LEND entry for gallons borrowed with this sale.
+     *
+     * @return the entry (without order id, which the repository adds after saving), or null
+     */
+    @Nullable
+    public ContainerEntry getContainerEntry() {
+        return containerEntry;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -68,16 +86,18 @@ public final class SaleDraft {
         }
         SaleDraft other = (SaleDraft) o;
         return order.equals(other.order) && stockMovements.equals(other.stockMovements)
-                && Objects.equals(creditEntry, other.creditEntry);
+                && Objects.equals(creditEntry, other.creditEntry)
+                && Objects.equals(containerEntry, other.containerEntry);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(order, stockMovements, creditEntry);
+        return Objects.hash(order, stockMovements, creditEntry, containerEntry);
     }
 
     @Override
     public String toString() {
-        return "SaleDraft{" + order + ", movements=" + stockMovements.size() + ", credit=" + creditEntry + '}';
+        return "SaleDraft{" + order + ", movements=" + stockMovements.size() + ", credit=" + creditEntry
+                + (containerEntry == null ? "" : ", lend=" + containerEntry.getQty()) + '}';
     }
 }
