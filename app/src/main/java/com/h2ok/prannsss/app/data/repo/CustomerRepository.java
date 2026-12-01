@@ -14,6 +14,7 @@ import com.h2ok.prannsss.app.domain.model.CreditEntry;
 import com.h2ok.prannsss.app.domain.model.Customer;
 import com.h2ok.prannsss.app.domain.model.Order;
 
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -176,6 +177,24 @@ public interface CustomerRepository {
     default LiveData<Result<List<Order>>> observeCustomerOrders(@NonNull String customerId) {
         return new MutableLiveData<>(Result.failure(
                 AppError.of(AppError.Kind.UNKNOWN, "observeCustomerOrders is not implemented")));
+    }
+
+    /**
+     * Observes the utang payments (ledger entries of type PAYMENT) of every customer whose time is in
+     * {@code [start, end)}, live, so a report can show the utang collected ({@code UtangCollected}).
+     *
+     * <p>The default implementation emits an {@code UNKNOWN} failure; real implementations override
+     * it.
+     *
+     * @param start the first moment, inclusive, required
+     * @param end the end, exclusive, required
+     * @return live entries, newest first
+     */
+    @NonNull
+    default LiveData<Result<List<CreditEntry>>> observeCreditPaymentsBetween(@NonNull Instant start,
+            @NonNull Instant end) {
+        return new MutableLiveData<>(Result.failure(
+                AppError.of(AppError.Kind.UNKNOWN, "observeCreditPaymentsBetween is not implemented")));
     }
 
     /**

@@ -78,6 +78,7 @@ public final class Order {
     private final String declineNote;
     private final String riderNote;
     private final String scheduleId;
+    private final Instant completedAt;
 
     private Order(Builder b) {
         this.id = ModelValidation.id(b.id, "id");
@@ -116,6 +117,7 @@ public final class Order {
         this.declineNote = b.declineNote;
         this.riderNote = b.riderNote == null || b.riderNote.isBlank() ? null : b.riderNote.trim();
         this.scheduleId = b.scheduleId == null || b.scheduleId.isBlank() ? null : b.scheduleId.trim();
+        this.completedAt = b.completedAt;
         validate();
     }
 
@@ -487,7 +489,8 @@ public final class Order {
         Objects.requireNonNull(settlement, "settlement");
         Objects.requireNonNull(at, "at");
         requireOwnerMove(OrderStatus.COMPLETED);
-        Builder b = toBuilder().status(OrderStatus.COMPLETED).statusHistory(historyWith(OrderStatus.COMPLETED, at));
+        Builder b = toBuilder().status(OrderStatus.COMPLETED).statusHistory(historyWith(OrderStatus.COMPLETED, at))
+                .completedAt(at);
         switch (settlement.getKind()) {
             case ALREADY_PAID:
                 if (!paymentMethod.isDemo()
@@ -557,7 +560,20 @@ public final class Order {
                 .fetchFeeCentavos(fetchFeeCentavos).depositCentavos(depositCentavos)
                 .borrowedGallons(borrowedGallons).slot(slotStart, slotEnd).deliveryAddress(deliveryAddress)
                 .cancelledAt(cancelledAt).declineReason(declineReason).declineNote(declineNote)
-                .riderNote(riderNote).scheduleId(scheduleId);
+                .riderNote(riderNote).scheduleId(scheduleId).completedAt(completedAt);
+    }
+
+    /**
+     * Returns when the order was completed (the day the sale happened, for reports). Walk-in sales
+     * carry their sale time; app and scheduled orders get it when the owner completes them. A
+     * voided order keeps it. Orders completed before this field existed have null until backfilled
+     * (see {@code CompletedAtBackfill}).
+     *
+     * @return the instant, or null when never completed or not yet backfilled
+     */
+    @Nullable
+    public Instant getCompletedAt() {
+        return completedAt;
     }
 
     /**
@@ -950,7 +966,8 @@ public final class Order {
                 && Objects.equals(deliveryAddress, other.deliveryAddress)
                 && Objects.equals(cancelledAt, other.cancelledAt) && declineReason == other.declineReason
                 && Objects.equals(declineNote, other.declineNote) && Objects.equals(riderNote, other.riderNote)
-                && Objects.equals(scheduleId, other.scheduleId);
+                && Objects.equals(scheduleId, other.scheduleId)
+                && Objects.equals(completedAt, other.completedAt);
     }
 
     @Override
@@ -959,13 +976,14 @@ public final class Order {
                 cashReceivedCentavos, changeCentavos, lines, subtotalCentavos, totalCentavos, customerId,
                 customerName, createdAt, voidReason, voidNote, voidedAt, statusHistory, stockUsed, buyerUid,
                 deliveryFeeCentavos, fetchFeeCentavos, depositCentavos, borrowedGallons, slotStart, slotEnd,
-                deliveryAddress, cancelledAt, declineReason, declineNote, riderNote, scheduleId);
+                deliveryAddress, cancelledAt, declineReason, declineNote, riderNote, scheduleId, completedAt);
     }
 
     @Override
     public String toString() {
         return "Order{" + id + " " + number + " " + channel + " " + status + " " + paymentMethod + " "
-                + paymentStatus + " total=" + totalCentavos + " lines=" + lines.size() + '}';
+                + paymentStatus + (completedAt == null ? "" : " completedAt=" + completedAt)
+                + " total=" + totalCentavos + " lines=" + lines.size() + '}';
     }
 
     /** Collects the values of an {@link Order}; {@link #build()} checks every rule. */
@@ -1005,6 +1023,7 @@ public final class Order {
         private DeclineReason declineReason;
         private String declineNote;
         private String riderNote;
+        private Instant completedAt;
 
         /** Creates an empty builder; the id defaults to {@link Order#NEW_ID}. */
         public Builder() {
@@ -1386,6 +1405,18 @@ public final class Order {
         @NonNull
         public Builder scheduleId(@Nullable String value) {
             this.scheduleId = value;
+            return this;
+        }
+
+        /**
+         * Sets when the order was completed.
+         *
+         * @param value the instant, or null when not completed (or not yet backfilled)
+         * @return this builder
+         */
+        @NonNull
+        public Builder completedAt(@Nullable Instant value) {
+            this.completedAt = value;
             return this;
         }
 

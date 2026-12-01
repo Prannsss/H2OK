@@ -27,6 +27,7 @@ import com.h2ok.prannsss.app.domain.order.CompletionResult;
 import com.h2ok.prannsss.app.domain.order.NoticeTexts;
 import com.h2ok.prannsss.app.domain.order.OrderTransitions;
 import com.h2ok.prannsss.app.domain.order.StatusNotice;
+import com.h2ok.prannsss.app.domain.report.CompletedAtBackfill;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -65,6 +66,8 @@ public class FakeOrderRepository implements OrderRepository {
     private final Map<ZoneId, MutableLiveData<Result<List<Order>>>> todayLive = new HashMap<>();
     private final Map<String, MutableLiveData<Result<List<Order>>>> myOrdersLive = new HashMap<>();
     private final MutableLiveData<Result<List<Order>>> queueLive = new MutableLiveData<>();
+    private final List<RangeLive> completedLive = new ArrayList<>();
+    private final List<RangeLive> voidedLive = new ArrayList<>();
     private final List<ContainerEntry> containerEntries = new ArrayList<>();
     private NoticeTexts texts = new PlainNoticeTexts();
     private FakeNotificationRepository notifications;
@@ -170,6 +173,9 @@ public class FakeOrderRepository implements OrderRepository {
         List<StatusChange> history = new ArrayList<>(stored.getStatusHistory());
         history.add(new StatusChange(status, clock.instant()));
         Order.Builder b = stored.toBuilder().status(status).statusHistory(history);
+        if (status == OrderStatus.COMPLETED) {
+            b.completedAt(clock.instant());
+        }
         if (paymentStatus != null) {
             b.paymentStatus(paymentStatus);
         }
@@ -562,7 +568,86 @@ public class FakeOrderRepository implements OrderRepository {
         return null;
     }
 
+    /** A live list of orders for a time range. */
+    private static final class RangeLive {
+        private final Instant start;
+        private final Instant end;
+        private final MutableLiveData<Result<List<Order>>> live = new MutableLiveData<>();
+
+        RangeLive(Instant start, Instant end) {
+            this.start = start;
+            this.end = end;
+        }
+    }
+
+    @NonNull
+    @Override
+    public LiveData<Result<List<Order>>> observeCompletedBetween(@NonNull Instant start, @NonNull Instant end) {
+        RangeLive range = new RangeLive(start, end);
+        completedLive.add(range);
+        publishRanges();
+        return range.live;
+    }
+
+    @NonNull
+    @Override
+    public LiveData<Result<List<Order>>> observeVoidedBetween(@NonNull Instant start, @NonNull Instant end) {
+        RangeLive range = new RangeLive(start, end);
+        voidedLive.add(range);
+        publishRanges();
+        return range.live;
+    }
+
+    /**
+     * Sets {@code completedAt} on COMPLETED and VOIDED orders that lack it, as the real backfill does
+     * ({@code CompletedAtBackfill}); orders whose time cannot be worked out are left alone.
+     */
+    @Override
+    public void backfillCompletedAt(@NonNull Callback<Integer> callback) {
+        if (failure != null) {
+            callback.onResult(Result.failure(failure));
+            return;
+        }
+        int updated = 0;
+        for (Map.Entry<String, Order> e : orders.entrySet()) {
+            if (CompletedAtBackfill.needsBackfill(e.getValue())) {
+                e.setValue(CompletedAtBackfill.apply(e.getValue()));
+                updated++;
+            }
+        }
+        publish();
+        callback.onResult(Result.success(updated));
+    }
+
+    private void publishRanges() {
+        for (RangeLive r : completedLive) {
+            List<Order> list = new ArrayList<>();
+            for (Order o : orders.values()) {
+                Instant at = o.getCompletedAt();
+                if (o.getStatus() == OrderStatus.COMPLETED && at != null && !at.isBefore(r.start)
+                        && at.isBefore(r.end)) {
+                    list.add(o);
+                }
+            }
+            list.sort(Comparator.comparing(Order::getCompletedAt).reversed());
+            r.live.setValue(Result.success(List.copyOf(list)));
+        }
+        for (RangeLive r : voidedLive) {
+            List<Order> list = new ArrayList<>();
+            for (Order o : orders.values()) {
+                Instant at = o.getVoidedAt();
+                if (o.getStatus() == OrderStatus.VOIDED && at != null && !at.isBefore(r.start)
+                        && at.isBefore(r.end)) {
+                    list.add(o);
+                }
+            }
+            list.sort(Comparator.comparing(Order::getVoidedAt).reversed());
+            r.live.setValue(Result.success(List.copyOf(list)));
+        }
+    }
+
     private void publish() {
+        publishRanges();
         if (customers != null) {
             customers.ordersChanged();
         }

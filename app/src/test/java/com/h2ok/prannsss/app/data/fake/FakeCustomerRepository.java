@@ -21,6 +21,7 @@ import com.h2ok.prannsss.app.domain.model.Customer;
 import com.h2ok.prannsss.app.domain.model.Order;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -51,6 +52,7 @@ public class FakeCustomerRepository implements CustomerRepository {
     private final Map<String, MutableLiveData<Result<List<CreditEntry>>>> creditLive = new HashMap<>();
     private final Map<String, MutableLiveData<Result<List<ContainerEntry>>>> containerLive = new HashMap<>();
     private final Map<String, MutableLiveData<Result<List<Order>>>> ordersLive = new HashMap<>();
+    private final List<PaymentRange> paymentRanges = new ArrayList<>();
     private Clock clock;
     private Supplier<List<Order>> ordersSource = List::of;
     private AppError failure;
@@ -419,7 +421,42 @@ public class FakeCustomerRepository implements CustomerRepository {
                 : Result.success(c));
     }
 
+    /** A live list of utang payments for a time range. */
+    private static final class PaymentRange {
+        private final Instant start;
+        private final Instant end;
+        private final MutableLiveData<Result<List<CreditEntry>>> live = new MutableLiveData<>();
+
+        PaymentRange(Instant start, Instant end) {
+            this.start = start;
+            this.end = end;
+        }
+    }
+
+    @NonNull
+    @Override
+    public LiveData<Result<List<CreditEntry>>> observeCreditPaymentsBetween(@NonNull Instant start,
+            @NonNull Instant end) {
+        PaymentRange range = new PaymentRange(start, end);
+        paymentRanges.add(range);
+        publishLedgers();
+        return range.live;
+    }
+
     private void publishLedgers() {
+        for (PaymentRange r : paymentRanges) {
+            List<CreditEntry> list = new ArrayList<>();
+            for (List<CreditEntry> entries : creditLedger.values()) {
+                for (CreditEntry entry : entries) {
+                    if (entry.getType() == CreditEntryType.PAYMENT && !entry.getAt().isBefore(r.start)
+                            && entry.getAt().isBefore(r.end)) {
+                        list.add(entry);
+                    }
+                }
+            }
+            list.sort(Comparator.comparing(CreditEntry::getAt).reversed().thenComparing(CreditEntry::getId));
+            r.live.setValue(Result.success(List.copyOf(list)));
+        }
         for (Map.Entry<String, MutableLiveData<Result<List<CreditEntry>>>> e : creditLive.entrySet()) {
             List<CreditEntry> list = new ArrayList<>(creditLedger.getOrDefault(e.getKey(), List.of()));
             Collections.reverse(list);

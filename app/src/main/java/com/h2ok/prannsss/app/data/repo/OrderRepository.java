@@ -19,6 +19,7 @@ import com.h2ok.prannsss.app.domain.model.VoidReason;
 import com.h2ok.prannsss.app.domain.order.CompletionResult;
 import com.h2ok.prannsss.app.domain.order.StatusNotice;
 
+import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 
@@ -319,5 +320,53 @@ public interface OrderRepository {
     default void createScheduledOrder(@NonNull Order order,
             @Nullable StatusNotice notice, @NonNull Callback<Boolean> callback) {
         callback.onResult(Result.failure(AppError.of(AppError.Kind.UNKNOWN, "createScheduledOrder is not supported")));
+    }
+
+    /**
+     * Observes the COMPLETED orders (walk-in, app and scheduled) whose {@code completedAt} is in
+     * {@code [start, end)}, live, for reports. Orders completed before {@code completedAt} existed
+     * only show up after {@link #backfillCompletedAt}.
+     *
+     * <p>The default implementation emits an {@code UNKNOWN} failure; real implementations override
+     * it.
+     *
+     * @param start the first moment, inclusive, required
+     * @param end the end, exclusive, required
+     * @return live orders in any order; empty when there are none
+     */
+    @NonNull
+    default LiveData<Result<List<Order>>> observeCompletedBetween(@NonNull Instant start, @NonNull Instant end) {
+        return new MutableLiveData<>(Result.failure(
+                AppError.of(AppError.Kind.UNKNOWN, "observeCompletedBetween is not implemented")));
+    }
+
+    /**
+     * Observes the VOIDED orders whose {@code voidedAt} is in {@code [start, end)}, live, for the
+     * voids list of a report.
+     *
+     * <p>The default implementation emits an {@code UNKNOWN} failure; real implementations override
+     * it.
+     *
+     * @param start the first moment, inclusive, required
+     * @param end the end, exclusive, required
+     * @return live orders in any order; empty when there are none
+     */
+    @NonNull
+    default LiveData<Result<List<Order>>> observeVoidedBetween(@NonNull Instant start, @NonNull Instant end) {
+        return new MutableLiveData<>(Result.failure(
+                AppError.of(AppError.Kind.UNKNOWN, "observeVoidedBetween is not implemented")));
+    }
+
+    /**
+     * Sets {@code completedAt} once on older COMPLETED (and VOIDED) orders that lack it, using
+     * {@code CompletedAtBackfill.backfillFor}. Orders it cannot work out are left alone. Safe to call
+     * again: orders that already have the field are not touched.
+     *
+     * <p>The default implementation fails with {@code UNKNOWN}; real implementations override it.
+     *
+     * @param callback receives how many orders were updated (0 when none), or an error
+     */
+    default void backfillCompletedAt(@NonNull Callback<Integer> callback) {
+        callback.onResult(Result.failure(AppError.of(AppError.Kind.UNKNOWN, "backfillCompletedAt is not implemented")));
     }
 }
