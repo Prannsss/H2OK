@@ -42,8 +42,8 @@
     <string name="catalog_field_short_name_helper">Shown on buttons and receipts, for example Round 5-gal.</string>
     <string name="catalog_field_liters">Liters</string>
     <string name="catalog_field_liters_helper">Up to 3 decimals, for example 18.9</string>
-    <string name="catalog_field_price">Price (₱)</string>
-    <string name="catalog_field_price_helper">Pesos, for example 30 or 30.50</string>
+    <string name="catalog_field_price">Price</string>
+    <string name="catalog_field_price_helper">Pesos, for example 30 or 1,250.50</string>
     <string name="catalog_field_offered">Offered</string>
     <string name="catalog_field_offered_helper">Turn off to show Not offered for this pair.</string>
 

@@ -21,6 +21,7 @@ import com.h2ok.prannsss.app.domain.model.RefillPrice;
 import com.h2ok.prannsss.app.domain.model.WaterType;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.domain.text.TextNormalizer;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 
@@ -174,7 +175,9 @@ public class CatalogViewModel extends ViewModel {
     @NonNull
     public FormErrors saveSize(@Nullable String sizeId, @NonNull String name,
             @NonNull String shortName, @NonNull String litersText) {
-        FormErrors errors = CatalogValidator.sizeErrors(name, shortName, litersText);
+        String cleanName = TextNormalizer.singleLine(name);
+        String cleanShort = TextNormalizer.singleLine(shortName);
+        FormErrors errors = CatalogValidator.sizeErrors(cleanName, cleanShort, litersText);
         if (!errors.isValid()) {
             return errors;
         }
@@ -182,9 +185,9 @@ public class CatalogViewModel extends ViewModel {
         Quantity liters = CatalogValidator.parseLiters(litersText);
         ContainerSize existing = sizeId == null ? null : catalog.findSize(sizeId).orElse(null);
         ContainerSize size = existing == null
-                ? ContainerSize.of(CatalogRepository.NEW_ID, name, shortName, liters, "",
+                ? ContainerSize.of(CatalogRepository.NEW_ID, cleanName, cleanShort, liters, "",
                         nextSizeOrder(catalog), true)
-                : ContainerSize.of(existing.getId(), name, shortName, liters, existing.getIcon(),
+                : ContainerSize.of(existing.getId(), cleanName, cleanShort, liters, existing.getIcon(),
                         existing.getSortOrder(), existing.isActive());
         if (begin(true)) {
             repository.saveSize(size, finished(true));
@@ -201,15 +204,16 @@ public class CatalogViewModel extends ViewModel {
      */
     @NonNull
     public FormErrors saveWaterType(@Nullable String typeId, @NonNull String name) {
-        FormErrors errors = CatalogValidator.waterTypeErrors(name);
+        String cleanName = TextNormalizer.singleLine(name);
+        FormErrors errors = CatalogValidator.waterTypeErrors(cleanName);
         if (!errors.isValid()) {
             return errors;
         }
         Catalog catalog = current();
         WaterType existing = typeId == null ? null : catalog.findWaterType(typeId).orElse(null);
         WaterType type = existing == null
-                ? WaterType.of(CatalogRepository.NEW_ID, name, nextTypeOrder(catalog), true)
-                : WaterType.of(existing.getId(), name, existing.getSortOrder(),
+                ? WaterType.of(CatalogRepository.NEW_ID, cleanName, nextTypeOrder(catalog), true)
+                : WaterType.of(existing.getId(), cleanName, existing.getSortOrder(),
                         existing.isActive());
         if (begin(true)) {
             repository.saveWaterType(type, finished(true));
@@ -228,7 +232,8 @@ public class CatalogViewModel extends ViewModel {
     @NonNull
     public FormErrors saveAddon(@Nullable String addonId, @NonNull String name,
             @NonNull String priceText) {
-        FormErrors errors = CatalogValidator.addonErrors(name, priceText);
+        String cleanName = TextNormalizer.singleLine(name);
+        FormErrors errors = CatalogValidator.addonErrors(cleanName, priceText);
         if (!errors.isValid()) {
             return errors;
         }
@@ -236,9 +241,9 @@ public class CatalogViewModel extends ViewModel {
         long price = CatalogValidator.parsePriceCentavos(priceText);
         AddonProduct existing = addonId == null ? null : catalog.findAddon(addonId).orElse(null);
         AddonProduct addon = existing == null
-                ? AddonProduct.of(CatalogRepository.NEW_ID, name, price, true,
+                ? AddonProduct.of(CatalogRepository.NEW_ID, cleanName, price, true,
                         nextAddonOrder(catalog), Recipe.empty())
-                : AddonProduct.of(existing.getId(), name, price, existing.isActive(),
+                : AddonProduct.of(existing.getId(), cleanName, price, existing.isActive(),
                         existing.getSortOrder(), existing.getRecipe());
         if (begin(true)) {
             repository.saveAddon(addon, finished(true));

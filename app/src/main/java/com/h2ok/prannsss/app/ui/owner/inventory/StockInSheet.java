@@ -74,7 +74,7 @@ public class StockInSheet extends BaseInventorySheet {
         binding.inventoryStockInDateLayout.setEndIconOnClickListener(v -> pickDate());
         DirtyTracker tracker = DirtyTracker.startingWith("", viewModel.today().toString(), "", "");
         guardUnsavedChanges(() -> tracker.isDirty(textOf(binding.inventoryStockInQtyInput),
-                date.toString(), textOf(binding.inventoryStockInCostInput),
+                date.toString(), textOf(binding.inventoryStockInCostLayout.getEditText()),
                 textOf(binding.inventoryStockInNoteInput)));
         binding.inventoryStockInCancel.setOnClickListener(v -> closeAskingIfDirty());
         binding.inventoryStockInSave.setOnClickListener(v -> submit());
@@ -130,7 +130,7 @@ public class StockInSheet extends BaseInventorySheet {
 
     private void submit() {
         FormErrors errors = viewModel.stockIn(textOf(binding.inventoryStockInQtyInput), date,
-                textOf(binding.inventoryStockInCostInput), textOf(binding.inventoryStockInNoteInput));
+                textOf(binding.inventoryStockInCostLayout.getEditText()), textOf(binding.inventoryStockInNoteInput));
         binding.inventoryStockInQtyLayout.setError(quantityError(errors));
         binding.inventoryStockInDateLayout.setError(dateError(errors));
         binding.inventoryStockInCostLayout.setError(errors.has(InventoryInputError.COST_INVALID)

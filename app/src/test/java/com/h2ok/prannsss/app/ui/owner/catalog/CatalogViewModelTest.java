@@ -362,4 +362,41 @@ public class CatalogViewModelTest {
         assertTrue(catalog(vm).findSize(CatalogSeedData.ROUND5).isPresent());
         assertTrue(catalog(vm).findAddon(CatalogSeedData.ADDON_CAP).isPresent());
     }
+
+    @Test
+    public void namesAreSavedWithCleanSpacing() {
+        CatalogViewModel vm = viewModel();
+
+        assertTrue(vm.saveSize(null, "  Mini   2-gal ", " Mini\n 2 ", "7.5").isValid());
+        assertTrue(vm.saveWaterType(null, "  Mineral   plus ").isValid());
+        assertTrue(vm.saveAddon(null, "  Faucet   tap ", "50").isValid());
+
+        Catalog catalog = catalog(vm);
+        ContainerSize size = catalog.allSizes().get(4);
+        assertEquals("Mini 2-gal", size.getName());
+        assertEquals("Mini 2", size.getShortName());
+        assertEquals("Mineral plus", catalog.allWaterTypes().get(3).getName());
+        assertEquals("Faucet tap", catalog.allAddons().get(2).getName());
+    }
+
+    @Test
+    public void aNameOfOnlySpacesIsEmpty() {
+        CatalogViewModel vm = viewModel();
+
+        assertEquals(FieldError.EMPTY, vm.saveWaterType(null, "  \n ").getName());
+    }
+
+    @Test
+    public void pricesWithCommasAndPesoSignAreParsed() {
+        CatalogViewModel vm = viewModel();
+
+        assertTrue(vm.saveAddon(null, "Pump", "1,250.50").isValid());
+        assertTrue(vm.saveAddon(null, "Dispenser", "\u20b12,500.00").isValid());
+        assertTrue(vm.savePrice("slim5", "purified", "1,032.5", true).isValid());
+
+        Catalog catalog = catalog(vm);
+        assertEquals(125_050L, catalog.allAddons().get(2).getPriceCentavos());
+        assertEquals(250_000L, catalog.allAddons().get(3).getPriceCentavos());
+        assertEquals(103_250L, catalog.findPrice("slim5", "purified").get().getPriceCentavos());
+    }
 }

@@ -281,4 +281,14 @@ public class SaleReceiptViewModelTest {
         assertTrue(viewModel.validateVoid(VoidReason.WRONG_ITEM, null)
                 .contains(VoidInputError.NOT_VOIDABLE));
     }
+
+    @Test
+    public void voidNoteSpacingIsCleaned() {
+        put(SalesFixtures.cashSale(ORDER_ID, 1, NOW));
+        SaleReceiptViewModel viewModel = open(false);
+
+        assertTrue(viewModel.voidSale(VoidReason.OTHER, "  Wrong   customer \n charged ").isEmpty());
+
+        assertEquals("Wrong customer charged", orders.getOrder(ORDER_ID).getVoidNote());
+    }
 }

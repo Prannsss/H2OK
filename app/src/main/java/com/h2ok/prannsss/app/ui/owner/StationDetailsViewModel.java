@@ -18,6 +18,7 @@ import com.h2ok.prannsss.app.domain.order.SlotHoursCheck;
 import com.h2ok.prannsss.app.domain.order.SlotRules;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.domain.text.TextNormalizer;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 
@@ -166,7 +167,7 @@ public class StationDetailsViewModel extends ViewModel {
      */
     @Nullable
     public InputError submitName(@NonNull String raw) {
-        String name = Objects.requireNonNull(raw, "raw").trim();
+        String name = TextNormalizer.singleLine(Objects.requireNonNull(raw, "raw"));
         if (name.isEmpty()) {
             return InputError.NAME_EMPTY;
         }
@@ -188,10 +189,10 @@ public class StationDetailsViewModel extends ViewModel {
      */
     @Nullable
     public InputError submitPhone(@NonNull String raw) {
-        if (!PhoneNumber.isValid(raw)) {
+        PhoneNumber phone = PhoneNumber.parseFlexible(Objects.requireNonNull(raw, "raw"));
+        if (phone == null) {
             return InputError.PHONE_INVALID;
         }
-        PhoneNumber phone = PhoneNumber.parse(raw);
         StationSettings settings = requireSettings();
         if (!phone.equals(settings.getPhone())) {
             save(settings.toBuilder().phone(phone).build(), StationMessage.PHONE_SAVED);

@@ -3,6 +3,7 @@ package com.h2ok.prannsss.app.ui.owner.inventory;
 import android.app.Dialog;
 import android.os.Bundle;
 import android.view.WindowManager;
+import android.widget.EditText;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -10,7 +11,6 @@ import androidx.annotation.Nullable;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
-import com.google.android.material.textfield.TextInputEditText;
 import com.h2ok.prannsss.app.ui.components.SheetDiscardGuard;
 
 /** Shared setup of the inventory bottom sheets: keyboard resizing and an expanded start. */
@@ -73,7 +73,7 @@ abstract class BaseInventorySheet extends BottomSheetDialogFragment {
      * @return the text, empty when nothing was typed
      */
     @NonNull
-    static String textOf(@NonNull TextInputEditText input) {
+    static String textOf(@NonNull EditText input) {
         return input.getText() == null ? "" : input.getText().toString();
     }
 }

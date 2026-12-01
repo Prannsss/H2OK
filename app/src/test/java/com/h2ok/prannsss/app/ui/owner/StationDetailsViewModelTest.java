@@ -431,4 +431,24 @@ public class StationDetailsViewModelTest {
             return now;
         }
     }
+
+    @Test
+    public void stationNameSpacingIsCleanedButCaseIsKept() {
+        StationDetailsViewModel vm = viewModel(WEDNESDAY);
+
+        assertNull(vm.submitName("  aqua   pura \n refill  "));
+
+        assertEquals("aqua pura refill", saved().getName());
+    }
+
+    @Test
+    public void stationPhoneIsSavedAsE164FromAnySpacing() {
+        StationDetailsViewModel vm = viewModel(WEDNESDAY);
+
+        assertNull(vm.submitPhone("+63  917 123 4567"));
+        assertEquals("+639171234567", saved().getPhone().e164());
+
+        assertNull(vm.submitPhone("09181112222"));
+        assertEquals("+639181112222", saved().getPhone().e164());
+    }
 }

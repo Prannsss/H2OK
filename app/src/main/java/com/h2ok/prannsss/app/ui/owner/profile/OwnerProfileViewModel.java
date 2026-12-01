@@ -17,6 +17,7 @@ import com.h2ok.prannsss.app.domain.model.UserProfile;
 import com.h2ok.prannsss.app.domain.validation.ProfileRules;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.domain.text.NameCase;
 
 import java.util.Objects;
 
@@ -82,7 +83,8 @@ public class OwnerProfileViewModel extends ViewModel {
      */
     @Nullable
     public OwnerProfileFieldError saveFullName(@NonNull String name) {
-        ProfileRules.Problem problem = ProfileRules.checkName(name);
+        String cleaned = NameCase.title(Objects.requireNonNull(name, "name"));
+        ProfileRules.Problem problem = ProfileRules.checkName(cleaned);
         if (problem != null) {
             return problem == ProfileRules.Problem.TOO_LONG
                     ? OwnerProfileFieldError.NAME_TOO_LONG : OwnerProfileFieldError.NAME_EMPTY;
@@ -93,7 +95,7 @@ public class OwnerProfileViewModel extends ViewModel {
         if (!networkStatus.isOnline()) {
             return OwnerProfileFieldError.OFFLINE;
         }
-        userRepository.updateFullName(uid, name.trim(), this::onWriteDone);
+        userRepository.updateFullName(uid, cleaned, this::onWriteDone);
         return null;
     }
 
@@ -107,7 +109,8 @@ public class OwnerProfileViewModel extends ViewModel {
     @Nullable
     public OwnerProfileFieldError saveMobile(@NonNull String mobile) {
         boolean blank = Objects.requireNonNull(mobile, "mobile").trim().isEmpty();
-        if (!blank && ProfileRules.checkMobile(mobile) != null) {
+        PhoneNumber number = blank ? null : PhoneNumber.parseFlexible(mobile);
+        if (!blank && number == null) {
             return OwnerProfileFieldError.MOBILE_INVALID;
         }
         if (uid == null || (blank && !hasSavedMobile())) {
@@ -119,7 +122,7 @@ public class OwnerProfileViewModel extends ViewModel {
         if (blank) {
             userRepository.clearMobile(uid, this::onWriteDone);
         } else {
-            userRepository.updateMobile(uid, PhoneNumber.parse(mobile), this::onWriteDone);
+            userRepository.updateMobile(uid, number, this::onWriteDone);
         }
         return null;
     }

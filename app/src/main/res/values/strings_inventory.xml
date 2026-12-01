@@ -66,7 +66,6 @@
     <string name="inventory_stock_in_date_picker_title">Date received</string>
     <string name="inventory_stock_in_date_today">Today, %1$s</string>
     <string name="inventory_stock_in_pick_date_description">Choose date</string>
-    <string name="inventory_peso_prefix">\u20b1</string>
     <string name="inventory_stock_in_cost_label">Total cost in pesos (optional)</string>
     <string name="inventory_note_label_optional">Note (optional)</string>
 

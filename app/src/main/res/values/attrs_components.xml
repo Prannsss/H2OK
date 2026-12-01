@@ -29,6 +29,8 @@
             <enum name="email" value="3" />
             <enum name="personName" value="4" />
             <enum name="multiLine" value="5" />
+            <enum name="money" value="6" />
+            <enum name="mobile" value="7" />
         </attr>
     </declare-styleable>
 

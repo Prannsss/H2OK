@@ -16,6 +16,7 @@ import com.h2ok.prannsss.app.domain.model.Quantity;
 import com.h2ok.prannsss.app.domain.model.QuantityUnit;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.domain.text.TextNormalizer;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 
@@ -148,7 +149,7 @@ public class InventoryListViewModel extends ViewModel {
         Objects.requireNonNull(unit, "unit");
         Objects.requireNonNull(rawReorderLevel, "rawReorderLevel");
         Set<InventoryInputError> errors = EnumSet.noneOf(InventoryInputError.class);
-        String name = rawName.trim();
+        String name = TextNormalizer.singleLine(rawName);
         if (name.isEmpty()) {
             errors.add(InventoryInputError.NAME_EMPTY);
         } else if (name.length() > MAX_NAME_LENGTH) {

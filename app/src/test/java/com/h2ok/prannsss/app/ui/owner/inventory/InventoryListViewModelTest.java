@@ -212,4 +212,13 @@ public class InventoryListViewModelTest {
         UiState<List<InventoryItem>> state = viewModel.getItems().getValue();
         return state.getData() == null ? 0 : state.getData().size();
     }
+
+    @Test
+    public void addItemNameSpacingIsCleaned() {
+        createViewModel();
+
+        assertTrue(viewModel.addItem("  Filter   cartridges \n ", QuantityUnit.PIECES, "5").isEmpty());
+
+        assertEquals("Filter cartridges", viewModel.getItems().getValue().getData().get(0).getName());
+    }
 }

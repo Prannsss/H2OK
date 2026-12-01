@@ -10,6 +10,7 @@ import android.util.AttributeSet;
 import android.util.SparseArray;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.EditText;
 
 import androidx.annotation.AttrRes;
 import androidx.annotation.NonNull;
@@ -18,11 +19,22 @@ import androidx.annotation.Nullable;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.core.Money;
+import com.h2ok.prannsss.app.core.PesoFormatter;
 import com.h2ok.prannsss.app.databinding.ViewLockedFieldBinding;
+import com.h2ok.prannsss.app.domain.model.PhoneNumber;
+
+import java.util.Objects;
 
 /**
  * "Locked until Edit" profile field. Read mode shows label, value, a lock and an Edit button; edit
  * mode shows an outlined text field with Cancel and Save and a 2dp primary stroke on the card.
+ *
+ * <p>Two input modes reuse the shared fields: {@code fieldInputType="money"} edits with an
+ * {@link AmountField} (peso prefix, commas as you type) and {@code "mobile"} with a
+ * {@link PhMobileField} (+63 prefix, spaced digits). The value shown in read mode stays the text
+ * the screen sets, such as {@code ₱1,250.00} or {@code +63 912 345 6789}, and the text given to
+ * {@link OnSaveListener} is in the same shape, so the view model can parse it.
  */
 public class LockedFieldView extends MaterialCardView {
 
@@ -46,12 +58,21 @@ public class LockedFieldView extends MaterialCardView {
     private static final int INPUT_EMAIL = 3;
     private static final int INPUT_PERSON_NAME = 4;
     private static final int INPUT_MULTI_LINE = 5;
+    private static final int INPUT_MONEY = 6;
+    private static final int INPUT_MOBILE = 7;
+    private static final String COUNTRY_PREFIX = "+63";
+
+    /** Which editor the edit mode uses. */
+    private enum Editor {
+        TEXT, MONEY, MOBILE
+    }
 
     private final ViewLockedFieldBinding binding;
     private CharSequence label = "";
     private String value = "";
     private CharSequence emptyText = "";
     private boolean editing;
+    private Editor editor = Editor.TEXT;
     @Nullable
     private OnSaveListener saveListener;
 
@@ -100,12 +121,15 @@ public class LockedFieldView extends MaterialCardView {
                 initialValue = v == null ? "" : v;
                 String empty = a.getString(R.styleable.LockedFieldView_emptyText);
                 emptyText = empty == null ? context.getString(R.string.locked_field_not_set) : empty;
-                inputType = toInputType(a.getInt(R.styleable.LockedFieldView_fieldInputType, 0));
+                int declared = a.getInt(R.styleable.LockedFieldView_fieldInputType, 0);
+                editor = toEditor(declared);
+                inputType = toInputType(declared);
             } finally {
                 a.recycle();
             }
         }
         binding.lockedInput.setInputType(inputType);
+        applyEditor();
         binding.lockedEditButton.setOnClickListener(v -> setEditing(true));
         binding.lockedCancelButton.setOnClickListener(v -> cancel());
         binding.lockedSaveButton.setOnClickListener(v -> save());
@@ -115,6 +139,81 @@ public class LockedFieldView extends MaterialCardView {
         applyLabel(initialLabel);
         applyValue(initialValue);
         applyMode();
+    }
+
+    private static Editor toEditor(int enumValue) {
+        switch (enumValue) {
+            case INPUT_MONEY:
+                return Editor.MONEY;
+            case INPUT_MOBILE:
+                return Editor.MOBILE;
+            default:
+                return Editor.TEXT;
+        }
+    }
+
+    private void applyEditor() {
+        binding.lockedInputLayout.setVisibility(editor == Editor.TEXT ? View.VISIBLE : View.GONE);
+        binding.lockedAmountInput.setVisibility(editor == Editor.MONEY ? View.VISIBLE : View.GONE);
+        binding.lockedMobileInput.setVisibility(editor == Editor.MOBILE ? View.VISIBLE : View.GONE);
+    }
+
+    @NonNull
+    private EditText activeInput() {
+        switch (editor) {
+            case MONEY:
+                return Objects.requireNonNull(binding.lockedAmountInput.getEditText());
+            case MOBILE:
+                return Objects.requireNonNull(binding.lockedMobileInput.getEditText());
+            default:
+                return binding.lockedInput;
+        }
+    }
+
+    /** Puts a saved value into the active editor, the way each editor wants it. */
+    private void seedEditor(@NonNull String saved) {
+        switch (editor) {
+            case MONEY:
+                try {
+                    binding.lockedAmountInput.setCentavos(Money.parse(saved));
+                } catch (IllegalArgumentException e) {
+                    // An empty or unreadable saved value simply starts the field empty.
+                    binding.lockedAmountInput.clear();
+                }
+                break;
+            case MOBILE:
+                binding.lockedMobileInput.setNumber(PhoneNumber.parseFlexible(saved));
+                break;
+            default:
+                binding.lockedInput.setText(saved);
+                break;
+        }
+        EditText input = activeInput();
+        input.setSelection(input.length());
+    }
+
+    /** Returns what is typed, in the same shape as a saved value (see the class comment). */
+    @NonNull
+    private String typedText() {
+        switch (editor) {
+            case MONEY: {
+                CharSequence text = binding.lockedAmountInput.getEditText().getText();
+                String amount = text == null ? "" : text.toString().trim();
+                return amount.isEmpty() ? "" : PesoFormatter.PESO_SIGN + amount;
+            }
+            case MOBILE: {
+                String digits = binding.lockedMobileInput.getDigits();
+                if (digits.isEmpty()) {
+                    return "";
+                }
+                PhoneNumber number = binding.lockedMobileInput.getNumberOrNull();
+                return number != null ? number.display() : COUNTRY_PREFIX + digits;
+            }
+            default: {
+                CharSequence text = binding.lockedInput.getText();
+                return text == null ? "" : text.toString().trim();
+            }
+        }
     }
 
     private static int toInputType(int enumValue) {
@@ -177,7 +276,7 @@ public class LockedFieldView extends MaterialCardView {
         value = newValue == null ? "" : newValue;
         showValue();
         if (editing) {
-            binding.lockedInput.setText(value);
+            seedEditor(value);
         }
     }
 
@@ -216,8 +315,7 @@ public class LockedFieldView extends MaterialCardView {
         }
         this.editing = editing;
         if (editing) {
-            binding.lockedInput.setText(value);
-            binding.lockedInput.setSelection(binding.lockedInput.length());
+            seedEditor(value);
         }
         setError(null);
         applyMode();
@@ -232,6 +330,8 @@ public class LockedFieldView extends MaterialCardView {
      * @param inputType an {@link InputType} value
      */
     public void setInputType(int inputType) {
+        editor = Editor.TEXT;
+        applyEditor();
         binding.lockedInput.setInputType(inputType);
     }
 
@@ -251,6 +351,8 @@ public class LockedFieldView extends MaterialCardView {
      */
     public void setError(@Nullable CharSequence error) {
         binding.lockedInputLayout.setError(error);
+        binding.lockedAmountInput.setErrorText(error);
+        binding.lockedMobileInput.setErrorText(error);
     }
 
     /**
@@ -262,8 +364,31 @@ public class LockedFieldView extends MaterialCardView {
         if (!editing) {
             return false;
         }
-        CharSequence typed = binding.lockedInput.getText();
-        return !value.equals(typed == null ? "" : typed.toString().trim());
+        return !sameAsSaved(typedText());
+    }
+
+    private boolean sameAsSaved(@NonNull String typed) {
+        if (editor == Editor.MONEY) {
+            return amountOf(typed) == amountOf(value);
+        }
+        if (editor == Editor.MOBILE) {
+            return normalizedDigits(typed).equals(normalizedDigits(value));
+        }
+        return value.equals(typed);
+    }
+
+    private static long amountOf(@NonNull String text) {
+        try {
+            return Money.parse(text);
+        } catch (IllegalArgumentException e) {
+            return -1L;
+        }
+    }
+
+    @NonNull
+    private static String normalizedDigits(@NonNull String text) {
+        PhoneNumber number = PhoneNumber.parseFlexible(text);
+        return number == null ? text.replaceAll("\\D", "") : number.nationalDigits();
     }
 
     /** Leaves edit mode, asking "Discard your changes?" first when text was typed. */
@@ -276,15 +401,14 @@ public class LockedFieldView extends MaterialCardView {
     }
 
     private void discardEdit() {
-        binding.lockedInput.setText(value);
         setEditing(false);
     }
 
     private void save() {
-        CharSequence text = binding.lockedInput.getText();
-        String newValue = text == null ? "" : text.toString().trim();
+        String newValue = typedText();
         if (saveListener == null || saveListener.onSave(this, newValue)) {
-            value = newValue;
+            value = editor == Editor.MONEY && amountOf(newValue) >= 0
+                    ? PesoFormatter.format(amountOf(newValue)) : newValue;
             showValue();
             setEditing(false);
         }
@@ -318,7 +442,7 @@ public class LockedFieldView extends MaterialCardView {
         SavedState state = new SavedState(super.onSaveInstanceState());
         state.value = value;
         state.editing = editing;
-        CharSequence typed = binding.lockedInput.getText();
+        CharSequence typed = activeInput().getText();
         state.draft = typed == null ? "" : typed.toString();
         return state;
     }
@@ -335,8 +459,9 @@ public class LockedFieldView extends MaterialCardView {
         applyValue(saved.value);
         setEditing(saved.editing);
         if (saved.editing) {
-            binding.lockedInput.setText(saved.draft);
-            binding.lockedInput.setSelection(binding.lockedInput.length());
+            EditText input = activeInput();
+            input.setText(saved.draft);
+            input.setSelection(input.length());
         }
     }
 

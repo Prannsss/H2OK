@@ -81,11 +81,11 @@ public final class CompleteScreen {
         binding.completeConfirm.setOnClickListener(v -> askToComplete());
         binding.completeCollectCashInstead.setOnClickListener(v -> viewModel.collectCashInstead());
         binding.completeChargeUtangInstead.setOnClickListener(v -> viewModel.chargeToUtangInstead());
-        binding.completeCashInput.addTextChangedListener(new TextChangeListener(text -> {
+        binding.completeCashLayout.setOnAmountChangedListener(centavos -> {
             if (!rendering) {
-                viewModel.setCashText(text);
+                viewModel.setCashText(centavos == null ? "" : PesoFormatter.formatPlain(centavos));
             }
-        }));
+        });
         viewModel.getState().observe(owner, this::render);
         viewModel.getSaving().observe(owner, this::renderSaving);
         viewModel.getOutcomes().observe(owner, event -> {
@@ -161,11 +161,14 @@ public final class CompleteScreen {
         long total = shown.getTotalCentavos();
         binding.completeCollectText.setText(context.getString(R.string.owner_orders_complete_collect,
                 PesoFormatter.format(total)));
-        String typed = binding.completeCashInput.getText() == null
-                ? "" : binding.completeCashInput.getText().toString();
-        if (!typed.equals(shown.getCashText())) {
-            binding.completeCashInput.setText(shown.getCashText());
-            binding.completeCashInput.setSelection(shown.getCashText().length());
+        // The field adds commas as you type, so compare amounts, not text.
+        Long shownCash = shown.getCashCentavos();
+        if (!Objects.equals(binding.completeCashLayout.getCentavosOrNull(), shownCash)) {
+            if (shownCash == null) {
+                binding.completeCashLayout.clear();
+            } else {
+                binding.completeCashLayout.setCentavos(shownCash);
+            }
         }
         boolean invalid = !shown.getCashText().trim().isEmpty() && shown.getCashCentavos() == null;
         binding.completeCashLayout.setError(invalid ? context.getString(R.string.counter_cash_invalid) : null);
@@ -243,7 +246,7 @@ public final class CompleteScreen {
     private void renderSaving(boolean saving) {
         binding.completeSaving.setVisibility(saving ? View.VISIBLE : View.GONE);
         binding.completeCancel.setEnabled(!saving);
-        binding.completeCashInput.setEnabled(!saving);
+        binding.completeCashLayout.setEnabled(!saving);
         binding.completeCollectCashInstead.setEnabled(!saving);
         binding.completeChargeUtangInstead.setEnabled(!saving);
         updateConfirm();

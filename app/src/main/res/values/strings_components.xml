@@ -73,7 +73,7 @@
     <string name="gallery_water_type">Water type</string>
     <string name="gallery_payment_method">Payment method</string>
     <string name="gallery_card_plain_title">Today’s prices</string>
-    <string name="gallery_card_plain_body">Round 5-gallon ₱30 · Slim 5-gallon ₱30 · 4 L jug ₱10</string>
+    <string name="gallery_card_plain_body">Round 5-gallon ₱30.00 · Slim 5-gallon ₱30.00 · 4 L jug ₱10.00</string>
     <string name="gallery_hero_overline">ACTIVE ORDER</string>
     <string name="gallery_hero_title">On the way</string>
     <string name="gallery_hero_items">3 × 5-gallon, purified</string>

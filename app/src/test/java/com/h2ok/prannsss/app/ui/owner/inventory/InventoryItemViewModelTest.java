@@ -392,4 +392,25 @@ public class InventoryItemViewModelTest {
         assertTrue(current(vm).isLow());
         assertEquals(item().getName(), current(vm).getName());
     }
+
+    @Test
+    public void stockInParsesCommaCostAndCleansTheNote() {
+        InventoryItemViewModel vm = viewModel("caps");
+
+        assertTrue(vm.stockIn("5", TODAY, "1,250.50", "  From   the \n supplier ").isEmpty());
+
+        StockMovement movement = vm.getHistory().getValue().get(0);
+        assertEquals(Long.valueOf(125_050L), movement.getCostCentavos());
+        assertEquals("From the supplier", movement.getNote());
+    }
+
+    @Test
+    public void adjustNoteSpacingIsCleaned() {
+        InventoryItemViewModel vm = viewModel("caps");
+        vm.stockIn("10", TODAY, "", "");
+
+        assertTrue(vm.adjust(false, "3", AdjustReason.OTHER, "  Spilled   in   the  rain ").isEmpty());
+
+        assertEquals("Spilled in the rain", vm.getHistory().getValue().get(0).getNote());
+    }
 }

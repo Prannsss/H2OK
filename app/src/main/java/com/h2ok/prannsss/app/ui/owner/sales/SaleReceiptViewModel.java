@@ -19,6 +19,7 @@ import com.h2ok.prannsss.app.domain.model.StationSettings;
 import com.h2ok.prannsss.app.domain.model.VoidReason;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.domain.text.TextNormalizer;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 
@@ -173,7 +174,7 @@ public class SaleReceiptViewModel extends ViewModel {
         if (currentOrder == null || currentOrder.getStatus() != OrderStatus.COMPLETED) {
             errors.add(VoidInputError.NOT_VOIDABLE);
         }
-        String trimmed = note == null ? "" : note.trim();
+        String trimmed = note == null ? "" : TextNormalizer.singleLine(note);
         if (reason == null) {
             errors.add(VoidInputError.REASON_REQUIRED);
         } else if (reason.requiresNote() && trimmed.isEmpty()) {
@@ -198,7 +199,7 @@ public class SaleReceiptViewModel extends ViewModel {
         if (!errors.isEmpty() || Boolean.TRUE.equals(saving.getValue())) {
             return errors;
         }
-        String trimmed = note == null ? "" : note.trim();
+        String trimmed = note == null ? "" : TextNormalizer.singleLine(note);
         saving.setValue(true);
         orders.voidSale(currentOrder, Objects.requireNonNull(reason), trimmed.isEmpty() ? null
                 : trimmed, result -> {

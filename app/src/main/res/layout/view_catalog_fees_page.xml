@@ -26,7 +26,7 @@
             android:id="@+id/catalogFeeDelivery"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:fieldInputType="number"
+            app:fieldInputType="money"
             app:label="@string/catalog_fee_delivery_label" />
 
         <TextView
@@ -43,7 +43,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_lg"
-            app:fieldInputType="number"
+            app:fieldInputType="money"
             app:label="@string/catalog_fee_fetch_label" />
 
         <TextView
@@ -60,7 +60,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_lg"
-            app:fieldInputType="number"
+            app:fieldInputType="money"
             app:label="@string/catalog_fee_deposit_label" />
 
         <TextView

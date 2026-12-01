@@ -1,7 +1,6 @@
 package com.h2ok.prannsss.app.ui.owner.catalog;
 
 import android.content.Context;
-import android.text.InputType;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -195,10 +194,6 @@ public final class CatalogScreen {
     }
 
     private void setUpFeeFields(ViewCatalogFeesPageBinding page) {
-        int decimal = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
-        page.catalogFeeDelivery.setInputType(decimal);
-        page.catalogFeeFetch.setInputType(decimal);
-        page.catalogFeeDeposit.setInputType(decimal);
         page.catalogFeeDelivery.setOnSaveListener((view, value) -> {
             FieldError error = feesViewModel.submit(FeeKind.DELIVERY, value);
             view.setError(error == null ? null : feeError(error));
