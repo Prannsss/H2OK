@@ -117,5 +117,5 @@ notifications/    channels (Orders, Reminders, Stock & maintenance), permission 
 ---
 
 ## 9. What I need from you
-- **Now:** approve this plan (and D1–D8), or tell me what to change.
+- **Approved 2026-12-01** with every recommendation (D1–D8).
 - **Rules:** deploy automatically when Stage 5 is merged.
