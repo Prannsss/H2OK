@@ -118,7 +118,7 @@ ui/buyer/            utang and gallons on Profile, their history screen
 | D6 | Buyers see their own utang and gallons: | **Yes, read-only** on Profile, with their payment history. |
 | D7 | Adjust reasons: | Correction · Forgiven · Returned item · Other (note required); always confirmed, in red when it lowers what's owed. |
 | D8 | Deleting: | **Customers are never deleted** (orders and ledgers point to them). An utang can be **closed only when it is fully paid** (₱0): closing removes the customer from the Utang ledger list and keeps their history; a new utang charge reopens it. Enforced by the rules too. |
-| D9 | Names: | **Saved in Title Case everywhere they are typed** ("maria  dela cruz" → "Maria Dela Cruz"): onboarding, profiles, walk-in customers, the Counter's quick add. |
+| D9 | Names and text clean-up: | **Spacing is normalized in every text field people type** (names, addresses, barangay, city, landmarks, notes, reasons): spaces at the start and end are removed, runs of spaces become one, and line breaks in single-line fields become a space. **Names are also saved in Title Case** ("  maria   dela  cruz " → "Maria Dela Cruz"). Applies to onboarding, profiles, addresses, walk-in customers, the Counter's quick add, and every note or reason field. |
 | D10 | Philippine mobile numbers: | **One shared field everywhere a mobile is typed**, with a fixed **+63** prefix you can't erase, room for exactly 10 digits starting with 9, shown as `912 345 6789`; pasting `0912…`, `63912…` or `+63912…` is cleaned up; saved as `+639123456789`. |
 
 ---
