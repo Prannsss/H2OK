@@ -87,7 +87,7 @@ public class OwnerOrderDetailViewModelTest {
         open(OrderScreenFixtures.pending(ID, 43, Fulfilment.DELIVERY));
 
         assertEquals("WR-0043", detail().getOrder().getNumber().getValue());
-        assertEquals("0917 123 4567", detail().getMobile().display());
+        assertEquals("+63 917 123 4567", detail().getMobile().display());
         assertEquals(OrderAction.ACCEPT, detail().getPrimaryAction());
     }
 

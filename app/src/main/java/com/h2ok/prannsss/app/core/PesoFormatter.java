@@ -22,9 +22,9 @@ public final class PesoFormatter {
     }
 
     /**
-     * Formats for display: peso sign, comma-grouped pesos, and for example
-     * 234000 gives 2,340 and -3500 gives -35 (sign first). Two decimals are shown only when
-     * the centavo part is non-zero.
+     * Formats for display (plan decision D11): peso sign, comma-grouped pesos and always two
+     * decimals, for example 234000 gives {@code \u20b12,340.00}, 3000 gives {@code \u20b130.00} and -3500
+     * gives {@code -\u20b135.00} (sign first).
      *
      * @param centavos amount in centavos
      * @return the formatted string
@@ -36,16 +36,12 @@ public final class PesoFormatter {
         BigInteger abs = value.abs();
         BigInteger[] parts = abs.divideAndRemainder(HUNDRED);
         StringBuilder sb = new StringBuilder(sign).append(PESO_SIGN).append(group(parts[0]));
-        int cents = parts[1].intValue();
-        if (cents != 0) {
-            sb.append('.').append(twoDigits(cents));
-        }
-        return sb.toString();
+        return sb.append('.').append(twoDigits(parts[1].intValue())).toString();
     }
 
     /**
      * Like {@link #format(long)} but positive amounts get a leading {@code +},
-     * for example 3500 gives +35 with the peso sign after the plus. Zero is shown without a sign.
+     * for example 3500 gives {@code +\u20b135.00} with the peso sign after the plus. Zero is shown without a sign.
      *
      * @param centavos amount in centavos
      * @return the formatted string

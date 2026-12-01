@@ -21,11 +21,11 @@ public class PesoFormatterTest {
     }
 
     @Test
-    public void formatWholePesosHasNoDecimals() {
-        assertEquals(PESO + "0", PesoFormatter.format(0L));
-        assertEquals(PESO + "1", PesoFormatter.format(100L));
-        assertEquals(PESO + "35", PesoFormatter.format(3500L));
-        assertEquals(PESO + "2,340", PesoFormatter.format(234000L));
+    public void formatWholePesosAlwaysShowTwoDecimals() {
+        assertEquals(PESO + "0.00", PesoFormatter.format(0L));
+        assertEquals(PESO + "1.00", PesoFormatter.format(100L));
+        assertEquals(PESO + "35.00", PesoFormatter.format(3500L));
+        assertEquals(PESO + "2,340.00", PesoFormatter.format(234000L));
     }
 
     @Test
@@ -38,15 +38,15 @@ public class PesoFormatterTest {
 
     @Test
     public void formatGroupsThousands() {
-        assertEquals(PESO + "1,000", PesoFormatter.format(100000L));
-        assertEquals(PESO + "12,345", PesoFormatter.format(1234500L));
-        assertEquals(PESO + "123,456", PesoFormatter.format(12345600L));
+        assertEquals(PESO + "1,000.00", PesoFormatter.format(100000L));
+        assertEquals(PESO + "12,345.00", PesoFormatter.format(1234500L));
+        assertEquals(PESO + "123,456.00", PesoFormatter.format(12345600L));
         assertEquals(PESO + "1,234,567.89", PesoFormatter.format(123456789L));
     }
 
     @Test
     public void formatNegativeAmounts() {
-        assertEquals("-" + PESO + "35", PesoFormatter.format(-3500L));
+        assertEquals("-" + PESO + "35.00", PesoFormatter.format(-3500L));
         assertEquals("-" + PESO + "1,250.75", PesoFormatter.format(-125075L));
         assertEquals("-" + PESO + "0.05", PesoFormatter.format(-5L));
     }
@@ -69,7 +69,7 @@ public class PesoFormatterTest {
 
     @Test
     public void formatWithSignAddsPlusForPositive() {
-        assertEquals("+" + PESO + "35", PesoFormatter.formatWithSign(3500L));
+        assertEquals("+" + PESO + "35.00", PesoFormatter.formatWithSign(3500L));
         assertEquals("+" + PESO + "0.05", PesoFormatter.formatWithSign(5L));
         assertEquals("+" + PESO + "92,233,720,368,547,758.07",
                 PesoFormatter.formatWithSign(Long.MAX_VALUE));
@@ -77,8 +77,8 @@ public class PesoFormatterTest {
 
     @Test
     public void formatWithSignZeroAndNegative() {
-        assertEquals(PESO + "0", PesoFormatter.formatWithSign(0L));
-        assertEquals("-" + PESO + "35", PesoFormatter.formatWithSign(-3500L));
+        assertEquals(PESO + "0.00", PesoFormatter.formatWithSign(0L));
+        assertEquals("-" + PESO + "35.00", PesoFormatter.formatWithSign(-3500L));
         assertEquals("-" + PESO + "92,233,720,368,547,758.08",
                 PesoFormatter.formatWithSign(Long.MIN_VALUE));
     }

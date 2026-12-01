@@ -9,6 +9,7 @@ import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.core.Callback;
 import com.h2ok.prannsss.app.core.Result;
 import com.h2ok.prannsss.app.domain.SaleDraft;
+import com.h2ok.prannsss.app.domain.model.ContainerEntry;
 import com.h2ok.prannsss.app.domain.model.CreditEntry;
 import com.h2ok.prannsss.app.domain.model.DeclineReason;
 import com.h2ok.prannsss.app.domain.model.Order;
@@ -59,7 +60,35 @@ public interface OrderRepository {
      * @param callback receives the saved order or an error
      */
     default void recordSale(@NonNull SaleDraft draft, @NonNull Callback<Order> callback) {
-        recordSale(draft.getOrder(), draft.getStockMovements(), draft.getCreditEntry(), callback);
+        recordSale(draft.getOrder(), draft.getStockMovements(), draft.getCreditEntry(),
+                draft.getContainerEntry(), callback);
+    }
+
+    /**
+     * Saves a counter sale that may also lend gallons (Stage 7): everything
+     * {@link #recordSale(Order, List, CreditEntry, Callback)} writes, and, when {@code lend} is given,
+     * the LEND entry in {@code containerLedger} (saved with the new order's id,
+     * {@code ContainerEntry#withOrderId}) with the customer's {@code gallonsHeld} and
+     * {@code depositHeld} increased by its quantity and deposit, in the same batch. The order's total
+     * already includes the deposit, so the utang charge, {@code totalSpent} and the cash change use it.
+     *
+     * <p>The default implementation delegates to the four-argument method when {@code lend} is null
+     * and fails with {@code UNKNOWN} otherwise; real implementations override it.
+     *
+     * @param order the order to save, with id {@link #NEW_ID}
+     * @param stockMovements the SALE movements to apply
+     * @param creditEntry the CHARGE entry for an utang sale, or null
+     * @param lend the LEND entry for borrowed gallons ({@code SaleDraft#getContainerEntry()}), or null
+     * @param callback receives the saved order or an error
+     */
+    default void recordSale(@NonNull Order order, @NonNull List<StockMovement> stockMovements,
+            @Nullable CreditEntry creditEntry, @Nullable ContainerEntry lend, @NonNull Callback<Order> callback) {
+        if (lend == null) {
+            recordSale(order, stockMovements, creditEntry, callback);
+        } else {
+            callback.onResult(Result.failure(AppError.of(AppError.Kind.UNKNOWN,
+                    "recordSale with borrowed gallons is not implemented")));
+        }
     }
 
     /**

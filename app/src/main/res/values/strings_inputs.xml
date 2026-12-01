@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ph_mobile_required">Enter a mobile number</string>
+    <string name="ph_mobile_invalid">Enter 10 digits starting with 9, like 912 345 6789</string>
+    <string name="amount_field_placeholder">0.00</string>
+</resources>

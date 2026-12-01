@@ -94,6 +94,9 @@ public class FakeOrderRepository implements OrderRepository {
             @Nullable FakeCustomerRepository customerRepository) {
         this.inventory = inventoryRepository;
         this.customers = customerRepository;
+        if (customerRepository != null) {
+            customerRepository.linkOrders(() -> List.copyOf(orders.values()));
+        }
     }
 
     /**
@@ -261,11 +264,17 @@ public class FakeOrderRepository implements OrderRepository {
     @Override
     public void recordSale(@NonNull Order order, @NonNull List<StockMovement> stockMovements,
             @Nullable CreditEntry creditEntry, @NonNull Callback<Order> callback) {
+        recordSale(order, stockMovements, creditEntry, null, callback);
+    }
+
+    @Override
+    public void recordSale(@NonNull Order order, @NonNull List<StockMovement> stockMovements,
+            @Nullable CreditEntry creditEntry, @Nullable ContainerEntry lend, @NonNull Callback<Order> callback) {
         if (failure != null) {
             callback.onResult(Result.failure(failure));
             return;
         }
-        String problem = checkSale(order, stockMovements, creditEntry);
+        String problem = checkSale(order, stockMovements, creditEntry, lend);
         if (problem != null) {
             callback.onResult(Result.failure(AppError.of(AppError.Kind.INVALID_INPUT, problem)));
             return;
@@ -283,12 +292,26 @@ public class FakeOrderRepository implements OrderRepository {
             CreditEntry entry = creditEntry.withOrderId(saved.getId()).withId("credit" + (++idCounter));
             creditEntries.add(entry);
             balanceDelta = entry.getAmountCentavos();
+            if (customers != null) {
+                customers.recordCreditEntry(entry);
+            }
+        }
+        if (lend != null) {
+            saveContainerEntry(lend.withOrderId(saved.getId()));
         }
         if (customers != null && saved.getCustomerId() != null) {
             customers.applySale(saved.getCustomerId(), balanceDelta, saved.getTotalCentavos(), 1);
         }
         publish();
         callback.onResult(Result.success(saved));
+    }
+
+    private void saveContainerEntry(ContainerEntry entry) {
+        ContainerEntry saved = entry.withId("container" + (++idCounter));
+        containerEntries.add(saved);
+        if (customers != null) {
+            customers.recordContainerEntry(saved);
+        }
     }
 
     @Override
@@ -320,9 +343,12 @@ public class FakeOrderRepository implements OrderRepository {
             CreditEntry entry = result.getCreditEntry().withId("credit" + (++idCounter));
             creditEntries.add(entry);
             balanceDelta = entry.getAmountCentavos();
+            if (customers != null) {
+                customers.recordCreditEntry(entry);
+            }
         }
         if (result.getContainerEntry() != null) {
-            containerEntries.add(result.getContainerEntry().withId("container" + (++idCounter)));
+            saveContainerEntry(result.getContainerEntry());
         }
         if (customers != null && stored.getCustomerId() != null) {
             customers.applySale(stored.getCustomerId(), balanceDelta, -stored.getTotalCentavos(), -1);
@@ -388,10 +414,14 @@ public class FakeOrderRepository implements OrderRepository {
             result.getStockMovements().forEach(inventory::applyOrderMovement);
         }
         if (result.getCreditEntry() != null) {
-            creditEntries.add(result.getCreditEntry().withId("credit" + (++idCounter)));
+            CreditEntry entry = result.getCreditEntry().withId("credit" + (++idCounter));
+            creditEntries.add(entry);
+            if (customers != null) {
+                customers.recordCreditEntry(entry);
+            }
         }
         if (result.getContainerEntry() != null) {
-            containerEntries.add(result.getContainerEntry().withId("container" + (++idCounter)));
+            saveContainerEntry(result.getContainerEntry());
         }
         if (customers != null && result.getOrder().getCustomerId() != null) {
             customers.applySale(result.getOrder().getCustomerId(), result.getBalanceDeltaCentavos(),
@@ -501,7 +531,8 @@ public class FakeOrderRepository implements OrderRepository {
         callback.onResult(Result.success(pending.size()));
     }
 
-    private static String checkSale(Order order, List<StockMovement> stockMovements, CreditEntry creditEntry) {
+    private static String checkSale(Order order, List<StockMovement> stockMovements, CreditEntry creditEntry,
+            ContainerEntry lend) {
         if (!NEW_ID.equals(order.getId())) {
             return "A new sale must have id " + NEW_ID;
         }
@@ -520,10 +551,21 @@ public class FakeOrderRepository implements OrderRepository {
         if (creditEntry != null && !creditEntry.getCustomerId().equals(order.getCustomerId())) {
             return "The credit entry must be for the order's customer";
         }
+        if (lend != null && (!lend.getCustomerId().equals(order.getCustomerId())
+                || lend.getQty() != order.getBorrowedGallons()
+                || lend.getDepositCentavos() != order.getDepositCentavos())) {
+            return "The lend entry must match the order's customer, gallons and deposit";
+        }
+        if (lend == null && order.getBorrowedGallons() > 0) {
+            return "An order with borrowed gallons needs a lend entry";
+        }
         return null;
     }
 
     private void publish() {
+        if (customers != null) {
+            customers.ordersChanged();
+        }
         Instant oldest = clock.instant().minus(Duration.ofDays(QUEUE_WINDOW_DAYS));
         List<Order> queue = new ArrayList<>();
         for (Order o : orders.values()) {

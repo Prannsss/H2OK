@@ -1,5 +1,7 @@
 package com.h2ok.prannsss.app.domain.model;
 
+import androidx.annotation.Nullable;
+
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -83,12 +85,42 @@ public final class PhoneNumber {
     }
 
     /**
-     * Returns the number in the local display form.
+     * Returns the number as shown everywhere in the app (plan decision D10): {@code +63}, then
+     * the ten digits in groups of 3, 3 and 4.
      *
-     * @return for example {@code 0917 123 4567}
+     * @return for example {@code +63 917 123 4567}
      */
     public String display() {
-        return "0" + national.substring(0, 3) + " " + national.substring(3, 6) + " " + national.substring(6);
+        return "+" + COUNTRY_CODE + " " + national.substring(0, 3) + " " + national.substring(3, 6) + " "
+                + national.substring(6);
+    }
+
+    /**
+     * Returns the ten national digits, without the country code or a leading zero.
+     *
+     * @return for example {@code 9171234567}
+     */
+    public String nationalDigits() {
+        return national;
+    }
+
+    /**
+     * Parses a number typed or pasted in any common form, or returns null when it is not a
+     * Philippine mobile number. Accepts {@code 09XXXXXXXXX}, {@code 9XXXXXXXXX},
+     * {@code 639XXXXXXXXX} and {@code +639XXXXXXXXX}, with any spaces or dashes between the digits.
+     * Use it for input fields; use {@link #parse(String)} when an invalid number is a programming
+     * error.
+     *
+     * @param input the text, may be null
+     * @return the number (E.164 form {@code +639XXXXXXXXX}), or null when the text is not valid
+     */
+    @Nullable
+    public static PhoneNumber parseFlexible(@Nullable String input) {
+        if (input == null) {
+            return null;
+        }
+        String national = toNational(input.trim());
+        return national == null ? null : new PhoneNumber(national);
     }
 
     @Override

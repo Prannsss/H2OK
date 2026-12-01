@@ -16,7 +16,7 @@ public class StationSettingsTest {
         StationSettings s = StationSettings.defaults();
         assertEquals("H2OK", s.getName());
         assertEquals("+639953952134", s.getPhone().e164());
-        assertEquals("0995 395 2134", s.getPhone().display());
+        assertEquals("+63 995 395 2134", s.getPhone().display());
         assertEquals(StationSettings.OpenOverride.NONE, s.getOpenOverride());
         assertEquals(null, s.getOverrideDate());
         assertEquals(WeeklyHours.defaults(), s.getHours());

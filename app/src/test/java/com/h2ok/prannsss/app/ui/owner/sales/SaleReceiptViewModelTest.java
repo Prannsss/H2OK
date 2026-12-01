@@ -86,7 +86,7 @@ public class SaleReceiptViewModelTest {
 
         ReceiptModel model = model();
         assertEquals("H2OK", model.getStationName());
-        assertEquals("0995 395 2134", model.getStationPhone());
+        assertEquals("+63 995 395 2134", model.getStationPhone());
         assertEquals("WR-0042", model.getNumberText());
         assertEquals(Long.valueOf(3_500L), model.getChangeCentavos());
     }

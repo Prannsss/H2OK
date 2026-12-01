@@ -76,7 +76,7 @@ public final class SaleReversal {
          * Returns the undo of a gallon lend.
          *
          * @return a RETURN entry for the gallons the order borrowed, with the deposit refunded and the
-         *         order id, or null when the order borrowed none (always null for walk-in sales)
+         *         order id, or null when the order borrowed none
          */
         @Nullable
         public ContainerEntry getContainerEntry() {

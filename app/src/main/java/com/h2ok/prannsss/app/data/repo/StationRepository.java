@@ -23,7 +23,10 @@ public interface StationRepository {
     LiveData<Result<StationSettings>> observeSettings();
 
     /**
-     * Saves the settings (owner only).
+     * Saves the settings (owner only). Stage 7 reuses this call for the default utang limit for new
+     * customers: change {@code StationSettings#getDefaultCreditLimitCentavos()} with
+     * {@code settings.toBuilder().defaultCreditLimitCentavos(...)} and save. The field is already
+     * stored in {@code station/settings} ({@code defaultCreditLimit}).
      *
      * @param settings the new settings
      * @param callback receives success or an error
