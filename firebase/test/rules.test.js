@@ -89,7 +89,7 @@ function moveBatch(db, cid, {
   return b;
 }
 
-describe('H2OK Firestore rules v7', () => {
+describe('H2OK Firestore rules v8', () => {
   before(async () => {
     env = await initializeTestEnvironment({
       projectId: PROJECT,
@@ -3105,12 +3105,423 @@ describe('H2OK Firestore rules v7', () => {
     });
   });
 
+  describe('expenses, maintenance and completedAt (Stage 8)', () => {
+    const ord = (db, id) => doc(db, 'orders', id);
+    const T = (n) => new Date(1760000000000 + n * 60000);
+    const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+
+    beforeEach(seedOwnerList);
+
+    describe('expenses', () => {
+      const exp = (over = {}) => clean({
+        date: '2026-12-01', category: 'ELECTRICITY', amount: 250000, note: null,
+        createdAt: T(0), updatedAt: T(1), ...over,
+      });
+      const putExpense = (id = 'e1', over = {}) => seed((db) => setDoc(doc(db, 'expenses', id), exp(over)));
+
+      it('owner creates, reads, edits and deletes an expense', async () => {
+        const db = owner();
+        await assertSucceeds(setDoc(doc(db, 'expenses', 'e1'), exp()));
+        await assertSucceeds(getDoc(doc(db, 'expenses', 'e1')));
+        await assertSucceeds(getDocs(collection(db, 'expenses')));
+        await assertSucceeds(updateDoc(doc(db, 'expenses', 'e1'), {
+          amount: 300000, category: 'RENT', note: 'December', date: '2026-12-02', updatedAt: T(5),
+        }));
+        await assertSucceeds(deleteDoc(doc(db, 'expenses', 'e1')));
+      });
+      it('every manual category and a note of exactly 200 characters are accepted', async () => {
+        const cats = ['ELECTRICITY', 'WATER_SOURCE', 'RENT', 'SALARIES', 'FUEL_DELIVERY',
+          'REPAIRS_MAINTENANCE', 'SUPPLIES', 'OTHER'];
+        for (const category of cats) {
+          await assertSucceeds(setDoc(doc(owner(), 'expenses', `c_${category}`), exp({ category })));
+        }
+        await assertSucceeds(setDoc(doc(owner(), 'expenses', 'long'), exp({ note: 'x'.repeat(200) })));
+      });
+      it('the biggest amount is accepted, one more is refused', async () => {
+        await assertSucceeds(setDoc(doc(owner(), 'expenses', 'max'), exp({ amount: 99999999999 })));
+        await assertSucceeds(setDoc(doc(owner(), 'expenses', 'one'), exp({ amount: 1 })));
+        await assertFails(setDoc(doc(owner(), 'expenses', 'big'), exp({ amount: 100000000000 })));
+      });
+      it('amount 0, negative, fractional or not a number is refused', async () => {
+        for (const amount of [0, -1, -250000, 12.5, '2500', null]) {
+          await assertFails(setDoc(doc(owner(), 'expenses', 'bad'), exp({ amount })));
+        }
+        await assertFails(setDoc(doc(owner(), 'expenses', 'bad'), exp({ amount: undefined })));
+      });
+      it('STOCK_PURCHASES and unknown or lower-case categories are refused', async () => {
+        for (const category of ['STOCK_PURCHASES', 'electricity', 'FOOD', '', null, 3]) {
+          await assertFails(setDoc(doc(owner(), 'expenses', 'bad'), exp({ category })));
+        }
+      });
+      it('a note of 201 characters or a note that is not text is refused', async () => {
+        await assertFails(setDoc(doc(owner(), 'expenses', 'bad'), exp({ note: 'x'.repeat(201) })));
+        await assertFails(setDoc(doc(owner(), 'expenses', 'bad'), exp({ note: 5 })));
+      });
+      it('a bad date is refused', async () => {
+        for (const date of ['2026-13-01', '2026-12-32', '2026-12-1', '12/01/2026', '2026-12-01T00:00',
+          '20261201', '', 20261201, null]) {
+          await assertFails(setDoc(doc(owner(), 'expenses', 'bad'), exp({ date })));
+        }
+      });
+      it('an extra key or a missing key is refused', async () => {
+        await assertFails(setDoc(doc(owner(), 'expenses', 'bad'), exp({ extra: 1 })));
+        for (const key of ['date', 'category', 'amount', 'note', 'createdAt', 'updatedAt']) {
+          await assertFails(setDoc(doc(owner(), 'expenses', 'bad'), exp({ [key]: undefined })));
+        }
+      });
+      it('the times must be timestamps', async () => {
+        await assertFails(setDoc(doc(owner(), 'expenses', 'bad'), exp({ createdAt: '2026-12-01' })));
+        await assertFails(setDoc(doc(owner(), 'expenses', 'bad'), exp({ updatedAt: 5 })));
+        await assertSucceeds(setDoc(doc(owner(), 'expenses', 'ok'),
+          exp({ createdAt: serverTimestamp(), updatedAt: serverTimestamp() })));
+      });
+      it('an edit cannot change createdAt or break the shape', async () => {
+        await putExpense();
+        await assertFails(updateDoc(doc(owner(), 'expenses', 'e1'), { createdAt: T(9) }));
+        await assertFails(updateDoc(doc(owner(), 'expenses', 'e1'), { amount: 0 }));
+        await assertFails(updateDoc(doc(owner(), 'expenses', 'e1'), { category: 'STOCK_PURCHASES' }));
+        await assertFails(updateDoc(doc(owner(), 'expenses', 'e1'), { extra: 1 }));
+        await assertFails(updateDoc(doc(owner(), 'expenses', 'e1'), { note: deleteField() }));
+      });
+      it('buyers and anonymous users can neither read nor write expenses', async () => {
+        await putExpense();
+        for (const db of [buyer('b1'), anon()]) {
+          await assertFails(getDoc(doc(db, 'expenses', 'e1')));
+          await assertFails(getDocs(collection(db, 'expenses')));
+          await assertFails(setDoc(doc(db, 'expenses', 'x'), exp()));
+          await assertFails(updateDoc(doc(db, 'expenses', 'e1'), { amount: 1 }));
+          await assertFails(deleteDoc(doc(db, 'expenses', 'e1')));
+        }
+      });
+      it('an unverified email that matches the owner is refused', async () => {
+        const db = env.authenticatedContext('x', { email: OWNER_EMAIL, email_verified: false }).firestore();
+        await assertFails(setDoc(doc(db, 'expenses', 'x'), exp()));
+      });
+      it('the report query by date range works for the owner', async () => {
+        await putExpense('e1', { date: '2026-12-01' });
+        await putExpense('e2', { date: '2026-12-31' });
+        await putExpense('e3', { date: '2027-01-01' });
+        const snap = await assertSucceeds(getDocs(query(collection(owner(), 'expenses'),
+          where('date', '>=', '2026-12-01'), where('date', '<=', '2026-12-31'))));
+        assert.deepStrictEqual(snap.docs.map((d) => d.id).sort(), ['e1', 'e2']);
+      });
+    });
+
+    describe('maintenance', () => {
+      const task = (over = {}) => clean({
+        name: 'Filter change', intervalDays: 30, lastDone: null, nextDue: '2026-12-31', note: null,
+        createdAt: T(0), updatedAt: T(1), ...over,
+      });
+      const putTask = (id = 'preset_filter', over = {}) =>
+        seed((db) => setDoc(doc(db, 'maintenance', id), task(over)));
+
+      it('owner creates, reads, edits and deletes a task', async () => {
+        const db = owner();
+        await assertSucceeds(setDoc(doc(db, 'maintenance', 'preset_filter'), task()));
+        await assertSucceeds(getDoc(doc(db, 'maintenance', 'preset_filter')));
+        await assertSucceeds(getDocs(query(collection(db, 'maintenance'), orderBy('nextDue'))));
+        await assertSucceeds(updateDoc(doc(db, 'maintenance', 'preset_filter'), {
+          lastDone: '2026-12-01', nextDue: '2026-12-31', note: 'Changed the sediment filter', updatedAt: T(5),
+        }));
+        await assertSucceeds(deleteDoc(doc(db, 'maintenance', 'preset_filter')));
+      });
+      it('the three starting tasks can be written together with fixed ids', async () => {
+        const db = owner();
+        const b = writeBatch(db);
+        b.set(doc(db, 'maintenance', 'preset_filter'), task());
+        b.set(doc(db, 'maintenance', 'preset_sanitation'), task({ name: 'Sanitation', intervalDays: 7 }));
+        b.set(doc(db, 'maintenance', 'preset_uv'), task({ name: 'UV lamp check', intervalDays: 90 }));
+        await assertSucceeds(b.commit());
+      });
+      it('the name must be 1 to 60 characters of text', async () => {
+        await assertSucceeds(setDoc(doc(owner(), 'maintenance', 'a'), task({ name: 'x'.repeat(60) })));
+        await assertSucceeds(setDoc(doc(owner(), 'maintenance', 'b'), task({ name: 'x' })));
+        for (const name of ['', 'x'.repeat(61), 5, null]) {
+          await assertFails(setDoc(doc(owner(), 'maintenance', 'bad'), task({ name })));
+        }
+      });
+      it('the interval must be a whole number of days from 1 to 365', async () => {
+        await assertSucceeds(setDoc(doc(owner(), 'maintenance', 'a'), task({ intervalDays: 1 })));
+        await assertSucceeds(setDoc(doc(owner(), 'maintenance', 'b'), task({ intervalDays: 365 })));
+        for (const intervalDays of [0, 366, -7, 7.5, '30', null]) {
+          await assertFails(setDoc(doc(owner(), 'maintenance', 'bad'), task({ intervalDays })));
+        }
+      });
+      it('dates must be yyyy-MM-dd text; lastDone may be null, nextDue may not', async () => {
+        await assertSucceeds(setDoc(doc(owner(), 'maintenance', 'a'), task({ lastDone: '2026-12-01' })));
+        for (const lastDone of ['2026-13-01', '12/01/2026', '2026-12-1', 5]) {
+          await assertFails(setDoc(doc(owner(), 'maintenance', 'bad'), task({ lastDone })));
+        }
+        for (const nextDue of [null, '2026-12-32', 'soon', 20261231, '']) {
+          await assertFails(setDoc(doc(owner(), 'maintenance', 'bad'), task({ nextDue })));
+        }
+      });
+      it('a note is null or up to 200 characters', async () => {
+        await assertSucceeds(setDoc(doc(owner(), 'maintenance', 'a'), task({ note: 'x'.repeat(200) })));
+        await assertFails(setDoc(doc(owner(), 'maintenance', 'bad'), task({ note: 'x'.repeat(201) })));
+        await assertFails(setDoc(doc(owner(), 'maintenance', 'bad'), task({ note: 5 })));
+      });
+      it('an extra key or a missing key is refused', async () => {
+        await assertFails(setDoc(doc(owner(), 'maintenance', 'bad'), task({ extra: true })));
+        for (const key of ['name', 'intervalDays', 'lastDone', 'nextDue', 'note', 'createdAt', 'updatedAt']) {
+          await assertFails(setDoc(doc(owner(), 'maintenance', 'bad'), task({ [key]: undefined })));
+        }
+      });
+      it('an edit cannot change createdAt or break the shape', async () => {
+        await putTask();
+        await assertFails(updateDoc(doc(owner(), 'maintenance', 'preset_filter'), { createdAt: T(9) }));
+        await assertFails(updateDoc(doc(owner(), 'maintenance', 'preset_filter'), { intervalDays: 0 }));
+        await assertFails(updateDoc(doc(owner(), 'maintenance', 'preset_filter'), { intervalDays: 366 }));
+        await assertFails(updateDoc(doc(owner(), 'maintenance', 'preset_filter'), { nextDue: deleteField() }));
+      });
+      it('buyers and anonymous users can neither read nor write maintenance', async () => {
+        await putTask();
+        for (const db of [buyer('b1'), anon()]) {
+          await assertFails(getDoc(doc(db, 'maintenance', 'preset_filter')));
+          await assertFails(getDocs(collection(db, 'maintenance')));
+          await assertFails(setDoc(doc(db, 'maintenance', 'x'), task()));
+          await assertFails(updateDoc(doc(db, 'maintenance', 'preset_filter'), { intervalDays: 7 }));
+          await assertFails(deleteDoc(doc(db, 'maintenance', 'preset_filter')));
+        }
+      });
+    });
+
+    describe('orders.completedAt', () => {
+      const line = { kind: 'refill', refId: 's1_t1', name: 'Round 18.9 L', qty: 2, unitPrice: 2500 };
+      const walkIn = (over = {}) => clean({
+        number: 'WR-0001', numberPending: false, channel: 'walk_in', fulfilment: 'pickup',
+        status: 'COMPLETED', paymentStatus: 'PAID', paymentMethod: 'CASH', isDemoPayment: false,
+        lines: [line], subtotal: 5000, total: 5000, cashReceived: 5000, change: 0,
+        createdAt: T(0), statusHistory: [{ status: 'COMPLETED', at: T(0) }], stockUsed: {}, ...over,
+      });
+      const PATH = ['PENDING', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'COMPLETED'];
+      const history = (status) => PATH.slice(0, PATH.indexOf(status) + 1).map((st, i) => ({ status: st, at: T(i) }));
+      const appOrder = (status, over = {}) => clean({
+        number: 'WR-0007', numberPending: false, channel: 'app', fulfilment: 'delivery', status,
+        paymentStatus: 'UNPAID', paymentMethod: 'CASH', isDemoPayment: false,
+        lines: [line], subtotal: 5000, total: 5000, customerId: 'b1', customerName: 'Maria', buyerUid: 'b1',
+        deliveryFee: 0, fetchFee: 0, deposit: 0, borrowedGallons: 0,
+        createdAt: T(0), statusHistory: history(status), stockUsed: {}, ...over,
+      });
+      const completion = (over = {}) => ({
+        status: 'COMPLETED', statusHistory: [...history('OUT_FOR_DELIVERY'), { status: 'COMPLETED', at: T(9) }],
+        paymentStatus: 'PAID', paymentMethod: 'CASH', stockUsed: { water: 37800 }, ...over,
+      });
+      const putOrder = (id, data) => seed((db) => setDoc(ord(db, id), data));
+      const voidPatch = (over = {}) => ({
+        status: 'VOIDED', voidReason: 'WRONG_ITEM', voidNote: '', voidedAt: T(20),
+        statusHistory: [{ status: 'COMPLETED', at: T(0) }, { status: 'VOIDED', at: T(20) }], ...over,
+      });
+
+      describe('set together with the completion', () => {
+        it('the owner records a walk-in sale with completedAt', async () => {
+          await assertSucceeds(setDoc(ord(owner(), 'o1'), walkIn({ completedAt: T(0) })));
+          await assertSucceeds(setDoc(ord(owner(), 'o2'), walkIn({ completedAt: serverTimestamp() })));
+        });
+        it('a walk-in sale without completedAt is still accepted (older app versions)', async () => {
+          await assertSucceeds(setDoc(ord(owner(), 'o1'), walkIn()));
+        });
+        it('completedAt on a walk-in sale must be a timestamp', async () => {
+          for (const completedAt of ['2026-12-01', 5, null]) {
+            await assertFails(setDoc(ord(owner(), 'o1'), walkIn({ completedAt })));
+          }
+        });
+        it('the owner completes an app order with completedAt', async () => {
+          await putOrder('o1', appOrder('OUT_FOR_DELIVERY'));
+          await assertSucceeds(updateDoc(ord(owner(), 'o1'), completion({ completedAt: T(9) })));
+        });
+        it('completing without completedAt is still accepted', async () => {
+          await putOrder('o1', appOrder('OUT_FOR_DELIVERY'));
+          await assertSucceeds(updateDoc(ord(owner(), 'o1'), completion()));
+        });
+        it('completedAt in a completion must be a timestamp', async () => {
+          for (const completedAt of ['today', 7, null]) {
+            await putOrder('o1', appOrder('OUT_FOR_DELIVERY'));
+            await assertFails(updateDoc(ord(owner(), 'o1'), completion({ completedAt })));
+          }
+        });
+        it('completedAt cannot be set on a step that does not complete the order', async () => {
+          await putOrder('o1', appOrder('PENDING'));
+          await assertFails(updateDoc(ord(owner(), 'o1'), {
+            status: 'ACCEPTED', statusHistory: [...history('PENDING'), { status: 'ACCEPTED', at: T(5) }],
+            completedAt: T(5),
+          }));
+          await assertFails(updateDoc(ord(owner(), 'o1'), { completedAt: T(5) }));
+          await putOrder('o2', appOrder('OUT_FOR_DELIVERY'));
+          await assertFails(updateDoc(ord(owner(), 'o2'), { completedAt: T(5) }));
+          await assertFails(updateDoc(ord(owner(), 'o2'), { riderNote: 'Gate is open', completedAt: T(5) }));
+        });
+        it('a decline cannot carry completedAt', async () => {
+          await putOrder('o1', appOrder('PENDING'));
+          await assertFails(updateDoc(ord(owner(), 'o1'), {
+            status: 'DECLINED', declineReason: 'OUT_OF_STOCK',
+            statusHistory: [...history('PENDING'), { status: 'DECLINED', at: T(5) }], completedAt: T(5),
+          }));
+        });
+      });
+
+      describe('buyers', () => {
+        it('a buyer cannot create a walk-in sale or an order carrying completedAt', async () => {
+          await assertFails(setDoc(ord(buyer('b1'), 'o1'), walkIn({ completedAt: T(0) })));
+          await assertFails(setDoc(ord(buyer('b1'), 'o2'), appOrder('PENDING', { completedAt: T(0) })));
+        });
+        it('a buyer cannot set completedAt on their own orders', async () => {
+          await putOrder('p1', appOrder('PENDING'));
+          await assertFails(updateDoc(ord(buyer('b1'), 'p1'), { completedAt: T(5) }));
+          await assertFails(updateDoc(ord(buyer('b1'), 'p1'), {
+            status: 'CANCELLED', cancelledAt: T(5),
+            statusHistory: [...history('PENDING'), { status: 'CANCELLED', at: T(5) }], completedAt: T(5),
+          }));
+          await putOrder('c1', appOrder('COMPLETED', { paymentStatus: 'PAID' }));
+          await assertFails(updateDoc(ord(buyer('b1'), 'c1'), { completedAt: T(5) }));
+          await putOrder('o1', appOrder('OUT_FOR_DELIVERY'));
+          await assertFails(updateDoc(ord(buyer('b1'), 'o1'), completion({ completedAt: T(9) })));
+        });
+        it('a buyer can still cancel a pending order without completedAt', async () => {
+          await putOrder('p1', appOrder('PENDING'));
+          await assertSucceeds(updateDoc(ord(buyer('b1'), 'p1'), {
+            status: 'CANCELLED', cancelledAt: T(5),
+            statusHistory: [...history('PENDING'), { status: 'CANCELLED', at: T(5) }],
+          }));
+        });
+        it('anonymous users cannot set completedAt', async () => {
+          await putOrder('c1', walkIn());
+          await assertFails(updateDoc(ord(anon(), 'c1'), { completedAt: T(5) }));
+        });
+      });
+
+      describe('nobody changes it afterwards', () => {
+        it('completedAt cannot be changed, removed or replaced once set', async () => {
+          await putOrder('o1', walkIn({ completedAt: T(0) }));
+          await assertFails(updateDoc(ord(owner(), 'o1'), { completedAt: T(50) }));
+          await assertFails(updateDoc(ord(owner(), 'o1'), { completedAt: T(0) }));
+          await assertFails(updateDoc(ord(owner(), 'o1'), { completedAt: deleteField() }));
+          await assertFails(updateDoc(ord(buyer('b1'), 'o1'), { completedAt: T(50) }));
+        });
+        it('a void keeps completedAt and cannot change it', async () => {
+          await putOrder('o1', walkIn({ completedAt: T(0) }));
+          await assertFails(updateDoc(ord(owner(), 'o1'), voidPatch({ completedAt: T(50) })));
+          await assertSucceeds(updateDoc(ord(owner(), 'o1'), voidPatch()));
+          await assertFails(updateDoc(ord(owner(), 'o1'), { completedAt: T(50) }));
+        });
+        it('an order that already has completedAt cannot be completed with another value', async () => {
+          await putOrder('o1', appOrder('OUT_FOR_DELIVERY', { completedAt: T(1) }));
+          await assertFails(updateDoc(ord(owner(), 'o1'), completion({ completedAt: T(9) })));
+        });
+        it('other owner updates cannot touch it', async () => {
+          await putOrder('o1', walkIn({ completedAt: T(0), numberPending: true, number: 'OFF-ABC123' }));
+          await assertFails(updateDoc(ord(owner(), 'o1'), {
+            numberPending: false, number: 'WR-0042', completedAt: T(50),
+          }));
+          await assertSucceeds(updateDoc(ord(owner(), 'o1'), { numberPending: false, number: 'WR-0042' }));
+        });
+      });
+
+      describe('backfill of older orders (owner only, once, only completedAt)', () => {
+        it('the owner sets completedAt on a completed order that has none', async () => {
+          await putOrder('o1', walkIn());
+          await assertSucceeds(updateDoc(ord(owner(), 'o1'), { completedAt: T(0) }));
+        });
+        it('a batch of backfills works', async () => {
+          await putOrder('o1', walkIn());
+          await putOrder('o2', walkIn({ number: 'WR-0002' }));
+          const db = owner();
+          const b = writeBatch(db);
+          b.update(ord(db, 'o1'), { completedAt: T(0) });
+          b.update(ord(db, 'o2'), { completedAt: T(1) });
+          await assertSucceeds(b.commit());
+        });
+        it('a voided order that had no completedAt can be backfilled too', async () => {
+          await putOrder('v1', walkIn({
+            status: 'VOIDED', voidReason: 'WRONG_ITEM', voidNote: '', voidedAt: T(20),
+            statusHistory: [{ status: 'COMPLETED', at: T(0) }, { status: 'VOIDED', at: T(20) }],
+          }));
+          await assertSucceeds(updateDoc(ord(owner(), 'v1'), { completedAt: T(0) }));
+        });
+        it('only once: a second backfill is refused', async () => {
+          await putOrder('o1', walkIn());
+          await assertSucceeds(updateDoc(ord(owner(), 'o1'), { completedAt: T(0) }));
+          await assertFails(updateDoc(ord(owner(), 'o1'), { completedAt: T(1) }));
+        });
+        it('it may change only completedAt', async () => {
+          await putOrder('o1', walkIn());
+          await assertFails(updateDoc(ord(owner(), 'o1'), { completedAt: T(0), total: 1 }));
+          await assertFails(updateDoc(ord(owner(), 'o1'), { completedAt: T(0), paymentMethod: 'GCASH' }));
+          await assertFails(updateDoc(ord(owner(), 'o1'), { completedAt: T(0), numberPending: true }));
+          await assertFails(updateDoc(ord(owner(), 'o1'), { completedAt: T(0), extra: 1 }));
+          await assertFails(updateDoc(ord(owner(), 'o1'), { total: 1 }));
+        });
+        it('the value must be a timestamp', async () => {
+          await putOrder('o1', walkIn());
+          for (const completedAt of ['2026-12-01', 5, null, deleteField()]) {
+            await assertFails(updateDoc(ord(owner(), 'o1'), { completedAt }));
+          }
+        });
+        it('an order that is not completed or voided cannot be backfilled', async () => {
+          for (const status of ['PENDING', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY']) {
+            await putOrder(`s_${status}`, appOrder(status));
+            await assertFails(updateDoc(ord(owner(), `s_${status}`), { completedAt: T(0) }));
+          }
+          await putOrder('d1', appOrder('DECLINED', { declineReason: 'OTHER', declineNote: 'x' }));
+          await assertFails(updateDoc(ord(owner(), 'd1'), { completedAt: T(0) }));
+          await putOrder('x1', appOrder('CANCELLED', { cancelledAt: T(3) }));
+          await assertFails(updateDoc(ord(owner(), 'x1'), { completedAt: T(0) }));
+        });
+        it('buyers and anonymous users cannot backfill', async () => {
+          await putOrder('o1', appOrder('COMPLETED', { paymentStatus: 'PAID' }));
+          await putOrder('o2', walkIn());
+          await assertFails(updateDoc(ord(buyer('b1'), 'o1'), { completedAt: T(0) }));
+          await assertFails(updateDoc(ord(buyer('b2'), 'o1'), { completedAt: T(0) }));
+          await assertFails(updateDoc(ord(buyer('b1'), 'o2'), { completedAt: T(0) }));
+          await assertFails(updateDoc(ord(anon(), 'o1'), { completedAt: T(0) }));
+        });
+        it('an unverified email that matches the owner cannot backfill', async () => {
+          await putOrder('o1', walkIn());
+          const db = env.authenticatedContext('x', { email: OWNER_EMAIL, email_verified: false }).firestore();
+          await assertFails(updateDoc(ord(db, 'o1'), { completedAt: T(0) }));
+        });
+      });
+
+      describe('report queries', () => {
+        it('the owner can query completed orders by completedAt and voided orders by voidedAt', async () => {
+          await putOrder('o1', walkIn({ completedAt: T(0) }));
+          await putOrder('o2', walkIn({ number: 'WR-0002', completedAt: T(100) }));
+          await putOrder('v1', walkIn({
+            number: 'WR-0003', completedAt: T(0), status: 'VOIDED', voidReason: 'WRONG_ITEM', voidNote: '',
+            voidedAt: T(30), statusHistory: [{ status: 'COMPLETED', at: T(0) }, { status: 'VOIDED', at: T(30) }],
+          }));
+          const completed = await assertSucceeds(getDocs(query(collection(owner(), 'orders'),
+            where('status', '==', 'COMPLETED'), where('completedAt', '>=', T(-1)), where('completedAt', '<', T(50)),
+            orderBy('completedAt', 'desc'))));
+          assert.deepStrictEqual(completed.docs.map((d) => d.id), ['o1']);
+          const voided = await assertSucceeds(getDocs(query(collection(owner(), 'orders'),
+            where('voidedAt', '>=', T(0)), where('voidedAt', '<', T(60)), orderBy('voidedAt', 'desc'))));
+          assert.deepStrictEqual(voided.docs.map((d) => d.id), ['v1']);
+        });
+        it('a buyer cannot run the report queries', async () => {
+          await assertFails(getDocs(query(collection(buyer('b1'), 'orders'),
+            where('status', '==', 'COMPLETED'), where('completedAt', '>=', T(0)))));
+        });
+        it('the owner can query stock-ins and utang payments by time; a buyer cannot', async () => {
+          await assertSucceeds(getDocs(query(collection(owner(), 'stockMovements'),
+            where('type', '==', 'in'), where('at', '>=', T(0)), where('at', '<', T(60)), orderBy('at', 'desc'))));
+          await assertSucceeds(getDocs(query(collection(owner(), 'creditLedger'),
+            where('type', '==', 'payment'), where('at', '>=', T(0)), where('at', '<', T(60)), orderBy('at', 'desc'))));
+          await assertFails(getDocs(query(collection(buyer('b1'), 'stockMovements'),
+            where('type', '==', 'in'), where('at', '>=', T(0)))));
+          await assertFails(getDocs(query(collection(buyer('b1'), 'creditLedger'),
+            where('type', '==', 'payment'), where('at', '>=', T(0)))));
+        });
+      });
+    });
+  });
+
   describe('default deny', () => {
     it('unknown collection denied for buyer, owner and anonymous', async () => {
       await seedOwnerList();
       for (const db of [buyer('b1'), owner(), anon()]) {
-        await assertFails(getDoc(doc(db, 'expenses', 'x')));
-        await assertFails(setDoc(doc(db, 'expenses', 'x'), { a: 1 }));
+        await assertFails(getDoc(doc(db, 'unknownThings', 'x')));
+        await assertFails(setDoc(doc(db, 'unknownThings', 'x'), { a: 1 }));
       }
     });
     it('other docs under station are denied', async () => {

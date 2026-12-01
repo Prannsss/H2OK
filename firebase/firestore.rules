@@ -1,10 +1,11 @@
 rules_version = '2';
 
-// H2OK Firestore security rules v7 (Stage 1: accounts and profiles; Stage 2: catalog and stock;
+// H2OK Firestore security rules v8 (Stage 1: accounts and profiles; Stage 2: catalog and stock;
 // Stage 3: counter sales, customers, credit ledger, order counter; Stage 4: buyer app orders,
 // buyer counter transactions, delivery slots; Stage 5: owner order handling, buyer notifications,
 // container ledger; Stage 6: schedules, scheduled orders, held demo e-wallet payments, skip notes;
-// Stage 7: customers and credit: walk-in customers, payments, adjustments, gallons, close, link).
+// Stage 7: customers and credit: walk-in customers, payments, adjustments, gallons, close, link;
+// Stage 8: owner expenses and maintenance tasks, orders.completedAt for reports).
 // Spark plan: no Cloud Functions, so these rules are the only server-side protection.
 // Anything not matched below is denied by default.
 service cloud.firestore {
@@ -604,13 +605,14 @@ service cloud.firestore {
 
       // An utang sale must raise the customer's balance by exactly its total in the same batch,
       // and leave credit on and the balance within the limit (spec criterion 7).
+      // (Stage 8: the customer after the write is read once into `c`; the rules stop after 1000
+      // expressions per request and the new completedAt check needed the room.)
       function utangApplied(d) {
+        let c = getAfter(customerPath(d.customerId)).data;
         return d.customerId is string && d.customerId.size() > 0
-          && getAfter(customerPath(d.customerId)).data.creditEnabled == true
-          && getAfter(customerPath(d.customerId)).data.balance
-               <= getAfter(customerPath(d.customerId)).data.creditLimit
-          && getAfter(customerPath(d.customerId)).data.balance
-               == get(customerPath(d.customerId)).data.balance + d.total;
+          && c.creditEnabled == true
+          && c.balance <= c.creditLimit
+          && c.balance == get(customerPath(d.customerId)).data.balance + d.total;
       }
 
       // Stage 7: a counter sale may lend gallons. Both fields go together (at least one gallon, a
@@ -637,7 +639,7 @@ service cloud.firestore {
                                  'paymentMethod', 'paymentRef', 'isDemoPayment', 'lines', 'subtotal',
                                  'total', 'customerId', 'customerName', 'createdAt', 'statusHistory',
                                  'stockUsed', 'voidNote', 'numberPending', 'cashReceived', 'change',
-                                 'deposit', 'borrowedGallons'])
+                                 'deposit', 'borrowedGallons', 'completedAt'])
           && d.channel == 'walk_in'
           && d.fulfilment == 'pickup'
           && d.status == 'COMPLETED'
@@ -655,6 +657,7 @@ service cloud.firestore {
           && d.createdAt is timestamp
           && d.statusHistory is list && d.statusHistory.size() == 1
           && d.statusHistory[0].status == 'COMPLETED' && d.statusHistory[0].at is timestamp
+          && d.get('completedAt', d.createdAt) is timestamp
           && d.isDemoPayment is bool
           && (d.isDemoPayment == (d.paymentMethod in ['GCASH', 'MAYA']))
           && (d.isDemoPayment == ('paymentRef' in d))
@@ -1011,12 +1014,24 @@ service cloud.firestore {
           && o.status == (o.fulfilment == 'pickup' ? 'READY_FOR_PICKUP' : 'OUT_FOR_DELIVERY')
           && n.status == 'COMPLETED'
           && n.diff(o).affectedKeys().hasOnly(['status', 'statusHistory', 'paymentStatus',
-               'paymentMethod', 'cashReceived', 'change', 'stockUsed'])
+               'paymentMethod', 'cashReceived', 'change', 'stockUsed', 'completedAt'])
+          && !('completedAt' in o)
+          && (!('completedAt' in n) || n.completedAt is timestamp)
           && historyAppendedWith(o, n, 'COMPLETED')
           && (!('stockUsed' in n) || n.stockUsed is map)
           && (o.isDemoPayment == true
               ? settledDemo(o, n)
               : (n.paymentStatus == 'PAID' ? settledCash(o, n) : settledUtang(o, n)));
+      }
+
+      // Stage 8, owner only: an order that is already COMPLETED or VOIDED and has no completedAt may
+      // get one, once, and nothing else changes. After that no rule lets completedAt change (a void
+      // changes only its own five fields, a completion needs an order that is not completed yet).
+      function validCompletedAtBackfill(o, n) {
+        return o.status in ['COMPLETED', 'VOIDED']
+          && !('completedAt' in o)
+          && n.diff(o).affectedKeys().hasOnly(['completedAt'])
+          && n.completedAt is timestamp;
       }
 
       // A pending OFF- number may be replaced by a real WR- number, and nothing else changes.
@@ -1042,6 +1057,7 @@ service cloud.firestore {
               || validOwnerStep(resource.data, request.resource.data)
               || validDecline(resource.data, request.resource.data)
               || validAppComplete(resource.data, request.resource.data)
+              || validCompletedAtBackfill(resource.data, request.resource.data)
               || validRiderNote(resource.data, request.resource.data)))
         || (signedIn() && validBuyerCancel(resource.data, request.resource.data));
       allow delete: if false;
@@ -1224,6 +1240,63 @@ service cloud.firestore {
       allow create: if isOwner() && validContainerEntry(request.resource.data)
         && tiedToCustomer(request.resource.data);
       allow update, delete: if false;
+    }
+
+    // ---------- expenses (Stage 8, owner only) ----------
+    // The expenses the owner types in. Exactly these keys: date (text yyyy-MM-dd), category (the
+    // manual list; STOCK_PURCHASES is computed from stock-ins and never stored), amount (whole
+    // centavos, 1 .. 99999999999), note (null or text up to 200), createdAt and updatedAt. An edit
+    // keeps createdAt as it was.
+    match /expenses/{id} {
+      function validExpense(d) {
+        return d.keys().hasOnly(['date', 'category', 'amount', 'note', 'createdAt', 'updatedAt'])
+          && d.keys().hasAll(['date', 'category', 'amount', 'note', 'createdAt', 'updatedAt'])
+          && d.date is string
+          && d.date.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
+          && d.category in ['ELECTRICITY', 'WATER_SOURCE', 'RENT', 'SALARIES', 'FUEL_DELIVERY',
+                            'REPAIRS_MAINTENANCE', 'SUPPLIES', 'OTHER']
+          && d.amount is int && d.amount > 0 && d.amount <= 99999999999
+          && (d.note == null || (d.note is string && d.note.size() <= 200))
+          && d.createdAt is timestamp
+          && d.updatedAt is timestamp;
+      }
+
+      allow read: if isOwner();
+      allow create: if isOwner() && validExpense(request.resource.data);
+      allow update: if isOwner() && validExpense(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner();
+    }
+
+    // ---------- maintenance tasks (Stage 8, owner only) ----------
+    // Exactly these keys: name (1..60), intervalDays (whole days 1..365), lastDone (null or text
+    // yyyy-MM-dd), nextDue (text yyyy-MM-dd), note (null or text up to 200), createdAt and
+    // updatedAt. An edit keeps createdAt as it was.
+    match /maintenance/{id} {
+      function validDay(v) {
+        return v is string
+          && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+      }
+
+      function validTask(d) {
+        return d.keys().hasOnly(['name', 'intervalDays', 'lastDone', 'nextDue', 'note', 'createdAt',
+                                 'updatedAt'])
+          && d.keys().hasAll(['name', 'intervalDays', 'lastDone', 'nextDue', 'note', 'createdAt',
+                              'updatedAt'])
+          && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+          && d.intervalDays is int && d.intervalDays >= 1 && d.intervalDays <= 365
+          && (d.lastDone == null || validDay(d.lastDone))
+          && validDay(d.nextDue)
+          && (d.note == null || (d.note is string && d.note.size() <= 200))
+          && d.createdAt is timestamp
+          && d.updatedAt is timestamp;
+      }
+
+      allow read: if isOwner();
+      allow create: if isOwner() && validTask(request.resource.data);
+      allow update: if isOwner() && validTask(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner();
     }
 
     // ---------- station/settings ----------

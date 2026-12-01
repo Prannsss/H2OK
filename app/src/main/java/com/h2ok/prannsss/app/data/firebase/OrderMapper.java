@@ -18,7 +18,9 @@ import com.h2ok.prannsss.app.domain.model.PaymentStatus;
 import com.h2ok.prannsss.app.domain.model.Quantity;
 import com.h2ok.prannsss.app.domain.model.StatusChange;
 import com.h2ok.prannsss.app.domain.model.VoidReason;
+import com.h2ok.prannsss.app.domain.report.CompletedAtBackfill;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -32,6 +34,8 @@ import java.util.Objects;
  * also store buyerUid, deliveryFee, fetchFee, deposit, borrowedGallons, slotStart/slotEnd (timestamps),
  * address {line, barangay, city, landmark} and cancelledAt; walk-in documents never get these.
  * Stage 5 adds declineReason (upper-case name), declineNote and riderNote, written only when present.
+ * Stage 8 adds completedAt (timestamp), written when an order is completed (and by the one-time
+ * backfill for older ones).
  */
 public final class OrderMapper {
 
@@ -84,6 +88,9 @@ public final class OrderMapper {
             stock.put(e.getKey(), e.getValue().getMilli());
         }
         map.put(FirestorePaths.STOCK_USED, stock);
+        if (order.getCompletedAt() != null) {
+            map.put(FirestorePaths.COMPLETED_AT, FieldCodec.timestamp(order.getCompletedAt()));
+        }
         map.putAll(voidFields(order));
         if (order.getChannel().isBuyerOrder()) {
             map.putAll(appFields(order));
@@ -206,7 +213,8 @@ public final class OrderMapper {
 
     /**
      * Returns only the fields that change when the owner completes an app order: status, history,
-     * payment status and method, cash received and change when given, and the stock used.
+     * payment status and method, cash received and change when given, the stock used and the
+     * completion time ({@code completedAt}).
      *
      * @param order the completed order
      * @return a mutable map; empty when the order is not completed
@@ -231,6 +239,24 @@ public final class OrderMapper {
             stock.put(e.getKey(), e.getValue().getMilli());
         }
         map.put(FirestorePaths.STOCK_USED, stock);
+        Instant completedAt = CompletedAtBackfill.effectiveCompletedAt(order);
+        if (completedAt != null) {
+            map.put(FirestorePaths.COMPLETED_AT, FieldCodec.timestamp(completedAt));
+        }
+        return map;
+    }
+
+    /**
+     * Returns the one field the backfill of an older completed order writes.
+     *
+     * @param completedAt the time to store, required
+     * @return a mutable map with only {@code completedAt}
+     */
+    @NonNull
+    public static Map<String, Object> completedAtFields(@NonNull Instant completedAt) {
+        Objects.requireNonNull(completedAt, "completedAt");
+        Map<String, Object> map = new HashMap<>();
+        map.put(FirestorePaths.COMPLETED_AT, FieldCodec.timestamp(completedAt));
         return map;
     }
 
@@ -336,6 +362,7 @@ public final class OrderMapper {
                 .slot(FieldCodec.optionalInstant(data, FirestorePaths.SLOT_START_AT),
                         FieldCodec.optionalInstant(data, FirestorePaths.SLOT_END_AT))
                 .cancelledAt(FieldCodec.optionalInstant(data, FirestorePaths.CANCELLED_AT))
+                .completedAt(FieldCodec.optionalInstant(data, FirestorePaths.COMPLETED_AT))
                 .riderNote(MapReader.optionalString(data, FirestorePaths.RIDER_NOTE));
         if (data.get(FirestorePaths.DECLINE_REASON) != null) {
             b.declineReason(FieldCodec.enumValue(data, FirestorePaths.DECLINE_REASON, DeclineReason.class))

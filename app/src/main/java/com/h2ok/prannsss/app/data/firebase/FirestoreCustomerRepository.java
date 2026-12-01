@@ -25,6 +25,7 @@ import com.h2ok.prannsss.app.domain.customer.CustomerChange;
 import com.h2ok.prannsss.app.domain.customer.LinkChange;
 import com.h2ok.prannsss.app.domain.model.ContainerEntry;
 import com.h2ok.prannsss.app.domain.model.CreditEntry;
+import com.h2ok.prannsss.app.domain.model.CreditEntryType;
 import com.h2ok.prannsss.app.domain.model.Customer;
 import com.h2ok.prannsss.app.domain.model.Order;
 
@@ -337,6 +338,21 @@ public final class FirestoreCustomerRepository implements CustomerRepository {
         // filters on their own customerId.
         Query query = db.collection(FirestorePaths.CREDIT_LEDGER)
                 .whereEqualTo(FirestorePaths.CUSTOMER_ID, customerId)
+                .orderBy(FirestorePaths.AT, Query.Direction.DESCENDING);
+        return QueryLiveData.of(query, CreditEntryMapper::fromMap);
+    }
+
+    @NonNull
+    @Override
+    public LiveData<Result<List<CreditEntry>>> observeCreditPaymentsBetween(@NonNull Instant start,
+            @NonNull Instant end) {
+        Objects.requireNonNull(start, "start");
+        Objects.requireNonNull(end, "end");
+        // Owner reports only. type == payment plus an at range uses the (type, at desc) index.
+        Query query = db.collection(FirestorePaths.CREDIT_LEDGER)
+                .whereEqualTo(FirestorePaths.TYPE, FieldCodec.write(CreditEntryType.PAYMENT))
+                .whereGreaterThanOrEqualTo(FirestorePaths.AT, FieldCodec.timestamp(start))
+                .whereLessThan(FirestorePaths.AT, FieldCodec.timestamp(end))
                 .orderBy(FirestorePaths.AT, Query.Direction.DESCENDING);
         return QueryLiveData.of(query, CreditEntryMapper::fromMap);
     }

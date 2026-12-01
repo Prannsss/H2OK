@@ -136,7 +136,9 @@ public class OrderHandlingMappersTest {
         assertEquals(out.getTotalCentavos() + 500, fields.get("cashReceived"));
         assertEquals(500L, fields.get("change"));
         assertTrue(fields.get("stockUsed") instanceof Map);
-        assertEquals(7, fields.size());
+        // Stage 8: completion also writes completedAt (the 8th field).
+        assertEquals(AT_TS, fields.get("completedAt"));
+        assertEquals(8, fields.size());
     }
 
     @Test

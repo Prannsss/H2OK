@@ -41,6 +41,10 @@ public final class FirestorePaths {
     public static final String NOTIFICATIONS = "notifications";
     /** Repeating-order schedules collection; document id is auto. */
     public static final String SCHEDULES = "schedules";
+    /** Owner expenses collection (Stage 8); document id is auto. */
+    public static final String EXPENSES = "expenses";
+    /** Maintenance tasks collection (Stage 8); preset tasks have fixed ids. */
+    public static final String MAINTENANCE = "maintenance";
     /** The order number counter document id inside {@link #STATION}. */
     public static final String COUNTERS_DOC = "counters";
 
@@ -69,6 +73,8 @@ public final class FirestorePaths {
     public static final String VOIDED_AT = "voidedAt";
     public static final String STATUS_HISTORY = "statusHistory";
     public static final String STOCK_USED = "stockUsed";
+    /** Order field (Stage 8): when the sale was completed; reports query by it. */
+    public static final String COMPLETED_AT = "completedAt";
     // orders/{id}, app orders only
     public static final String BUYER_UID = "buyerUid";
     /** Order field: the schedule that created a SCHEDULE order. */
@@ -195,6 +201,28 @@ public final class FirestorePaths {
     public static final String SCHEDULE_SKIP_DATE = "skipDate";
     /** Prefix of the fixed id of a "your delivery was skipped" inbox note. */
     public static final String SKIP_NOTICE_PREFIX = "skip_";
+
+    // expenses/{id} (Stage 8); also uses NOTE, CREATED_AT and UPDATED_AT
+    /** Expense field: the day, text yyyy-MM-dd (Manila). */
+    public static final String EXPENSE_DATE = "date";
+    /** Expense field: the category, upper-case enum name. */
+    public static final String EXPENSE_CATEGORY = "category";
+    /** Expense field: the amount in centavos. */
+    public static final String EXPENSE_AMOUNT = "amount";
+
+    // maintenance/{id} (Stage 8); also uses NAME, NOTE, CREATED_AT and UPDATED_AT
+    /** Maintenance field: days between two times the task is done. */
+    public static final String MAINTENANCE_INTERVAL_DAYS = "intervalDays";
+    /** Maintenance field: the day it was last done, text yyyy-MM-dd, null when never. */
+    public static final String MAINTENANCE_LAST_DONE = "lastDone";
+    /** Maintenance field: the day it is next due, text yyyy-MM-dd. */
+    public static final String MAINTENANCE_NEXT_DUE = "nextDue";
+    /** Fixed id of the starting filter-change task. */
+    public static final String PRESET_FILTER_ID = "preset_filter";
+    /** Fixed id of the starting sanitation task. */
+    public static final String PRESET_SANITATION_ID = "preset_sanitation";
+    /** Fixed id of the starting UV lamp task. */
+    public static final String PRESET_UV_ID = "preset_uv";
 
     // owners/{email}
     public static final String OWNER_NAME = "name";

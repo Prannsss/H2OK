@@ -1,4 +1,4 @@
-# Firestore schema (Stages 1 to 7)
+# Firestore schema (Stages 1 to 8)
 
 Names live in `data/firebase/FirestorePaths.java`. Money is integer centavos (Java `long`). Times are `"HH:mm"` strings. `Timestamp` fields are written with `FieldValue.serverTimestamp()` (except where noted).
 
@@ -436,3 +436,70 @@ A walk-in order may carry `borrowedGallons` (int, at least 1) and `deposit` (int
 - **Charges outside orders:** a `charge` entry is tied to the balance and the limit but not to an order document in the same commit.
 - **Borrowed gallons per container** (`borrowedGallons <= containers`) is not checked for counter sales (the app does).
 - **Voiding a sale after its gallons were returned** is refused (gallons would go below 0) and then needs a manual adjustment.
+
+# Stage 8: dashboard and reports
+
+Reports are computed on the phone from the period's orders, expenses, stock-ins and utang payments. Rules are **v8**.
+
+## orders/{id}: `completedAt`
+| Field | Type | Notes |
+|---|---|---|
+| completedAt | timestamp | when the sale was completed (a walk-in: the sale time). Optional in the rules so older app versions still work; reports use it to find the day a sale happened |
+
+- **Written** by every path to COMPLETED: a counter sale (`OrderMapper.toMap`, set by `SaleBuilder`) and the owner completing an app or scheduled order (`OrderMapper.completeFields`, from `Order.completed`). It is only allowed in that same write (create as COMPLETED, or the update that moves the order to COMPLETED).
+- **Voided** sales keep it (a void changes only its five void fields).
+- **Backfill:** `OrderRepository.backfillCompletedAt` (owner only, once per app start from `OwnerShellViewModel`, after the pending order numbers). For COMPLETED and then VOIDED it compares two server counts (all orders of that status against those with `completedAt > epoch`); only when they differ are the orders of that status read once, and each one that `CompletedAtBackfill.needsBackfill` says needs it gets `completedAt = CompletedAtBackfill.backfillFor` (the COMPLETED history entry, else `createdAt` for a walk-in), in batches of at most 400. The rule lets the owner do this once per order (an order already COMPLETED or VOIDED without `completedAt`) and change nothing else. Online only.
+- **Nobody changes it afterwards:** a void, a number assignment and every other rule leave it out of the keys they may change, and the backfill and completion rules need it to be absent beforehand.
+
+## expenses/{id} (owner only)
+Exactly these six keys (`note` is always written, `null` when empty).
+
+| Field | Type | Notes |
+|---|---|---|
+| date | string | `yyyy-MM-dd` (Manila) |
+| category | string | enum name: `ELECTRICITY`, `WATER_SOURCE`, `RENT`, `SALARIES`, `FUEL_DELIVERY`, `REPAIRS_MAINTENANCE`, `SUPPLIES`, `OTHER`. `STOCK_PURCHASES` is computed from stock-ins and is refused |
+| amount | long | centavos, `1 .. 99999999999` |
+| note | string or null | at most 200 characters |
+| createdAt, updatedAt | timestamp | an edit leaves `createdAt` as it was (the rule checks it) |
+
+`FirestoreExpenseRepository`: a range query on `date` (text compares like dates; no composite index), sorted newest date then newest saved on the phone. A create is a `set`; an edit is an `update` of every field except `createdAt` (fails with NOT_FOUND online when the expense was deleted). Writes are acknowledged by `LocalWriteAck` (queued when offline).
+
+## maintenance/{id} (owner only)
+Exactly these seven keys (`lastDone` and `note` are always written, `null` when empty).
+
+| Field | Type | Notes |
+|---|---|---|
+| name | string | 1 to 60 characters |
+| intervalDays | long | whole days, `1 .. 365` |
+| lastDone | string or null | `yyyy-MM-dd` |
+| nextDue | string | `yyyy-MM-dd` |
+| note | string or null | at most 200 characters |
+| createdAt, updatedAt | timestamp | an edit leaves `createdAt` as it was |
+
+`FirestoreMaintenanceRepository`: listens ordered by `nextDue` (single field, no composite index; ties by name on the phone). `markDone` reads the stored task in a transaction when online and applies `NextDue.markDone`; offline it applies it to the task it was given and queues the update. `seedPresetsIfEmpty` (online only: it checks the server, not the cache) writes the three starting tasks in one batch with the **fixed ids** `preset_filter`, `preset_sanitation` and `preset_uv`, so two phones seeding together write the same documents.
+
+## Report queries (all owner only)
+| Query | Used by |
+|---|---|
+| `orders` where `status == "COMPLETED"` and `completedAt >= start` and `< end`, order by `completedAt desc` | `observeCompletedBetween` |
+| `orders` where `voidedAt >= start` and `< end`, order by `voidedAt desc` (only voided orders have the field) | `observeVoidedBetween` |
+| `stockMovements` where `type == "in"` and `at` in the range, order by `at desc` | `observeStockInsBetween` |
+| `creditLedger` where `type == "payment"` and `at` in the range, order by `at desc` | `observeCreditPaymentsBetween` |
+| `expenses` where `date >= startDate` and `<= endDate` (inclusive end day) | `observeExpenses` |
+| `maintenance` order by `nextDue` | `observeTasks` |
+| `orders` where `status == X` (count), same plus `completedAt > epoch` (count), then `status == X` (read) | `backfillCompletedAt` |
+
+## Indexes added
+`orders(status ASC, completedAt DESC)` (completed orders by day), `orders(status ASC, completedAt ASC)` (the backfill count, whose range filter sorts ascending), `stockMovements(type ASC, at DESC)`, `creditLedger(type ASC, at DESC)`. The other queries filter or order on one field and use the automatic single-field indexes.
+
+## Rules v8 summary
+- `expenses`, `maintenance`: read, create, update and delete for the owner only; shape checks as in the tables above.
+- `orders`: `completedAt` is allowed (a timestamp) in a walk-in create and in the owner's completion of an app or scheduled order, and in the owner-only backfill (`validCompletedAtBackfill`: order already COMPLETED or VOIDED, no `completedAt` yet, only that key changes). Buyers and anonymous users can never write it.
+- `utangApplied` now reads the customer after the write once (`let`) instead of four times, to leave room in the 1000-expression budget of a counter sale with six lines.
+- Every earlier rule behaves as before.
+
+## What the rules cannot enforce (Stage 8)
+- `completedAt` is not tied to the status history entry; the owner could store a different time. The backfill and the app write the history time.
+- `completedAt` is optional so apps from before Stage 8 keep working; an order completed by such an app is found by the next backfill.
+- An expense `OTHER` without a note is refused by the app (`ExpenseDraftValidator`), not by the rules.
+- Dates are checked by pattern (month 01 to 12, day 01 to 31), not for the real calendar.

@@ -7,7 +7,9 @@ import static org.junit.Assert.assertTrue;
 import androidx.annotation.NonNull;
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
 
+import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.core.Callback;
+import com.h2ok.prannsss.app.core.Result;
 import com.h2ok.prannsss.app.data.fake.FakeInventoryRepository;
 import com.h2ok.prannsss.app.data.fake.FakeNetworkStatus;
 import com.h2ok.prannsss.app.data.fake.FakeOrderRepository;
@@ -44,11 +46,23 @@ public class OwnerShellViewModelTest {
     private static final class CountingOrderRepository extends FakeOrderRepository {
 
         private int assignCalls;
+        private int backfillCalls;
+        private boolean failBackfill;
 
         @Override
         public void assignPendingNumbers(@NonNull Callback<Integer> callback) {
             assignCalls++;
             super.assignPendingNumbers(callback);
+        }
+
+        @Override
+        public void backfillCompletedAt(@NonNull Callback<Integer> callback) {
+            backfillCalls++;
+            if (failBackfill) {
+                callback.onResult(Result.failure(AppError.of(AppError.Kind.NETWORK, "offline")));
+                return;
+            }
+            super.backfillCompletedAt(callback);
         }
     }
 
@@ -133,5 +147,52 @@ public class OwnerShellViewModelTest {
         network.setOnline(false);
         network.setOnline(true);
         assertEquals(0, orders.assignCalls);
+    }
+
+    @Test
+    public void completedAtBackfillRunsOncePerAppStartEvenAfterReconnects() {
+        OwnerShellViewModel vm = viewModel();
+
+        vm.syncPendingNumbers();
+        network.setOnline(false);
+        network.setOnline(true);
+        vm.syncPendingNumbers();
+
+        assertEquals(1, orders.backfillCalls);
+    }
+
+    @Test
+    public void completedAtBackfillFillsInOlderCompletedOrders() {
+        orders.putOrder(pendingSale("o1"));
+        OwnerShellViewModel vm = viewModel();
+
+        vm.syncPendingNumbers();
+
+        assertEquals(NOW, orders.getOrder("o1").getCompletedAt());
+    }
+
+    @Test
+    public void aFailedCompletedAtBackfillIsTriedAgainNextTime() {
+        orders.failBackfill = true;
+        OwnerShellViewModel vm = viewModel();
+
+        vm.syncPendingNumbers();
+        assertEquals(1, orders.backfillCalls);
+
+        orders.failBackfill = false;
+        vm.syncPendingNumbers();
+        assertEquals(2, orders.backfillCalls);
+        vm.syncPendingNumbers();
+        assertEquals(2, orders.backfillCalls);
+    }
+
+    @Test
+    public void completedAtBackfillDoesNotRunWhileOffline() {
+        network.setOnline(false);
+        OwnerShellViewModel vm = viewModel();
+
+        vm.syncPendingNumbers();
+
+        assertEquals(0, orders.backfillCalls);
     }
 }

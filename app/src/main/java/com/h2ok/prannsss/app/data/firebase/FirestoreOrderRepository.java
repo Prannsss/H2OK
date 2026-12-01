@@ -10,6 +10,7 @@ import androidx.lifecycle.LiveData;
 
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.AggregateSource;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -38,6 +39,7 @@ import com.h2ok.prannsss.app.domain.model.StockMovementType;
 import com.h2ok.prannsss.app.domain.model.VoidReason;
 import com.h2ok.prannsss.app.domain.order.CompletionResult;
 import com.h2ok.prannsss.app.domain.order.StatusNotice;
+import com.h2ok.prannsss.app.domain.report.CompletedAtBackfill;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -45,6 +47,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -94,6 +97,12 @@ import javax.inject.Inject;
  * {@link #observeQueue} listens to the app and schedule orders of the last
  * {@link #QUEUE_WINDOW_DAYS} days.
  *
+ * <h2>Reports (Stage 8)</h2>
+ * Every path to COMPLETED stores {@code completedAt} ({@link OrderMapper#toMap} for counter sales,
+ * {@link OrderMapper#completeFields} for the owner completing an app order).
+ * {@link #observeCompletedBetween} and {@link #observeVoidedBetween} serve reports;
+ * {@link #backfillCompletedAt} fills in the field once for older orders.
+ *
  * <h2>Scheduled orders and held demo payments (Stage 6)</h2>
  * {@link #createScheduledOrder} is delegated to {@link ScheduledOrderWriter} (one create-if-absent
  * transaction, online only). A demo GCash / Maya payment is held as PROCESSING when the order is
@@ -106,6 +115,9 @@ public final class FirestoreOrderRepository implements OrderRepository {
 
     /** How long to wait for the number transaction before saving with an OFF- number. */
     static final long NUMBER_TIMEOUT_MS = 6_000L;
+
+    /** Most orders one backfill batch writes (a Firestore batch allows 500). */
+    static final int BACKFILL_BATCH_SIZE = 400;
 
     private static final String TAG = "FirestoreOrderRepo";
 
@@ -644,6 +656,125 @@ public final class FirestoreOrderRepository implements OrderRepository {
                 .whereLessThan(FirestorePaths.CREATED_AT, FieldCodec.timestamp(today.getEnd()))
                 .orderBy(FirestorePaths.CREATED_AT, Query.Direction.DESCENDING);
         return QueryLiveData.of(query, OrderMapper::fromMap);
+    }
+
+    // ---------------------------------------------------------------- reports (Stage 8)
+
+    @NonNull
+    @Override
+    public LiveData<Result<List<Order>>> observeCompletedBetween(@NonNull Instant start,
+            @NonNull Instant end) {
+        Objects.requireNonNull(start, "start");
+        Objects.requireNonNull(end, "end");
+        // status == COMPLETED plus a completedAt range uses the (status, completedAt desc) index.
+        Query query = db.collection(FirestorePaths.ORDERS)
+                .whereEqualTo(FirestorePaths.STATUS, OrderStatus.COMPLETED.name())
+                .whereGreaterThanOrEqualTo(FirestorePaths.COMPLETED_AT, FieldCodec.timestamp(start))
+                .whereLessThan(FirestorePaths.COMPLETED_AT, FieldCodec.timestamp(end))
+                .orderBy(FirestorePaths.COMPLETED_AT, Query.Direction.DESCENDING);
+        return QueryLiveData.of(query, OrderMapper::fromMap);
+    }
+
+    @NonNull
+    @Override
+    public LiveData<Result<List<Order>>> observeVoidedBetween(@NonNull Instant start,
+            @NonNull Instant end) {
+        Objects.requireNonNull(start, "start");
+        Objects.requireNonNull(end, "end");
+        // Only voided orders have voidedAt, so a range on it alone finds them (no composite index).
+        Query query = db.collection(FirestorePaths.ORDERS)
+                .whereGreaterThanOrEqualTo(FirestorePaths.VOIDED_AT, FieldCodec.timestamp(start))
+                .whereLessThan(FirestorePaths.VOIDED_AT, FieldCodec.timestamp(end))
+                .orderBy(FirestorePaths.VOIDED_AT, Query.Direction.DESCENDING);
+        return QueryLiveData.of(query, OrderMapper::fromMap);
+    }
+
+    /**
+     * Gives {@code completedAt} to older COMPLETED and VOIDED orders. Reading every such order at
+     * each app start would use up the free reads, so for each status two cheap counts are compared
+     * first: all orders with that status against those that already have {@code completedAt}
+     * (a range from the epoch uses the same (status, completedAt) index). Only when they differ are
+     * the orders of that status read once, the ones that {@link CompletedAtBackfill#needsBackfill}
+     * are written in batches of at most {@link #BACKFILL_BATCH_SIZE}.
+     */
+    @Override
+    public void backfillCompletedAt(@NonNull Callback<Integer> callback) {
+        Objects.requireNonNull(callback, "callback");
+        if (!network.isOnline()) {
+            callback.onResult(Result.failure(
+                    AppError.of(AppError.Kind.NETWORK, "Completion times can be filled in when online")));
+            return;
+        }
+        backfillStatus(0, 0, callback);
+    }
+
+    private static final OrderStatus[] BACKFILL_STATUSES = {OrderStatus.COMPLETED, OrderStatus.VOIDED};
+
+    private void backfillStatus(int statusIndex, int updated, Callback<Integer> callback) {
+        if (statusIndex >= BACKFILL_STATUSES.length) {
+            callback.onResult(Result.success(updated));
+            return;
+        }
+        String status = BACKFILL_STATUSES[statusIndex].name();
+        Query all = db.collection(FirestorePaths.ORDERS).whereEqualTo(FirestorePaths.STATUS, status);
+        Query withTime = all.whereGreaterThan(FirestorePaths.COMPLETED_AT, FieldCodec.timestamp(Instant.EPOCH));
+        all.count().get(AggregateSource.SERVER).addOnCompleteListener(totalTask -> {
+            if (!totalTask.isSuccessful()) {
+                TaskResults.fail(callback, totalTask.getException());
+                return;
+            }
+            withTime.count().get(AggregateSource.SERVER).addOnCompleteListener(doneTask -> {
+                if (!doneTask.isSuccessful()) {
+                    TaskResults.fail(callback, doneTask.getException());
+                } else if (doneTask.getResult().getCount() >= totalTask.getResult().getCount()) {
+                    backfillStatus(statusIndex + 1, updated, callback);
+                } else {
+                    backfillRead(all, statusIndex, updated, callback);
+                }
+            });
+        });
+    }
+
+    private void backfillRead(Query all, int statusIndex, int updated, Callback<Integer> callback) {
+        all.get(Source.SERVER).addOnCompleteListener(t -> {
+            if (!t.isSuccessful()) {
+                TaskResults.fail(callback, t.getException());
+                return;
+            }
+            Map<DocumentReference, Instant> toWrite = new LinkedHashMap<>();
+            for (DocumentSnapshot doc : t.getResult().getDocuments()) {
+                try {
+                    Order order = OrderMapper.fromMap(doc.getId(), doc.getData());
+                    if (CompletedAtBackfill.needsBackfill(order)) {
+                        toWrite.put(doc.getReference(), CompletedAtBackfill.backfillFor(order));
+                    }
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "Order " + doc.getId() + " could not be read for the backfill", e);
+                }
+            }
+            writeBackfill(new ArrayList<>(toWrite.entrySet()), 0, statusIndex, updated, callback);
+        });
+    }
+
+    /** Writes one batch of at most {@link #BACKFILL_BATCH_SIZE}, then the next, then the next status. */
+    private void writeBackfill(List<Map.Entry<DocumentReference, Instant>> entries, int from,
+            int statusIndex, int updated, Callback<Integer> callback) {
+        if (from >= entries.size()) {
+            backfillStatus(statusIndex + 1, updated, callback);
+            return;
+        }
+        int to = Math.min(from + BACKFILL_BATCH_SIZE, entries.size());
+        WriteBatch batch = db.batch();
+        for (Map.Entry<DocumentReference, Instant> e : entries.subList(from, to)) {
+            batch.update(e.getKey(), OrderMapper.completedAtFields(e.getValue()));
+        }
+        batch.commit().addOnCompleteListener(t -> {
+            if (t.isSuccessful()) {
+                writeBackfill(entries, to, statusIndex, updated + (to - from), callback);
+            } else {
+                TaskResults.fail(callback, t.getException());
+            }
+        });
     }
 
     @NonNull
