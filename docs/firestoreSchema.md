@@ -1,4 +1,4 @@
-# Firestore schema (Stages 1 to 6)
+# Firestore schema (Stages 1 to 7)
 
 Names live in `data/firebase/FirestorePaths.java`. Money is integer centavos (Java `long`). Times are `"HH:mm"` strings. `Timestamp` fields are written with `FieldValue.serverTimestamp()` (except where noted).
 
@@ -362,3 +362,77 @@ A one-off buyer order (`channel == "app"`) can no longer use an id starting with
 - **Phone clock**: `slotStart > request.time` and the today-or-tomorrow test use the server clock, so a phone with a wrong clock may be refused once near midnight (the job retries on its next run).
 - **Customer and utang**: utang is checked at creation against `customers/{buyerUid}` (as Stage 4); the balance itself is charged only when the owner completes the order.
 - **Expression budget**: the order-create rule is close to Firestore's 1000-expression limit for a 6-line order created by the owner; a new check there needs another to be simplified or moved to the counters rule.
+
+---
+
+# Stage 7: customers and credit
+
+Rules v7. Customers are app buyers (`customers/{uid}`) and walk-ins the owner adds (auto id, no `uid`). A customer with utang, gallons or deposit is never deleted.
+
+## customers/{id} (Stage 7 fields)
+| Field | Type | Notes |
+|---|---|---|
+| name | string | 1 to 60 chars when the owner creates or renames it (older buyer-made names up to 100 stay valid) |
+| mobile | string | optional; `+639` and nine digits (`^\+639[0-9]{9}$`), checked on every create and every change of the value; older stored values that do not match stay untouched until edited |
+| address, landmark | string | at most 500 / 200 chars (the app keeps them at most 120) |
+| creditEnabled, creditLimit | bool, int | the owner edits both; turning credit off keeps the balance |
+| balance | int | centavos owed. Changes **only** with a matching `creditLedger` entry (below) |
+| gallonsHeld | int | station gallons the customer holds, 0 or more |
+| depositHeld | int | deposit centavos held for those gallons, 0 or more; absent counts as 0 |
+| totalSpent, orderCount | int | as Stage 3 |
+| owingSince | timestamp | optional: when the balance last went from 0 to above 0; deleted when it reaches 0 |
+| utangClosedAt | timestamp | optional: the owner closed the utang. Allowed only while `balance == 0`; a charge reopens it by deleting the field (the rules refuse a balance above 0 with the field still set) |
+| uid | string | app buyers only; equals the document id and never changes. A missing `uid` means a walk-in |
+| linkedInto | string | a walk-in linked into an app buyer: the buyer's id. Set once, never changed; only on a record without `uid`, with `balance`, `gallonsHeld` and `depositHeld` all 0 after the commit, and the buyer's record gains exactly what the walk-in gave up in the same commit |
+| lastLedgerId | string | id of the `creditLedger` entry that explains the last balance change |
+| lastContainerId | string | id of the `containerLedger` entry that explains the last gallons / deposit change |
+| createdAt | timestamp | |
+
+### How the rules tie a change to its ledger entry
+Firestore rules cannot search, so the customer **names** its entry:
+- **Balance:** if `balance` differs, `lastLedgerId` must change to the id of a `creditLedger` document that did **not** exist before (`!exists`) and exists after the commit (`getAfter`), for this customer, with `amount == newBalance - oldBalance`. The entry checks the other way (`getAfter(customer).lastLedgerId == its id` and the balance moved by its amount), so an entry never exists without its change. If `balance` is unchanged, `lastLedgerId` cannot change.
+- **Gallons and deposit:** if `gallonsHeld` or `depositHeld` differ, `lastContainerId` must name a new `containerLedger` entry of this customer; a `lend` adds its `qty` and `deposit`, a `return` takes them off. `gallonsHeld >= 0` and `depositHeld >= 0` refuse returning more than held.
+- **By type:** a `charge` needs `creditEnabled` and `balance <= creditLimit` after the commit (criterion 7, as before); a `payment` cannot take the balance below 0; an `adjust` cannot either unless it has an `orderId` (a void after payments).
+- At most one credit entry and one container entry per customer per commit. The app writes every action that way (`CustomerFields`).
+
+## creditLedger/{id} (Stage 7)
+Create only, never edited or deleted. Read by the owner, and by a buyer only when `customerId == auth.uid`.
+
+| Field | Type | Notes |
+|---|---|---|
+| customerId | string | |
+| type | string | `charge` (amount above 0), `payment` (below 0), `adjust` (not 0) |
+| amount | int | signed change to the balance |
+| orderId | string | the sale or order (a charge, or the adjust of a void) |
+| paymentMethod | string | payments only: `cash`, `gcash`, `maya`; absent for a gallon refund taken off the utang |
+| paymentRef | string | demo reference (`GC-DEMO-...`, `MY-DEMO-...`), only with `gcash` / `maya`, at most 40 chars |
+| adjustReason | string | owner adjusts: `correction`, `forgiven`, `returned_item`, `other` |
+| note | string | at most 200 chars; required for `adjust`, and a real note for `other` |
+| at | timestamp | |
+
+An `adjust` needs a note and one of: an `adjustReason`; an `orderId` (a void); or the fixed note `Moved from walk-in record` (linking). (This field pair was `method` / `ref` in the Stage 3 rules; the app never wrote them.)
+
+## containerLedger/{id} (Stage 7)
+As Stage 5 (`customerId`, `type` `lend` / `return`, `qty`, `deposit`, `orderId`, `at`), plus: it is now also written outside orders (lend or return from a profile, linking), always together with the customer's gallons change (see above), and a buyer reads their own entries (`customerId == auth.uid`).
+
+## orders/{id}: a counter sale that lends gallons
+A walk-in order may carry `borrowedGallons` (int, at least 1) and `deposit` (int, 0 or more) together, with a `customerId`; `total == subtotal + deposit`. The customer's new `lastContainerId` must name a `lend` entry whose `orderId` is this order and whose `qty` / `deposit` equal the two fields, so the deposit is on the books.
+
+## Writes: online or offline
+| Action | Strategy |
+|---|---|
+| Add customer, edit details and credit settings | `LocalWriteAck`, works offline (no money moves) |
+| Counter sale (with utang and/or borrowed gallons) and its void | one batch, works offline as in Stage 3; `owingSince` comes from the locally cached customer (left unset when it is not cached) |
+| Complete / void an app or scheduled order | Stage 5 transaction, online only; it also reads the customer for `owingSince` / `utangClosedAt` and writes `depositHeld` |
+| Record payment, adjust, lend, return gallons, close utang, link | **online only** transaction: reads the customer from the server, re-checks the change (a payment not above the balance, a return not above what is held, a close only at 0, a link only when neither record is linked and nothing changed), then writes the entries and increments together. Offline they fail at once with `NETWORK`: a queued payment could be refused later by the rules and silently vanish from the books |
+
+## Indexes added
+`creditLedger(customerId ASC, at DESC)`, `containerLedger(customerId ASC, at DESC)`, `orders(customerId ASC, createdAt DESC)`. The profile's orders are `customerId in [own id, linked walk-in ids]`, newest first, limit 50; the linked ids come from `customers where linkedInto == id`.
+
+## What the rules cannot enforce (Stage 7)
+- **Demo payment references** are shape-checked only; nothing proves one is unique.
+- **Adjust reasons:** the owner could write an `adjust` with the fixed link note and no reason; it still needs a matching balance change. Every adjustment is in the ledger.
+- **Who may be linked:** the rules tie the two halves of a link (the buyer gains exactly what the walk-in gave up) but do not check that name and mobile match (`LinkMatcher` does in the app).
+- **Charges outside orders:** a `charge` entry is tied to the balance and the limit but not to an order document in the same commit.
+- **Borrowed gallons per container** (`borrowedGallons <= containers`) is not checked for counter sales (the app does).
+- **Voiding a sale after its gallons were returned** is refused (gallons would go below 0) and then needs a manual adjustment.

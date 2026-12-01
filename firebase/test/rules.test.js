@@ -1,3 +1,4 @@
+const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const {
@@ -50,7 +51,45 @@ async function seedOwnerList() {
   await seed((db) => setDoc(doc(db, 'owners', OWNER_EMAIL), { name: 'Boss' }));
 }
 
-describe('H2OK Firestore rules v6', () => {
+// Stage 7: a customer change written the way the app writes it. A balance change brings a credit
+// ledger entry, a gallons / deposit change brings a container ledger entry, and the customer
+// names both new entries in lastLedgerId / lastContainerId. `amount` is the signed balance change
+// (type defaults to charge when above 0, payment when below 0); `gallons` and `deposit` are signed.
+function moveBatch(db, cid, {
+  amount, type, credit = {}, gallons, deposit = 0, container = {}, patch = {}, extra,
+} = {}) {
+  const b = writeBatch(db);
+  const fields = { ...patch };
+  if (amount !== undefined) {
+    const kind = type || (amount > 0 ? 'charge' : 'payment');
+    const entry = {
+      customerId: cid, type: kind, amount, at: new Date(),
+      ...(kind === 'payment' ? { paymentMethod: 'cash' } : {}),
+      ...(kind === 'adjust' ? { adjustReason: 'correction', note: 'Fixed a wrong entry' } : {}),
+      ...credit,
+    };
+    const led = doc(collection(db, 'creditLedger'));
+    b.set(led, Object.fromEntries(Object.entries(entry).filter(([, v]) => v !== undefined)));
+    fields.balance = increment(amount);
+    fields.lastLedgerId = led.id;
+  }
+  if (gallons !== undefined) {
+    const entry = {
+      customerId: cid, type: gallons > 0 ? 'lend' : 'return', qty: Math.abs(gallons),
+      deposit: Math.abs(deposit), at: new Date(), ...container,
+    };
+    const cl = doc(collection(db, 'containerLedger'));
+    b.set(cl, entry);
+    fields.gallonsHeld = increment(gallons);
+    if (deposit !== 0) fields.depositHeld = increment(deposit);
+    fields.lastContainerId = cl.id;
+  }
+  if (extra) extra(b);
+  b.update(doc(db, 'customers', cid), fields);
+  return b;
+}
+
+describe('H2OK Firestore rules v7', () => {
   before(async () => {
     env = await initializeTestEnvironment({
       projectId: PROJECT,
@@ -302,7 +341,11 @@ describe('H2OK Firestore rules v6', () => {
       it('owner can read and write any customer, including credit fields', async () => {
         await assertSucceeds(getDoc(cust(owner(), 'b2')));
         await assertSucceeds(getDocs(collection(owner(), 'customers')));
-        await assertSucceeds(updateDoc(cust(owner(), 'b2'), { creditEnabled: true, balance: 2500, gallonsHeld: 2 }));
+        await assertSucceeds(updateDoc(cust(owner(), 'b2'), { creditEnabled: true, creditLimit: 80000 }));
+        // Stage 7: balance and gallons move only with their ledger entries.
+        await assertSucceeds(moveBatch(owner(), 'b2', {
+          amount: 2500, type: 'adjust', gallons: 2, deposit: 30000, patch: { creditEnabled: true },
+        }).commit());
         await assertSucceeds(setDoc(cust(owner(), 'b3'), customerDoc('b3', { creditEnabled: true, creditLimit: 12345 })));
       });
       it('buyer can delete own customer; others cannot; owner can', async () => {
@@ -565,9 +608,10 @@ describe('H2OK Firestore rules v6', () => {
         customerId: customer, subtotal: total, total,
         lines: [line({ qty: 1, unitPrice: total })], ...over,
       })));
-      b.set(doc(collection(db, 'creditLedger')), credit({ customerId: customer, amount: total }));
+      const led = doc(collection(db, 'creditLedger'));
+      b.set(led, credit({ customerId: customer, amount: total }));
       b.update(doc(db, 'customers', customer), {
-        balance: increment(bump), totalSpent: increment(total), orderCount: increment(1),
+        balance: increment(bump), lastLedgerId: led.id, totalSpent: increment(total), orderCount: increment(1),
       });
       return b;
     };
@@ -712,18 +756,20 @@ describe('H2OK Firestore rules v6', () => {
       it('a ledger charge over the limit is refused on its own', async () => {
         const db = owner();
         const b = writeBatch(db);
-        b.set(doc(collection(db, 'creditLedger')), credit({ customerId: 'c3', amount: 6500 }));
-        b.update(doc(db, 'customers', 'c3'), { balance: increment(6500) });
+        const led = doc(collection(db, 'creditLedger'));
+        b.set(led, credit({ customerId: 'c3', amount: 6500 }));
+        b.update(doc(db, 'customers', 'c3'), { balance: increment(6500), lastLedgerId: led.id });
         await assertFails(b.commit());
       });
       it('writing a customer balance over the limit or with credit off is refused', async () => {
-        await assertFails(updateDoc(doc(owner(), 'customers', 'c3'), { balance: 50001 }));
-        await assertFails(updateDoc(doc(owner(), 'customers', 'c2'), { balance: 100 }));
-        await assertSucceeds(updateDoc(doc(owner(), 'customers', 'c3'), { balance: 50000 }));
+        // (Stage 7: a charge entry now comes with every balance change.)
+        await assertFails(moveBatch(owner(), 'c3', { amount: 5001 }).commit());
+        await assertFails(moveBatch(owner(), 'c2', { amount: 100 }).commit());
+        await assertSucceeds(moveBatch(owner(), 'c3', { amount: 5000 }).commit());
       });
       it('payments and lowering a balance are allowed even above the limit', async () => {
         await seed((db) => setDoc(doc(db, 'customers', 'c4'), nena({ balance: 60000, creditLimit: 50000 })));
-        await assertSucceeds(updateDoc(doc(owner(), 'customers', 'c4'), { balance: 40000 }));
+        await assertSucceeds(moveBatch(owner(), 'c4', { amount: -20000 }).commit());
       });
       it('lowering the credit limit below the balance does not trap the customer', async () => {
         await assertSucceeds(updateDoc(doc(owner(), 'customers', 'c3'), { creditLimit: 10000 }));
@@ -751,8 +797,11 @@ describe('H2OK Firestore rules v6', () => {
 
     describe('creditLedger', () => {
       it('owner can add payments and adjustments and read them', async () => {
-        await assertSucceeds(addDoc(collection(owner(), 'creditLedger'), credit({ type: 'payment', amount: -2000 })));
-        await assertSucceeds(addDoc(collection(owner(), 'creditLedger'), credit({ type: 'adjust', amount: -6500, note: 'Void WR-0001' })));
+        // (Stage 7: every entry comes with the customer's balance change, see moveBatch.)
+        await assertSucceeds(moveBatch(owner(), 'c3', { amount: -2000 }).commit());
+        await assertSucceeds(moveBatch(owner(), 'c3', {
+          amount: -6500, type: 'adjust', credit: { orderId: 'o1', note: 'Void WR-0001', adjustReason: undefined },
+        }).commit());
         await assertSucceeds(getDocs(collection(owner(), 'creditLedger')));
       });
       it('entry shape is validated', async () => {
@@ -838,9 +887,10 @@ describe('H2OK Firestore rules v6', () => {
         await assertFails(bad.commit());
         const good = writeBatch(db);
         good.update(ord(db, 'u1'), voidPatch());
-        good.set(doc(collection(db, 'creditLedger')), credit({ type: 'adjust', amount: -6500, note: 'Void WR-0001' }));
+        const led = doc(collection(db, 'creditLedger'));
+        good.set(led, credit({ type: 'adjust', amount: -6500, note: 'Void WR-0001' }));
         good.update(doc(db, 'customers', 'c1'), {
-          balance: increment(-6500), totalSpent: increment(-6500), orderCount: increment(-1),
+          balance: increment(-6500), lastLedgerId: led.id, totalSpent: increment(-6500), orderCount: increment(-1),
         });
         await assertSucceeds(good.commit());
       });
@@ -1606,9 +1656,10 @@ describe('H2OK Firestore rules v6', () => {
         const utangBatch = (db, { bump = 12000, patch = {}, withLedger = true } = {}) => {
           const b = writeBatch(db);
           b.update(ord(db, 'o1'), done('delivery', { paymentStatus: 'ON_CREDIT', paymentMethod: 'UTANG', ...patch }));
-          if (withLedger) b.set(doc(collection(db, 'creditLedger')), credit());
+          const led = doc(collection(db, 'creditLedger'));
+          if (withLedger) b.set(led, credit());
           b.update(doc(db, 'customers', 'b1'), {
-            balance: increment(bump), totalSpent: increment(12000), orderCount: increment(1),
+            balance: increment(bump), lastLedgerId: led.id, totalSpent: increment(12000), orderCount: increment(1),
           });
           return b;
         };
@@ -1652,8 +1703,12 @@ describe('H2OK Firestore rules v6', () => {
         b.update(ord(db, 'o1'), done('delivery'));
         b.set(doc(collection(db, 'stockMovements')), { itemId: 'water', type: 'sale', qtyMilli: -56700, note: 'Order WR-0007', at: new Date() });
         b.update(doc(db, 'inventory', 'water'), { onHandMilli: increment(-56700) });
-        b.set(doc(collection(db, 'containerLedger')), { customerId: 'b1', type: 'lend', qty: 1, deposit: 15000, orderId: 'o1', at: new Date() });
-        b.update(doc(db, 'customers', 'b1'), { gallonsHeld: increment(1), totalSpent: increment(27000), orderCount: increment(1) });
+        const lendRef = doc(collection(db, 'containerLedger'));
+        b.set(lendRef, { customerId: 'b1', type: 'lend', qty: 1, deposit: 15000, orderId: 'o1', at: new Date() });
+        b.update(doc(db, 'customers', 'b1'), {
+          gallonsHeld: increment(1), depositHeld: increment(15000), lastContainerId: lendRef.id,
+          totalSpent: increment(27000), orderCount: increment(1),
+        });
         b.set(note(db, 'b1', 'n1'), notice({ title: 'Order delivered' }));
         await assertSucceeds(b.commit());
       });
@@ -1666,12 +1721,16 @@ describe('H2OK Firestore rules v6', () => {
       });
       it('the owner voids a completed cash app order with the gallon return and a notification', async () => {
         await put('o1', 'delivery', 'COMPLETED', { paymentStatus: 'PAID', borrowedGallons: 1, deposit: 15000, total: 27000 });
-        await seed((db) => setDoc(doc(db, 'customers', 'b1'), nena({ gallonsHeld: 1, totalSpent: 27000, orderCount: 1 })));
+        await seed((db) => setDoc(doc(db, 'customers', 'b1'), nena({ gallonsHeld: 1, depositHeld: 15000, totalSpent: 27000, orderCount: 1 })));
         const db = owner();
         const b = writeBatch(db);
         b.update(ord(db, 'o1'), voidPatch());
-        b.set(doc(collection(db, 'containerLedger')), { customerId: 'b1', type: 'return', qty: 1, deposit: 15000, orderId: 'o1', at: new Date() });
-        b.update(doc(db, 'customers', 'b1'), { gallonsHeld: increment(-1), totalSpent: increment(-27000), orderCount: increment(-1) });
+        const backRef = doc(collection(db, 'containerLedger'));
+        b.set(backRef, { customerId: 'b1', type: 'return', qty: 1, deposit: 15000, orderId: 'o1', at: new Date() });
+        b.update(doc(db, 'customers', 'b1'), {
+          gallonsHeld: increment(-1), depositHeld: increment(-15000), lastContainerId: backRef.id,
+          totalSpent: increment(-27000), orderCount: increment(-1),
+        });
         b.set(note(db, 'b1', 'n1'), notice({ title: 'Order voided' }));
         await assertSucceeds(b.commit());
       });
@@ -1683,7 +1742,9 @@ describe('H2OK Firestore rules v6', () => {
         await assertFails(bad.commit());
         const good = writeBatch(db);
         good.update(ord(db, 'o1'), voidPatch());
-        good.update(doc(db, 'customers', 'b1'), { balance: increment(-12000) });
+        const led = doc(collection(db, 'creditLedger'));
+        good.set(led, { customerId: 'b1', type: 'adjust', amount: -12000, orderId: 'o1', note: 'Void WR-0007', at: new Date() });
+        good.update(doc(db, 'customers', 'b1'), { balance: increment(-12000), lastLedgerId: led.id });
         await assertSucceeds(good.commit());
       });
       it('buyers cannot void, and only a completed order can be voided', async () => {
@@ -1796,29 +1857,49 @@ describe('H2OK Firestore rules v6', () => {
       const entry = (over = {}) => ({
         customerId: 'b1', type: 'lend', qty: 1, deposit: 15000, orderId: 'o1', at: new Date(), ...over,
       });
+      // (Stage 7: every entry is written with the customer's gallons change, see moveBatch.)
+      const entryBatch = (db, over = {}) => {
+        const e = entry(over);
+        const b = writeBatch(db);
+        const ref = doc(collection(db, 'containerLedger'));
+        b.set(ref, e);
+        b.update(doc(db, 'customers', 'b1'), {
+          gallonsHeld: increment(e.type === 'return' ? -1 : 1),
+          depositHeld: increment(e.type === 'return' ? -15000 : 15000), lastContainerId: ref.id,
+        });
+        return b;
+      };
+      beforeEach(() => seed((db) => setDoc(doc(db, 'customers', 'b1'),
+        nena({ gallonsHeld: 2, depositHeld: 30000 }))));
       it('the owner creates lend and return entries', async () => {
-        await assertSucceeds(addDoc(collection(owner(), 'containerLedger'), entry()));
-        await assertSucceeds(addDoc(collection(owner(), 'containerLedger'), entry({ type: 'return' })));
+        await assertSucceeds(entryBatch(owner()).commit());
+        await assertSucceeds(entryBatch(owner(), { type: 'return' }).commit());
         const { deposit, orderId, ...bare } = entry();
-        await assertSucceeds(addDoc(collection(owner(), 'containerLedger'), bare));
+        const db = owner();
+        const b = writeBatch(db);
+        const ref = doc(collection(db, 'containerLedger'));
+        b.set(ref, bare);
+        b.update(doc(db, 'customers', 'b1'), { gallonsHeld: increment(1), lastContainerId: ref.id });
+        await assertSucceeds(b.commit());
       });
       it('quantity must be a whole number above zero', async () => {
         for (const qty of [0, -1, 1.5, '1']) {
-          await assertFails(addDoc(collection(owner(), 'containerLedger'), entry({ qty })));
+          await assertFails(entryBatch(owner(), { qty }).commit());
         }
       });
       it('type, keys, deposit and time are checked', async () => {
-        await assertFails(addDoc(collection(owner(), 'containerLedger'), entry({ type: 'sell' })));
-        await assertFails(addDoc(collection(owner(), 'containerLedger'), entry({ extra: 1 })));
-        await assertFails(addDoc(collection(owner(), 'containerLedger'), entry({ deposit: -1 })));
-        await assertFails(addDoc(collection(owner(), 'containerLedger'), entry({ customerId: '' })));
-        await assertFails(addDoc(collection(owner(), 'containerLedger'), entry({ at: 'now' })));
+        await assertFails(entryBatch(owner(), { type: 'sell' }).commit());
+        await assertFails(entryBatch(owner(), { extra: 1 }).commit());
+        await assertFails(entryBatch(owner(), { deposit: -1 }).commit());
+        await assertFails(entryBatch(owner(), { customerId: '' }).commit());
+        await assertFails(entryBatch(owner(), { at: 'now' }).commit());
       });
-      it('buyers cannot write or read it; entries are never edited or deleted', async () => {
+      it('buyers cannot write it; they read only their own; entries are never edited or deleted', async () => {
         await assertFails(addDoc(collection(buyer('b1'), 'containerLedger'), entry()));
         await assertFails(addDoc(collection(anon(), 'containerLedger'), entry()));
         await seed((db) => setDoc(doc(db, 'containerLedger', 'e1'), entry()));
-        await assertFails(getDoc(doc(buyer('b1'), 'containerLedger', 'e1')));
+        await assertSucceeds(getDoc(doc(buyer('b1'), 'containerLedger', 'e1')));
+        await assertFails(getDoc(doc(buyer('b2'), 'containerLedger', 'e1')));
         await assertSucceeds(getDoc(doc(owner(), 'containerLedger', 'e1')));
         await assertFails(updateDoc(doc(owner(), 'containerLedger', 'e1'), { qty: 2 }));
         await assertFails(deleteDoc(doc(owner(), 'containerLedger', 'e1')));
@@ -1827,9 +1908,10 @@ describe('H2OK Firestore rules v6', () => {
 
     describe('customers.gallonsHeld', () => {
       it('goes up and back down, but never below zero', async () => {
-        await assertSucceeds(updateDoc(doc(owner(), 'customers', 'b1'), { gallonsHeld: increment(2) }));
-        await assertSucceeds(updateDoc(doc(owner(), 'customers', 'b1'), { gallonsHeld: increment(-2) }));
-        await assertFails(updateDoc(doc(owner(), 'customers', 'b1'), { gallonsHeld: increment(-1) }));
+        // (Stage 7: each change comes with its container ledger entry, see moveBatch.)
+        await assertSucceeds(moveBatch(owner(), 'b1', { gallons: 2, deposit: 30000 }).commit());
+        await assertSucceeds(moveBatch(owner(), 'b1', { gallons: -2, deposit: -30000 }).commit());
+        await assertFails(moveBatch(owner(), 'b1', { gallons: -1, deposit: -15000 }).commit());
         await assertFails(updateDoc(doc(owner(), 'customers', 'b1'), { gallonsHeld: -1 }));
         await assertFails(updateDoc(doc(owner(), 'customers', 'b1'), { gallonsHeld: 1.5 }));
       });
@@ -2555,6 +2637,470 @@ describe('H2OK Firestore rules v6', () => {
             statusHistory: [...doneAt, { status: 'COMPLETED', at: T(5) }, { status: 'VOIDED', at: new Date() }],
           }));
         });
+      });
+    });
+  });
+
+  describe('customers and credit (Stage 7)', () => {
+    const cust = (db, id) => doc(db, 'customers', id);
+    const MOVED = 'Moved from walk-in record';
+    const walkIn = (over = {}) => ({
+      name: 'Maria Dela Cruz', mobile: '+639171234567', address: '5 Mabini St', landmark: 'Blue gate',
+      creditEnabled: true, creditLimit: 50000, balance: 30000, gallonsHeld: 2, depositHeld: 30000,
+      totalSpent: 0, orderCount: 0, createdAt: new Date(), ...over,
+    });
+    const appBuyer = (uid, over = {}) => ({
+      uid, name: 'Maria Dela Cruz', mobile: '+639171234567', address: '', landmark: '',
+      creditEnabled: true, creditLimit: 50000, balance: 0, gallonsHeld: 0, depositHeld: 0,
+      totalSpent: 0, orderCount: 0, createdAt: new Date(), ...over,
+    });
+    const newWalkIn = (over = {}) => ({
+      name: 'Kuya Ben', mobile: '+639181112222', address: '', landmark: '', creditEnabled: true,
+      creditLimit: 50000, balance: 0, gallonsHeld: 0, depositHeld: 0, totalSpent: 0, orderCount: 0,
+      createdAt: serverTimestamp(), ...over,
+    });
+
+    beforeEach(async () => {
+      await seedOwnerList();
+      await seed(async (db) => {
+        await setDoc(cust(db, 'w1'), walkIn());
+        await setDoc(cust(db, 'w0'), walkIn({ name: 'Paid Up', balance: 0, gallonsHeld: 0, depositHeld: 0 }));
+        await setDoc(cust(db, 'b1'), appBuyer('b1'));
+        await setDoc(cust(db, 'b2'), appBuyer('b2', { name: 'Other Buyer' }));
+      });
+    });
+
+    describe('walk-in customers', () => {
+      it('the owner creates a walk-in with everything at zero', async () => {
+        await assertSucceeds(setDoc(cust(owner(), 'n1'), newWalkIn()));
+        // The mobile is optional.
+        await assertSucceeds(setDoc(cust(owner(), 'n2'),
+          Object.fromEntries(Object.entries(newWalkIn()).filter(([k]) => k !== 'mobile'))));
+      });
+      it('the name is 1 to 60 characters', async () => {
+        await assertFails(setDoc(cust(owner(), 'n1'), newWalkIn({ name: '' })));
+        await assertFails(setDoc(cust(owner(), 'n1'), newWalkIn({ name: 'x'.repeat(61) })));
+        await assertSucceeds(setDoc(cust(owner(), 'n1'), newWalkIn({ name: 'x'.repeat(60) })));
+      });
+      it('a bad mobile is refused (+639 and nine digits only)', async () => {
+        for (const bad of ['09171234567', '+63917123456', '+6391712345678', '+639abcdefghi', '', 9171234567]) {
+          await assertFails(setDoc(cust(owner(), 'n1'), newWalkIn({ mobile: bad })));
+        }
+      });
+      it('balance, gallons, deposit, totals must start at zero', async () => {
+        for (const f of ['balance', 'gallonsHeld', 'depositHeld', 'totalSpent', 'orderCount']) {
+          await assertFails(setDoc(cust(owner(), 'n1'), newWalkIn({ [f]: 100 })));
+        }
+      });
+      it('a new record cannot start linked, closed, or pointing at a ledger entry', async () => {
+        await assertFails(setDoc(cust(owner(), 'n1'), newWalkIn({ linkedInto: 'b1' })));
+        await assertFails(setDoc(cust(owner(), 'n1'), newWalkIn({ utangClosedAt: new Date() })));
+        await assertFails(setDoc(cust(owner(), 'n1'), newWalkIn({ lastLedgerId: 'x' })));
+        await assertFails(setDoc(cust(owner(), 'n1'), newWalkIn({ owingSince: new Date() })));
+      });
+      it('a buyer cannot create a walk-in record', async () => {
+        await assertFails(setDoc(cust(buyer('b9'), 'n1'), newWalkIn()));
+      });
+      it('a buyer cannot create their own record with a bad mobile', async () => {
+        await assertFails(setDoc(cust(buyer('b9'), 'b9'), {
+          uid: 'b9', name: 'Juan', mobile: '09171234567', address: '', landmark: '', creditEnabled: false,
+          creditLimit: 50000, balance: 0, gallonsHeld: 0, totalSpent: 0, orderCount: 0, createdAt: serverTimestamp(),
+        }));
+      });
+    });
+
+    describe('details', () => {
+      it('the owner edits name, mobile, address, landmark and the credit settings', async () => {
+        await assertSucceeds(updateDoc(cust(owner(), 'w1'), {
+          name: 'Maria D. Cruz', mobile: '+639181112222', address: '9 Rizal Ave', landmark: 'Red roof',
+          creditEnabled: false, creditLimit: 80000,
+        }));
+        await assertSucceeds(updateDoc(cust(owner(), 'w1'), { mobile: deleteField() }));
+      });
+      it('a bad mobile is refused on update', async () => {
+        for (const bad of ['09171234567', '+63917', '+639abcdefghi']) {
+          await assertFails(updateDoc(cust(owner(), 'w1'), { mobile: bad }));
+        }
+        await assertFails(updateDoc(cust(buyer('b1'), 'b1'), { mobile: '09171234567' }));
+        await assertSucceeds(updateDoc(cust(buyer('b1'), 'b1'), { mobile: '+639181112222' }));
+      });
+      it('an older record with an odd mobile or long name still saves other changes', async () => {
+        await seed((db) => setDoc(cust(db, 'old'), walkIn({
+          name: 'N'.repeat(80), mobile: '0917 123 4567', balance: 0, gallonsHeld: 0, depositHeld: 0,
+        })));
+        await assertSucceeds(updateDoc(cust(owner(), 'old'), { address: '1 New Rd' }));
+        await assertSucceeds(updateDoc(cust(buyer('b1'), 'b1'), { name: 'Maria' }));
+        await seed((db) => setDoc(cust(db, 'b3'), appBuyer('b3', { mobile: '0917 123 4567' })));
+        await assertSucceeds(updateDoc(cust(buyer('b3'), 'b3'), { address: '2 Old Rd' }));
+      });
+      it('the uid never changes and unknown fields are refused', async () => {
+        await assertFails(updateDoc(cust(owner(), 'b1'), { uid: 'b2' }));
+        await assertFails(updateDoc(cust(owner(), 'w1'), { uid: 'w1' }));
+        await assertFails(updateDoc(cust(owner(), 'w1'), { vip: true }));
+      });
+      it('a buyer cannot touch credit, balance, gallons, deposit, closing or linking', async () => {
+        for (const patch of [
+          { creditEnabled: false }, { creditLimit: 1 }, { balance: 100 }, { gallonsHeld: 3 },
+          { depositHeld: 15000 }, { utangClosedAt: new Date() }, { linkedInto: 'b2' }, { lastLedgerId: 'x' },
+          { owingSince: new Date() },
+        ]) {
+          await assertFails(updateDoc(cust(buyer('b1'), 'b1'), patch));
+        }
+      });
+    });
+
+    describe('balance and the ledger', () => {
+      it('a payment of 100 on a balance of 300 leaves 200, with its ledger entry', async () => {
+        await assertSucceeds(moveBatch(owner(), 'w1', { amount: -10000 }).commit());
+        const snap = await assertSucceeds(getDoc(cust(owner(), 'w1')));
+        assert.strictEqual(snap.data().balance, 20000);
+        assert.ok(snap.data().lastLedgerId);
+        const entry = await assertSucceeds(getDoc(doc(owner(), 'creditLedger', snap.data().lastLedgerId)));
+        assert.strictEqual(entry.data().amount, -10000);
+      });
+      it('a payment can be exactly the whole balance', async () => {
+        await assertSucceeds(moveBatch(owner(), 'w1', { amount: -30000 }).commit());
+      });
+      it('a payment larger than the balance is refused', async () => {
+        await assertFails(moveBatch(owner(), 'w1', { amount: -30001 }).commit());
+      });
+      it('a balance change without a ledger entry is refused', async () => {
+        await assertFails(updateDoc(cust(owner(), 'w1'), { balance: 20000 }));
+        await assertFails(updateDoc(cust(owner(), 'w1'), { balance: increment(-100) }));
+        await assertFails(updateDoc(cust(owner(), 'w1'), { balance: 0, lastLedgerId: 'made-up' }));
+      });
+      it('a ledger amount that differs from the balance change is refused', async () => {
+        const db = owner();
+        const b = writeBatch(db);
+        const led = doc(collection(db, 'creditLedger'));
+        b.set(led, { customerId: 'w1', type: 'payment', paymentMethod: 'cash', amount: -10000, at: new Date() });
+        b.update(cust(db, 'w1'), { balance: increment(-9000), lastLedgerId: led.id });
+        await assertFails(b.commit());
+      });
+      it('a ledger entry for another customer, or an old one used again, is refused', async () => {
+        const db = owner();
+        const other = writeBatch(db);
+        const led = doc(collection(db, 'creditLedger'));
+        other.set(led, { customerId: 'b1', type: 'payment', paymentMethod: 'cash', amount: -10000, at: new Date() });
+        other.update(cust(db, 'w1'), { balance: increment(-10000), lastLedgerId: led.id });
+        await assertFails(other.commit());
+        await seed((s) => setDoc(doc(s, 'creditLedger', 'old1'), {
+          customerId: 'w1', type: 'payment', paymentMethod: 'cash', amount: -10000, at: new Date(),
+        }));
+        await assertFails(updateDoc(cust(owner(), 'w1'), { balance: increment(-10000), lastLedgerId: 'old1' }));
+      });
+      it('a ledger entry with no matching balance change is refused', async () => {
+        const db = owner();
+        const orphan = writeBatch(db);
+        orphan.set(doc(collection(db, 'creditLedger')), {
+          customerId: 'w1', type: 'payment', paymentMethod: 'cash', amount: -10000, at: new Date(),
+        });
+        await assertFails(orphan.commit());
+        const unnamed = writeBatch(db);
+        unnamed.set(doc(collection(db, 'creditLedger')), {
+          customerId: 'w1', type: 'payment', paymentMethod: 'cash', amount: -10000, at: new Date(),
+        });
+        unnamed.update(cust(db, 'w1'), { balance: increment(-10000) });
+        await assertFails(unnamed.commit());
+      });
+      it('payment methods: cash, gcash and maya, with a demo reference only for the e-wallets', async () => {
+        await assertSucceeds(moveBatch(owner(), 'w1', { amount: -1000, credit: { paymentMethod: 'cash' } }).commit());
+        await assertSucceeds(moveBatch(owner(), 'w1', {
+          amount: -1000, credit: { paymentMethod: 'gcash', paymentRef: 'GC-DEMO-4F7K2Q' },
+        }).commit());
+        await assertSucceeds(moveBatch(owner(), 'w1', {
+          amount: -1000, credit: { paymentMethod: 'maya', paymentRef: 'MY-DEMO-4F7K2Q' },
+        }).commit());
+        await assertSucceeds(moveBatch(owner(), 'w1', { amount: -1000, credit: { paymentMethod: undefined } }).commit());
+        await assertFails(moveBatch(owner(), 'w1', { amount: -1000, credit: { paymentMethod: 'utang' } }).commit());
+        await assertFails(moveBatch(owner(), 'w1', { amount: -1000, credit: { paymentMethod: 'cheque' } }).commit());
+        await assertFails(moveBatch(owner(), 'w1', { amount: -1000, credit: { paymentRef: 'GC-DEMO-4F7K2Q' } }).commit());
+      });
+      it('an adjust needs a reason and a note (other needs a real note)', async () => {
+        for (const reason of ['correction', 'forgiven', 'returned_item', 'other']) {
+          await assertSucceeds(moveBatch(owner(), 'w1', {
+            amount: -100, type: 'adjust', credit: { adjustReason: reason, note: 'Because' },
+          }).commit());
+        }
+        await assertFails(moveBatch(owner(), 'w1', {
+          amount: -100, type: 'adjust', credit: { adjustReason: undefined, note: 'No reason' },
+        }).commit());
+        await assertFails(moveBatch(owner(), 'w1', {
+          amount: -100, type: 'adjust', credit: { adjustReason: 'other', note: '' },
+        }).commit());
+        await assertFails(moveBatch(owner(), 'w1', {
+          amount: -100, type: 'adjust', credit: { adjustReason: 'other', note: undefined },
+        }).commit());
+        await assertFails(moveBatch(owner(), 'w1', {
+          amount: -100, type: 'adjust', credit: { adjustReason: 'correction', note: undefined },
+        }).commit());
+        await assertFails(moveBatch(owner(), 'w1', {
+          amount: -100, type: 'adjust', credit: { adjustReason: 'because I said so' },
+        }).commit());
+      });
+      it('an adjust may go up, but not below zero (a void that reverses a sale may)', async () => {
+        await assertSucceeds(moveBatch(owner(), 'w1', { amount: 500, type: 'adjust' }).commit());
+        await assertFails(moveBatch(owner(), 'w1', { amount: -30501, type: 'adjust' }).commit());
+        await assertSucceeds(moveBatch(owner(), 'w1', {
+          amount: -30501, type: 'adjust', credit: { adjustReason: undefined, orderId: 'o1', note: 'Void WR-0001' },
+        }).commit());
+      });
+      it('charges keep the limit: over the limit or with credit off is refused (criterion 7)', async () => {
+        await assertFails(moveBatch(owner(), 'w1', { amount: 20001 }).commit());
+        await assertFails(moveBatch(owner(), 'w0', { amount: 50001 }).commit());
+        await seed((db) => setDoc(cust(db, 'off'), walkIn({ creditEnabled: false, balance: 0, gallonsHeld: 0, depositHeld: 0 })));
+        await assertFails(moveBatch(owner(), 'off', { amount: 100 }).commit());
+        await assertSucceeds(moveBatch(owner(), 'w1', { amount: 20000 }).commit());
+      });
+      it('an entry shape is validated: types, signs, extra keys', async () => {
+        for (const credit of [
+          { type: 'payment', amount: 100 }, { type: 'refund' }, { extra: 1 }, { orderId: '' },
+          { note: 'x'.repeat(201) }, { at: 'now' },
+        ]) {
+          await assertFails(moveBatch(owner(), 'w1', { amount: -100, credit }).commit());
+        }
+        await assertFails(moveBatch(owner(), 'w1', { amount: 100, credit: { paymentMethod: 'cash' } }).commit());
+        await assertFails(moveBatch(owner(), 'w1', { amount: 100, credit: { adjustReason: 'correction' } }).commit());
+      });
+      it('a buyer cannot write ledger entries or move a balance', async () => {
+        await assertFails(addDoc(collection(buyer('b1'), 'creditLedger'), {
+          customerId: 'b1', type: 'payment', paymentMethod: 'cash', amount: -100, at: new Date(),
+        }));
+        await assertFails(moveBatch(buyer('b1'), 'b1', { amount: 100 }).commit());
+        await assertFails(moveBatch(buyer('b1'), 'b1', { gallons: 1, deposit: 15000 }).commit());
+      });
+    });
+
+    describe('closing an utang', () => {
+      it('closing with a balance above zero is refused', async () => {
+        await assertFails(updateDoc(cust(owner(), 'w1'), { utangClosedAt: serverTimestamp() }));
+      });
+      it('closing at zero is allowed; a charge then reopens it only by clearing the field', async () => {
+        await assertSucceeds(updateDoc(cust(owner(), 'w0'), { utangClosedAt: serverTimestamp() }));
+        await assertFails(moveBatch(owner(), 'w0', { amount: 1000 }).commit());
+        await assertSucceeds(moveBatch(owner(), 'w0', {
+          amount: 1000, patch: { utangClosedAt: deleteField(), owingSince: serverTimestamp() },
+        }).commit());
+      });
+      it('closing in the same commit needs the balance to end at zero', async () => {
+        await assertFails(moveBatch(owner(), 'w1', { amount: -100, patch: { utangClosedAt: serverTimestamp() } }).commit());
+        await assertSucceeds(moveBatch(owner(), 'w1', { amount: -30000, patch: { utangClosedAt: serverTimestamp() } }).commit());
+      });
+    });
+
+    describe('gallons and deposit', () => {
+      it('lending adds the gallons and the deposit', async () => {
+        await assertSucceeds(moveBatch(owner(), 'w0', { gallons: 2, deposit: 30000 }).commit());
+        const data = (await assertSucceeds(getDoc(cust(owner(), 'w0')))).data();
+        assert.strictEqual(data.gallonsHeld, 2);
+        assert.strictEqual(data.depositHeld, 30000);
+      });
+      it('returning takes back gallons and deposit, a part at a time', async () => {
+        await assertSucceeds(moveBatch(owner(), 'w1', { gallons: -1, deposit: -15000 }).commit());
+        await assertSucceeds(moveBatch(owner(), 'w1', { gallons: -1, deposit: -15000 }).commit());
+      });
+      it('returning more gallons than held is refused', async () => {
+        await assertFails(moveBatch(owner(), 'w1', { gallons: -3, deposit: -30000 }).commit());
+        await assertFails(moveBatch(owner(), 'w1', { gallons: -2, deposit: -30001 }).commit());
+      });
+      it('a gallons or deposit change without a container entry is refused', async () => {
+        await assertFails(updateDoc(cust(owner(), 'w1'), { gallonsHeld: 3 }));
+        await assertFails(updateDoc(cust(owner(), 'w1'), { depositHeld: 0 }));
+        await assertFails(updateDoc(cust(owner(), 'w1'), { gallonsHeld: 1, lastContainerId: 'made-up' }));
+      });
+      it('the change must equal the entry (quantity and deposit)', async () => {
+        const db = owner();
+        const badQty = writeBatch(db);
+        const a = doc(collection(db, 'containerLedger'));
+        badQty.set(a, { customerId: 'w1', type: 'return', qty: 1, deposit: 15000, at: new Date() });
+        badQty.update(cust(db, 'w1'), { gallonsHeld: increment(-2), depositHeld: increment(-15000), lastContainerId: a.id });
+        await assertFails(badQty.commit());
+        const badDeposit = writeBatch(db);
+        const c = doc(collection(db, 'containerLedger'));
+        badDeposit.set(c, { customerId: 'w1', type: 'return', qty: 1, deposit: 15000, at: new Date() });
+        badDeposit.update(cust(db, 'w1'), { gallonsHeld: increment(-1), depositHeld: increment(-1), lastContainerId: c.id });
+        await assertFails(badDeposit.commit());
+        const wrongWay = writeBatch(db);
+        const d = doc(collection(db, 'containerLedger'));
+        wrongWay.set(d, { customerId: 'w1', type: 'lend', qty: 1, deposit: 15000, at: new Date() });
+        wrongWay.update(cust(db, 'w1'), { gallonsHeld: increment(-1), depositHeld: increment(-15000), lastContainerId: d.id });
+        await assertFails(wrongWay.commit());
+      });
+      it('a container entry with no gallons change is refused', async () => {
+        const db = owner();
+        const b = writeBatch(db);
+        b.set(doc(collection(db, 'containerLedger')), { customerId: 'w1', type: 'lend', qty: 1, deposit: 15000, at: new Date() });
+        await assertFails(b.commit());
+      });
+      it('a return refunded off the utang writes both entries in one commit', async () => {
+        await assertSucceeds(moveBatch(owner(), 'w1', {
+          amount: -15000, credit: { paymentMethod: undefined, note: 'Gallon deposit refunded' },
+          gallons: -1, deposit: -15000,
+        }).commit());
+        const data = (await assertSucceeds(getDoc(cust(owner(), 'w1')))).data();
+        assert.strictEqual(data.balance, 15000);
+        assert.strictEqual(data.gallonsHeld, 1);
+        assert.strictEqual(data.depositHeld, 15000);
+      });
+    });
+
+    describe('counter sale that lends gallons', () => {
+      const line = { kind: 'refill', refId: 's1_t1', name: 'Round 18.9 L', qty: 1, unitPrice: 2500 };
+      const saleDoc = (over = {}) => Object.fromEntries(Object.entries({
+        number: 'WR-0001', numberPending: false, channel: 'walk_in', fulfilment: 'pickup',
+        status: 'COMPLETED', paymentStatus: 'ON_CREDIT', paymentMethod: 'UTANG', isDemoPayment: false,
+        lines: [line], subtotal: 2500, total: 17500, deposit: 15000, borrowedGallons: 1,
+        customerId: 'w1', customerName: 'Maria Dela Cruz', createdAt: serverTimestamp(),
+        statusHistory: [{ status: 'COMPLETED', at: new Date() }], stockUsed: { water: 18900 }, ...over,
+      }).filter(([, v]) => v !== undefined));
+      const lendSale = (db, { order = {}, entry = {}, patch = {} } = {}) => {
+        const b = writeBatch(db);
+        b.set(doc(db, 'orders', 'o1'), saleDoc(order));
+        const cl = doc(collection(db, 'containerLedger'));
+        b.set(cl, { customerId: 'w1', type: 'lend', qty: 1, deposit: 15000, orderId: 'o1', at: new Date(), ...entry });
+        const led = doc(collection(db, 'creditLedger'));
+        b.set(led, { customerId: 'w1', type: 'charge', amount: 17500, orderId: 'o1', at: new Date() });
+        b.update(cust(db, 'w1'), {
+          balance: increment(17500), lastLedgerId: led.id, gallonsHeld: increment(1),
+          depositHeld: increment(15000), lastContainerId: cl.id, totalSpent: increment(17500),
+          orderCount: increment(1), ...patch,
+        });
+        return b;
+      };
+      beforeEach(() => seed((db) => setDoc(cust(db, 'w1'), walkIn({ balance: 0 }))));
+
+      it('an utang sale with a borrowed gallon saves the order, both entries and the totals', async () => {
+        await assertSucceeds(lendSale(owner()).commit());
+        const data = (await assertSucceeds(getDoc(cust(owner(), 'w1')))).data();
+        assert.strictEqual(data.balance, 17500);
+        assert.strictEqual(data.gallonsHeld, 3);
+        assert.strictEqual(data.depositHeld, 45000);
+      });
+      it('the order total must include the deposit', async () => {
+        await assertFails(lendSale(owner(), { order: { total: 2500 } }).commit());
+      });
+      it('the order must name its own lend entry with the same gallons and deposit', async () => {
+        await assertFails(lendSale(owner(), { entry: { orderId: 'o2' } }).commit());
+        await assertFails(lendSale(owner(), { order: { borrowedGallons: 2 } }).commit());
+        await assertFails(lendSale(owner(), { order: { deposit: 14000, total: 16500 } }).commit());
+        await assertFails(lendSale(owner(), { entry: { type: 'return' } }).commit());
+      });
+      it('borrowed gallons and the deposit go together and need a customer', async () => {
+        await assertFails(lendSale(owner(), { order: { deposit: undefined, total: 2500 } }).commit());
+        await assertFails(lendSale(owner(), { order: { borrowedGallons: 0 } }).commit());
+        const db = owner();
+        await assertFails(setDoc(doc(db, 'orders', 'o9'), saleDoc({
+          paymentStatus: 'PAID', paymentMethod: 'CASH', customerId: undefined, customerName: undefined,
+        })));
+      });
+    });
+
+    describe('linking a walk-in into an app buyer', () => {
+      const linkBatch = (db, { walkInPatch = {}, buyerAmount = 30000, buyerNote = MOVED } = {}) => {
+        const b = writeBatch(db);
+        const wl = doc(collection(db, 'creditLedger'));
+        b.set(wl, { customerId: 'w1', type: 'adjust', amount: -30000, note: MOVED, at: new Date() });
+        const wc = doc(collection(db, 'containerLedger'));
+        b.set(wc, { customerId: 'w1', type: 'return', qty: 2, deposit: 30000, at: new Date() });
+        b.update(cust(db, 'w1'), {
+          balance: increment(-30000), lastLedgerId: wl.id, gallonsHeld: increment(-2),
+          depositHeld: increment(-30000), lastContainerId: wc.id, linkedInto: 'b1', ...walkInPatch,
+        });
+        const bl = doc(collection(db, 'creditLedger'));
+        b.set(bl, { customerId: 'b1', type: 'adjust', amount: buyerAmount, note: buyerNote, at: new Date() });
+        const bc = doc(collection(db, 'containerLedger'));
+        b.set(bc, { customerId: 'b1', type: 'lend', qty: 2, deposit: 30000, at: new Date() });
+        b.update(cust(db, 'b1'), {
+          balance: increment(buyerAmount), lastLedgerId: bl.id, gallonsHeld: increment(2),
+          depositHeld: increment(30000), lastContainerId: bc.id, owingSince: new Date(),
+        });
+        return b;
+      };
+
+      it('moves the utang, gallons and deposit to the buyer and marks the walk-in', async () => {
+        await assertSucceeds(linkBatch(owner()).commit());
+        const w = (await assertSucceeds(getDoc(cust(owner(), 'w1')))).data();
+        const bb = (await assertSucceeds(getDoc(cust(owner(), 'b1')))).data();
+        assert.strictEqual(w.balance, 0);
+        assert.strictEqual(w.gallonsHeld, 0);
+        assert.strictEqual(w.depositHeld, 0);
+        assert.strictEqual(w.linkedInto, 'b1');
+        assert.strictEqual(bb.balance, 30000);
+        assert.strictEqual(bb.gallonsHeld, 2);
+        assert.strictEqual(bb.depositHeld, 30000);
+      });
+      it('a walk-in with nothing owed links with just linkedInto', async () => {
+        await assertSucceeds(updateDoc(cust(owner(), 'w0'), { linkedInto: 'b1' }));
+      });
+      it('linking without moving everything away is refused', async () => {
+        await assertFails(updateDoc(cust(owner(), 'w1'), { linkedInto: 'b1' }));
+        await assertFails(linkBatch(owner(), { walkInPatch: { gallonsHeld: increment(-1) } }).commit());
+      });
+      it('the buyer must receive exactly what the walk-in gave up, with the fixed note', async () => {
+        await assertFails(linkBatch(owner(), { buyerAmount: 29000 }).commit());
+        await assertFails(linkBatch(owner(), { buyerAmount: 31000 }).commit());
+        await assertFails(linkBatch(owner(), { buyerNote: 'Because' }).commit());
+      });
+      it('linkedInto is set once, only to another existing record, and never on an app buyer', async () => {
+        await assertSucceeds(updateDoc(cust(owner(), 'w0'), { linkedInto: 'b1' }));
+        await assertFails(updateDoc(cust(owner(), 'w0'), { linkedInto: 'b2' }));
+        await assertFails(updateDoc(cust(owner(), 'w0'), { linkedInto: deleteField() }));
+        await seed((db) => setDoc(cust(db, 'w5'), walkIn({ balance: 0, gallonsHeld: 0, depositHeld: 0 })));
+        await assertFails(updateDoc(cust(owner(), 'w5'), { linkedInto: 'w5' }));
+        await assertFails(updateDoc(cust(owner(), 'w5'), { linkedInto: 'nobody' }));
+        await assertFails(updateDoc(cust(owner(), 'b2'), { linkedInto: 'b1' }));
+      });
+      it('a buyer cannot link anything', async () => {
+        await assertFails(updateDoc(cust(buyer('b1'), 'w0'), { linkedInto: 'b1' }));
+      });
+    });
+
+    describe('who reads the ledgers', () => {
+      beforeEach(() => seed(async (db) => {
+        await setDoc(doc(db, 'creditLedger', 'l1'), {
+          customerId: 'b1', type: 'payment', paymentMethod: 'cash', amount: -100, at: new Date(),
+        });
+        await setDoc(doc(db, 'creditLedger', 'l2'), {
+          customerId: 'b2', type: 'payment', paymentMethod: 'cash', amount: -200, at: new Date(),
+        });
+        await setDoc(doc(db, 'containerLedger', 'e1'), { customerId: 'b1', type: 'lend', qty: 1, deposit: 15000, at: new Date() });
+        await setDoc(doc(db, 'containerLedger', 'e2'), { customerId: 'b2', type: 'lend', qty: 1, deposit: 15000, at: new Date() });
+      }));
+      it('a buyer reads their own credit entries and container entries', async () => {
+        await assertSucceeds(getDoc(doc(buyer('b1'), 'creditLedger', 'l1')));
+        await assertSucceeds(getDoc(doc(buyer('b1'), 'containerLedger', 'e1')));
+        await assertSucceeds(getDocs(query(collection(buyer('b1'), 'creditLedger'), where('customerId', '==', 'b1'))));
+        await assertSucceeds(getDocs(query(collection(buyer('b1'), 'containerLedger'), where('customerId', '==', 'b1'),
+          orderBy('at', 'desc'))));
+      });
+      it("a buyer cannot read another customer's entries, or list everything", async () => {
+        await assertFails(getDoc(doc(buyer('b1'), 'creditLedger', 'l2')));
+        await assertFails(getDoc(doc(buyer('b1'), 'containerLedger', 'e2')));
+        await assertFails(getDocs(query(collection(buyer('b1'), 'creditLedger'), where('customerId', '==', 'b2'))));
+        await assertFails(getDocs(collection(buyer('b1'), 'creditLedger')));
+        await assertFails(getDocs(collection(buyer('b1'), 'containerLedger')));
+        await assertFails(getDoc(doc(anon(), 'creditLedger', 'l1')));
+      });
+      it('the owner reads everything', async () => {
+        await assertSucceeds(getDocs(collection(owner(), 'creditLedger')));
+        await assertSucceeds(getDocs(collection(owner(), 'containerLedger')));
+      });
+      it('entries are never edited or deleted, by anyone', async () => {
+        await assertFails(updateDoc(doc(owner(), 'creditLedger', 'l1'), { amount: -1 }));
+        await assertFails(deleteDoc(doc(owner(), 'creditLedger', 'l1')));
+        await assertFails(deleteDoc(doc(buyer('b1'), 'creditLedger', 'l1')));
+        await assertFails(updateDoc(doc(owner(), 'containerLedger', 'e1'), { qty: 5 }));
+        await assertFails(deleteDoc(doc(owner(), 'containerLedger', 'e1')));
+      });
+    });
+
+    describe('deleting a customer', () => {
+      it('is refused while utang, gallons or deposit are outstanding', async () => {
+        await assertFails(deleteDoc(cust(owner(), 'w1')));
+        await seed((db) => setDoc(cust(db, 'g1'), walkIn({ balance: 0 })));
+        await assertFails(deleteDoc(cust(owner(), 'g1')));
+        await assertSucceeds(deleteDoc(cust(owner(), 'w0')));
+        await assertSucceeds(deleteDoc(cust(buyer('b2'), 'b2')));
       });
     });
   });

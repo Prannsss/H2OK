@@ -2,6 +2,7 @@ package com.h2ok.prannsss.app.data.firebase;
 
 import androidx.annotation.NonNull;
 
+import com.google.firebase.firestore.FieldValue;
 import com.h2ok.prannsss.app.domain.model.Customer;
 import com.h2ok.prannsss.app.domain.model.PhoneNumber;
 
@@ -37,12 +38,13 @@ public final class CustomerMapper {
         if (customer.getMobile() != null) {
             map.put(FirestorePaths.CUSTOMER_MOBILE, customer.getMobile().e164());
         }
-        map.put(FirestorePaths.CUSTOMER_ADDRESS, "");
-        map.put(FirestorePaths.CUSTOMER_LANDMARK, "");
+        map.put(FirestorePaths.CUSTOMER_ADDRESS, customer.getAddress());
+        map.put(FirestorePaths.CUSTOMER_LANDMARK, customer.getLandmark());
         map.put(FirestorePaths.CREDIT_ENABLED, customer.isCreditEnabled());
         map.put(FirestorePaths.CREDIT_LIMIT, customer.getCreditLimitCentavos());
         map.put(FirestorePaths.BALANCE, customer.getBalanceCentavos());
         map.put(FirestorePaths.GALLONS_HELD, 0L);
+        map.put(FirestorePaths.DEPOSIT_HELD, 0L);
         map.put(FirestorePaths.TOTAL_SPENT, customer.getTotalSpentCentavos());
         map.put(FirestorePaths.ORDER_COUNT, (long) customer.getOrderCount());
         map.put(FirestorePaths.CREATED_AT, FieldCodec.timestamp(customer.getCreatedAt()));
@@ -50,9 +52,33 @@ public final class CustomerMapper {
     }
 
     /**
+     * Converts a customer to the fields the owner may edit later: name, mobile (deleted when
+     * absent), address, landmark and the credit settings. Balance, gallons and the counters are
+     * never in this map.
+     *
+     * @param customer the customer with the new details
+     * @return a mutable map for {@code update()}
+     */
+    @NonNull
+    public static Map<String, Object> detailsMap(@NonNull Customer customer) {
+        Objects.requireNonNull(customer, "customer");
+        Map<String, Object> map = new HashMap<>();
+        map.put(FirestorePaths.CUSTOMER_NAME, customer.getName());
+        map.put(FirestorePaths.CUSTOMER_MOBILE, customer.getMobile() == null
+                ? FieldValue.delete() : customer.getMobile().e164());
+        map.put(FirestorePaths.CUSTOMER_ADDRESS, customer.getAddress());
+        map.put(FirestorePaths.CUSTOMER_LANDMARK, customer.getLandmark());
+        map.put(FirestorePaths.CREDIT_ENABLED, customer.isCreditEnabled());
+        map.put(FirestorePaths.CREDIT_LIMIT, customer.getCreditLimitCentavos());
+        return map;
+    }
+
+    /**
      * Rebuilds a customer. A blank name becomes "Customer", a name over 40 characters is cut, a
      * mobile that is not a valid Philippine number is dropped, and a missing {@code createdAt}
-     * becomes the epoch, so one odd document never hides the whole list.
+     * becomes the epoch, so one odd document never hides the whole list. Stage 7 fields are
+     * optional: missing gallons and deposit count as 0, and a missing {@code uid} means a walk-in
+     * (buyer-made documents always carry their uid).
      *
      * @param id the document id
      * @param data the document data
@@ -65,14 +91,35 @@ public final class CustomerMapper {
         Objects.requireNonNull(data, "data");
         String mobile = MapReader.optionalString(data, FirestorePaths.CUSTOMER_MOBILE);
         Instant createdAt = FieldCodec.optionalInstant(data, FirestorePaths.CREATED_AT);
-        return Customer.of(id, cleanName(MapReader.string(data, FirestorePaths.CUSTOMER_NAME, "")),
-                mobile != null && PhoneNumber.isValid(mobile) ? PhoneNumber.parse(mobile) : null,
-                MapReader.bool(data, FirestorePaths.CREDIT_ENABLED, false),
-                MapReader.number(data, FirestorePaths.CREDIT_LIMIT),
-                MapReader.number(data, FirestorePaths.BALANCE),
-                MapReader.number(data, FirestorePaths.TOTAL_SPENT),
-                (int) MapReader.number(data, FirestorePaths.ORDER_COUNT),
-                createdAt == null ? Instant.EPOCH : createdAt);
+        return Customer.builder().id(id)
+                .name(cleanName(MapReader.string(data, FirestorePaths.CUSTOMER_NAME, "")))
+                .mobile(mobile != null && PhoneNumber.isValid(mobile) ? PhoneNumber.parse(mobile) : null)
+                .creditEnabled(MapReader.bool(data, FirestorePaths.CREDIT_ENABLED, false))
+                .creditLimitCentavos(MapReader.number(data, FirestorePaths.CREDIT_LIMIT))
+                .balanceCentavos(MapReader.number(data, FirestorePaths.BALANCE))
+                .totalSpentCentavos(MapReader.number(data, FirestorePaths.TOTAL_SPENT))
+                .orderCount((int) MapReader.number(data, FirestorePaths.ORDER_COUNT))
+                .createdAt(createdAt == null ? Instant.EPOCH : createdAt)
+                .address(clip(MapReader.string(data, FirestorePaths.CUSTOMER_ADDRESS, "")))
+                .landmark(clip(MapReader.string(data, FirestorePaths.CUSTOMER_LANDMARK, "")))
+                .gallonsHeld((int) Math.max(0L, optionalNumber(data, FirestorePaths.GALLONS_HELD)))
+                .depositHeldCentavos(Math.max(0L, optionalNumber(data, FirestorePaths.DEPOSIT_HELD)))
+                .owingSince(FieldCodec.optionalInstant(data, FirestorePaths.OWING_SINCE))
+                .utangClosedAt(FieldCodec.optionalInstant(data, FirestorePaths.UTANG_CLOSED_AT))
+                .uid(MapReader.optionalString(data, FirestorePaths.CUSTOMER_UID))
+                .linkedInto(MapReader.optionalString(data, FirestorePaths.LINKED_INTO))
+                .build();
+    }
+
+    private static long optionalNumber(Map<String, Object> data, String key) {
+        Object v = data.get(key);
+        return v instanceof Number ? ((Number) v).longValue() : 0L;
+    }
+
+    private static String clip(String text) {
+        String trimmed = text.trim();
+        return trimmed.length() > Customer.MAX_TEXT_LENGTH
+                ? trimmed.substring(0, Customer.MAX_TEXT_LENGTH).trim() : trimmed;
     }
 
     private static String cleanName(String raw) {

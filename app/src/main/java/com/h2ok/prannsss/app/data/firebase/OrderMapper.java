@@ -87,13 +87,18 @@ public final class OrderMapper {
         map.putAll(voidFields(order));
         if (order.getChannel().isBuyerOrder()) {
             map.putAll(appFields(order));
+        } else if (order.getBorrowedGallons() > 0) {
+            // Stage 7: a counter sale that lends gallons records the deposit and the gallons.
+            map.put(FirestorePaths.DEPOSIT_PAID, order.getDepositCentavos());
+            map.put(FirestorePaths.BORROWED_GALLONS, (long) order.getBorrowedGallons());
         }
         return map;
     }
 
     /**
      * Returns the fields only an app (buyer) order has: buyer, fees, deposit, borrowed gallons, the
-     * slot, the address and the cancel time. Walk-in documents never get these.
+     * slot, the address and the cancel time. Walk-in documents never get these, except the deposit and borrowed gallons of a
+     * counter sale that lends gallons (see {@link #toMap}).
      */
     private static Map<String, Object> appFields(Order order) {
         Map<String, Object> map = new HashMap<>();

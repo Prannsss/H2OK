@@ -102,6 +102,7 @@ public final class FirestorePaths {
     // creditLedger/{id}
     public static final String LEDGER_AMOUNT = "amount";
     public static final String LEDGER_ORDER_ID = "orderId";
+    public static final String LEDGER_ADJUST_REASON = "adjustReason";
 
     // containerLedger/{id}
     public static final String CONTAINER_QTY = "qty";
@@ -172,6 +173,15 @@ public final class FirestorePaths {
     public static final String CREDIT_LIMIT = "creditLimit";
     public static final String BALANCE = "balance";
     public static final String GALLONS_HELD = "gallonsHeld";
+    // customers/{id}, Stage 7
+    public static final String DEPOSIT_HELD = "depositHeld";
+    public static final String OWING_SINCE = "owingSince";
+    public static final String UTANG_CLOSED_AT = "utangClosedAt";
+    public static final String LINKED_INTO = "linkedInto";
+    /** Customer field: id of the creditLedger entry that explains the last balance change. */
+    public static final String LAST_LEDGER_ID = "lastLedgerId";
+    /** Customer field: id of the containerLedger entry that explains the last gallons/deposit change. */
+    public static final String LAST_CONTAINER_ID = "lastContainerId";
     public static final String TOTAL_SPENT = "totalSpent";
     public static final String ORDER_COUNT = "orderCount";
 
