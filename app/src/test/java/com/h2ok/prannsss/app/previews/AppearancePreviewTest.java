@@ -29,6 +29,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLooper;
 
 /** Previews of the navigation styles in both shells and of the Appearance screen. */
 @HiltAndroidTest
@@ -77,6 +78,21 @@ public class AppearancePreviewTest {
     }
 
     @Test
+    public void ownerCounterFloatLight() throws Exception {
+        renderOwnerCounter("", FLOAT_NO_LABELS, "nav_owner_counter_float_light");
+    }
+
+    @Test
+    public void ownerCounterFloatDark() throws Exception {
+        renderOwnerCounter("+night", FLOAT_NO_LABELS, "nav_owner_counter_float_dark");
+    }
+
+    @Test
+    public void ownerCounterCompactDark() throws Exception {
+        renderOwnerCounter("+night", COMPACT_NO_LABELS, "nav_owner_counter_compact_dark");
+    }
+
+    @Test
     public void ownerFloatNoLabelsLight() throws Exception {
         renderOwner("", FLOAT_NO_LABELS, "nav_owner_float_no_labels_light");
     }
@@ -120,6 +136,17 @@ public class AppearancePreviewTest {
             throws Exception {
         applyQualifiers(qualifiers);
         Activity activity = Robolectric.buildActivity(OwnerActivity.class).setup().get();
+        renderShell(activity, R.id.ownerRoot, R.id.ownerBottomNav, appearance, name);
+    }
+
+    /** The Counter tab, whose cart card sits right above the bar: checks the gap between them. */
+    private void renderOwnerCounter(String qualifiers, NavigationAppearance appearance,
+            String name) throws Exception {
+        applyQualifiers(qualifiers);
+        Activity activity = Robolectric.buildActivity(OwnerActivity.class).setup().get();
+        PillNavigationBar bar = activity.findViewById(R.id.ownerBottomNav);
+        bar.getNavigationView().setSelectedItemId(R.id.navOwnerCounter);
+        ShadowLooper.idleMainLooper();
         renderShell(activity, R.id.ownerRoot, R.id.ownerBottomNav, appearance, name);
     }
 
