@@ -6,15 +6,57 @@
 
     <fragment
         android:id="@+id/ownerDashboardFragment"
+        android:name="com.h2ok.prannsss.app.ui.owner.dashboard.DashboardFragment"
+        android:label="@string/owner_nav_dashboard" />
+
+    <fragment
+        android:id="@+id/ownerReportsFragment"
         android:name="com.h2ok.prannsss.app.ui.common.ComingSoonFragment"
-        android:label="@string/owner_nav_dashboard">
+        android:label="@string/dashboard_link_reports">
         <argument
             android:name="titleRes"
-            android:defaultValue="@string/owner_nav_dashboard"
+            android:defaultValue="@string/dashboard_link_reports"
+            app:argType="reference" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/ownerExpensesFragment"
+        android:name="com.h2ok.prannsss.app.ui.common.ComingSoonFragment"
+        android:label="@string/dashboard_link_expenses">
+        <argument
+            android:name="titleRes"
+            android:defaultValue="@string/dashboard_link_expenses"
+            app:argType="reference" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/ownerMaintenanceFragment"
+        android:name="com.h2ok.prannsss.app.ui.common.ComingSoonFragment"
+        android:label="@string/dashboard_link_maintenance">
+        <argument
+            android:name="titleRes"
+            android:defaultValue="@string/dashboard_link_maintenance"
             app:argType="reference" />
     </fragment>
 
     <include app:graph="@navigation/nav_owner_counter" />
+
+    <action
+        android:id="@+id/actionGlobalReports"
+        app:destination="@id/ownerReportsFragment" />
+
+    <action
+        android:id="@+id/actionGlobalExpenses"
+        app:destination="@id/ownerExpensesFragment" />
+
+    <action
+        android:id="@+id/actionGlobalMaintenance"
+        app:destination="@id/ownerMaintenanceFragment" />
+
+    <action
+        android:id="@+id/actionGlobalOwnerInventory"
+        app:destination="@id/navOwnerInventory" />
+
 
     <include app:graph="@navigation/nav_owner_orders" />
 

@@ -23,6 +23,16 @@ public final class MaterialAttrs {
     @AttrRes
     public static final int ON_SURFACE = R.attr.colorOnSurface;
 
+    /** Main brand color. */
+    @AttrRes
+    public static final int PRIMARY = androidx.appcompat.R.attr.colorPrimary;
+    /** Secondary text and icon color on a surface. */
+    @AttrRes
+    public static final int ON_SURFACE_VARIANT = R.attr.colorOnSurfaceVariant;
+    /** Subtle outline and divider color. */
+    @AttrRes
+    public static final int OUTLINE_VARIANT = R.attr.colorOutlineVariant;
+
     private MaterialAttrs() {
     }
 }

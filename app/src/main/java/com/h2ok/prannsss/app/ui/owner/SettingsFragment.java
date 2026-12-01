@@ -50,6 +50,12 @@ public class SettingsFragment extends Fragment {
                 .navigate(R.id.actionOwnerSettingsToCatalog));
         binding.ownerSettingsInventoryRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
                 .navigate(R.id.actionOwnerSettingsToInventory));
+        binding.ownerSettingsReportsRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
+                .navigate(R.id.actionGlobalReports));
+        binding.ownerSettingsExpensesRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
+                .navigate(R.id.actionGlobalExpenses));
+        binding.ownerSettingsMaintenanceRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
+                .navigate(R.id.actionGlobalMaintenance));
         binding.ownerSettingsAppearanceRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
                 .navigate(R.id.actionOwnerSettingsToAppearance));
         viewModel.getLowStockCount().observe(getViewLifecycleOwner(), this::renderLowStock);
