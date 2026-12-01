@@ -47,15 +47,13 @@
             </com.google.android.material.card.MaterialCardView>
         </androidx.core.widget.NestedScrollView>
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
+        <com.google.android.material.loadingindicator.LoadingIndicator
             android:id="@+id/saleReceiptLoading"
-            style="@style/Widget.H2OK.LinearProgress.Wavy"
-            android:layout_width="match_parent"
+            style="@style/Widget.H2OK.LoadingIndicator.Page"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/screen_margin"
-            android:layout_marginTop="@dimen/space_lg"
+            android:layout_gravity="center"
             android:contentDescription="@string/sales_receipt_loading"
-            android:indeterminate="true"
             android:visibility="gone" />
 
         <LinearLayout

@@ -16,12 +16,13 @@
         app:navigationIcon="?attr/homeAsUpIndicator"
         app:title="@string/catalog_recipe_title" />
 
-    <com.google.android.material.progressindicator.LinearProgressIndicator
+    <com.google.android.material.loadingindicator.LoadingIndicator
         android:id="@+id/catalogRecipeProgress"
-        style="@style/Widget.H2OK.LinearProgress.Wavy"
-        android:layout_width="match_parent"
+        style="@style/Widget.H2OK.LoadingIndicator.Inline"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:indeterminate="true"
+        android:layout_gravity="center_horizontal"
+        android:contentDescription="@string/common_saving"
         android:visibility="invisible" />
 
     <FrameLayout

@@ -7,4 +7,6 @@
     <string name="action_retry">Try again</string>
     <string name="action_delete">Delete</string>
     <string name="action_sign_out">Sign out</string>
+    <string name="common_loading">Loading</string>
+    <string name="common_saving">Saving</string>
 </resources>

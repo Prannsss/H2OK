@@ -195,13 +195,13 @@
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
+        <com.google.android.material.loadingindicator.LoadingIndicator
             android:id="@+id/ownerProfileLoading"
-            style="@style/Widget.H2OK.LinearProgress.Wavy"
-            android:layout_width="match_parent"
+            style="@style/Widget.H2OK.LoadingIndicator.Page"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center"
             android:contentDescription="@string/owner_profile_loading"
-            android:indeterminate="true"
             android:visibility="gone" />
 
         <LinearLayout

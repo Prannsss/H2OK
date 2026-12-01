@@ -266,14 +266,13 @@
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
+        <com.google.android.material.loadingindicator.LoadingIndicator
             android:id="@+id/scheduleLoading"
-            style="@style/Widget.H2OK.LinearProgress.Wavy"
-            android:layout_width="match_parent"
+            style="@style/Widget.H2OK.LoadingIndicator.Page"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_margin="@dimen/space_lg"
-            android:contentDescription="@string/schedule_editor_loading"
-            android:indeterminate="true" />
+            android:layout_gravity="center"
+            android:contentDescription="@string/schedule_editor_loading" />
 
         <LinearLayout
             android:id="@+id/scheduleError"
@@ -303,13 +302,13 @@
         </LinearLayout>
     </FrameLayout>
 
-    <com.google.android.material.progressindicator.LinearProgressIndicator
+    <com.google.android.material.loadingindicator.LoadingIndicator
         android:id="@+id/scheduleSaving"
-        style="@style/Widget.H2OK.LinearProgress.Wavy"
-        android:layout_width="match_parent"
+        style="@style/Widget.H2OK.LoadingIndicator.Inline"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
         android:contentDescription="@string/schedule_editor_saving"
-        android:indeterminate="true"
         android:visibility="gone" />
 
     <LinearLayout

@@ -64,14 +64,14 @@
                 android:minHeight="@dimen/touch_target_min" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
+        <com.google.android.material.loadingindicator.LoadingIndicator
             android:id="@+id/pickerLoading"
-            style="@style/Widget.H2OK.LinearProgress.Wavy"
-            android:layout_width="match_parent"
+            style="@style/Widget.H2OK.LoadingIndicator.Page"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
             android:layout_marginVertical="@dimen/space_lg"
             android:contentDescription="@string/counter_picker_loading_description"
-            android:indeterminate="true"
             android:visibility="gone" />
 
         <androidx.recyclerview.widget.RecyclerView
@@ -173,14 +173,14 @@
             android:layout_height="wrap_content"
             android:hint="@string/counter_new_limit_label" />
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
+        <com.google.android.material.loadingindicator.LoadingIndicator
             android:id="@+id/newSaving"
-            style="@style/Widget.H2OK.LinearProgress.Wavy"
-            android:layout_width="match_parent"
+            style="@style/Widget.H2OK.LoadingIndicator.Inline"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
             android:layout_marginTop="@dimen/space_md"
             android:contentDescription="@string/counter_saving_description"
-            android:indeterminate="true"
             android:visibility="gone" />
 
         <LinearLayout
