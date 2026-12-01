@@ -5,7 +5,6 @@ import androidx.annotation.NonNull;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.regex.Pattern;
 
 /**
  * Cleans text typed by people before it is validated or saved (plan decision D9). Every saved
@@ -13,10 +12,12 @@ import java.util.regex.Pattern;
  */
 public final class TextNormalizer {
 
-    /** Any run of Unicode whitespace, including tabs, line breaks and the no-break space. */
-    private static final Pattern WHITESPACE_RUN = Pattern.compile("(?U)\\s+");
-    private static final Pattern LINE_BREAK = Pattern.compile("\\R");
-    private static final String SPACE = " ";
+    /*
+     * No regular expressions here on purpose: Android's regex engine (ICU) rejects some Java
+     * flags (for example the Unicode character-class flag), which only fail on a phone, never in
+     * JVM unit tests. AndroidRegexGuardTest keeps them out of the app.
+     */
+    private static final char SPACE = ' ';
 
     private TextNormalizer() {
     }
@@ -31,7 +32,22 @@ public final class TextNormalizer {
     @NonNull
     public static String singleLine(@NonNull String text) {
         Objects.requireNonNull(text, "text");
-        return WHITESPACE_RUN.matcher(text).replaceAll(SPACE).trim();
+        StringBuilder out = new StringBuilder(text.length());
+        boolean pendingSpace = false;
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            i += Character.charCount(cp);
+            if (isWhitespace(cp)) {
+                pendingSpace = out.length() > 0;
+            } else {
+                if (pendingSpace) {
+                    out.append(SPACE);
+                    pendingSpace = false;
+                }
+                out.appendCodePoint(cp);
+            }
+        }
+        return out.toString();
     }
 
     /**
@@ -45,7 +61,7 @@ public final class TextNormalizer {
     public static String multiLine(@NonNull String text) {
         Objects.requireNonNull(text, "text");
         List<String> lines = new ArrayList<>();
-        for (String line : LINE_BREAK.split(text, -1)) {
+        for (String line : splitLines(text)) {
             lines.add(singleLine(line));
         }
         int start = 0;
@@ -57,5 +73,28 @@ public final class TextNormalizer {
             end--;
         }
         return String.join("\n", lines.subList(start, end));
+    }
+
+    /** Unicode whitespace, including the no-break spaces that Character.isWhitespace skips. */
+    private static boolean isWhitespace(int cp) {
+        return Character.isWhitespace(cp) || Character.isSpaceChar(cp);
+    }
+
+    /** Splits on \r\n, \r, \n, NEL, and the Unicode line and paragraph separators. */
+    private static List<String> splitLines(String text) {
+        List<String> lines = new ArrayList<>();
+        int start = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\r' || c == '\n' || c == '\u0085' || c == '\u2028' || c == '\u2029') {
+                lines.add(text.substring(start, i));
+                if (c == '\r' && i + 1 < text.length() && text.charAt(i + 1) == '\n') {
+                    i++;
+                }
+                start = i + 1;
+            }
+        }
+        lines.add(text.substring(start));
+        return lines;
     }
 }
