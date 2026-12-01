@@ -19,7 +19,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.progressindicator.LinearProgressIndicator;
+import com.google.android.material.loadingindicator.LoadingIndicator;
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.ui.components.SheetDiscardGuard;
@@ -132,10 +132,10 @@ public abstract class CatalogSheet extends BottomSheetDialogFragment {
      *
      * @param root a view of the sheet, hosts the Snackbar
      * @param save the save button, disabled while a write runs
-     * @param progress the progress bar
+     * @param progress the loading indicator
      */
     protected void observeWrites(@NonNull View root, @NonNull MaterialButton save,
-            @NonNull LinearProgressIndicator progress) {
+            @NonNull LoadingIndicator progress) {
         CatalogViewModel viewModel = catalogViewModel();
         viewModel.getSaving().observe(getViewLifecycleOwner(), saving -> {
             boolean busy = Boolean.TRUE.equals(saving);

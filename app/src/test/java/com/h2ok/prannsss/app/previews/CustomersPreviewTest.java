@@ -201,6 +201,28 @@ public class CustomersPreviewTest {
         renderDefaultLimit("+night", "owner_default_limit_dark");
     }
 
+    // ---- Loading states ----
+
+    @Test
+    public void customersLoadingLight() throws Exception {
+        renderCustomersLoading("", "owner_customers_loading_light");
+    }
+
+    @Test
+    public void customersLoadingDark() throws Exception {
+        renderCustomersLoading("+night", "owner_customers_loading_dark");
+    }
+
+    @Test
+    public void paymentSavingLight() throws Exception {
+        renderPaymentSaving("", "owner_record_payment_saving_light");
+    }
+
+    @Test
+    public void paymentSavingDark() throws Exception {
+        renderPaymentSaving("+night", "owner_record_payment_saving_dark");
+    }
+
     // ---- Rendering ----
 
     private void renderCustomers(String qualifiers, String name) throws Exception {
@@ -212,6 +234,31 @@ public class CustomersPreviewTest {
         CustomersScreen.bind(binding, viewModel, startedOwner(), new IdleCustomersHost());
         show(context, binding.getRoot());
         save(binding.getRoot(), context, surface(context), name);
+    }
+
+    private void renderCustomersLoading(String qualifiers, String name) throws Exception {
+        applyQualifiers(qualifiers);
+        Activity context = attached();
+        FragmentOwnerCustomersBinding binding = FragmentOwnerCustomersBinding.inflate(
+                LayoutInflater.from(context));
+        binding.customersLoading.setVisibility(View.VISIBLE);
+        show(context, binding.getRoot());
+        save(binding.getRoot(), context, surface(context), name);
+    }
+
+    private void renderPaymentSaving(String qualifiers, String name) throws Exception {
+        applyQualifiers(qualifiers);
+        Activity context = attached();
+        SheetCustomerPaymentBinding binding = SheetCustomerPaymentBinding.inflate(
+                LayoutInflater.from(context));
+        String owed = PesoFormatter.format(40_000L);
+        binding.customerPayOwes.setText(context.getString(R.string.customers_pay_owes, owed));
+        binding.customerPayFull.setText(context.getString(R.string.customers_pay_full, owed));
+        binding.customerPayAmount.setCentavos(10_000L);
+        binding.customerPayMethods.check(R.id.customerPayGcash);
+        binding.customerPaySaving.setVisibility(View.VISIBLE);
+        show(context, binding.getRoot());
+        save(binding.getRoot(), context, sheetSurface(context), name);
     }
 
     private void renderProfile(String qualifiers, String name) throws Exception {

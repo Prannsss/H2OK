@@ -77,15 +77,13 @@
                 android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
+        <com.google.android.material.loadingindicator.LoadingIndicator
             android:id="@+id/inboxLoading"
-            style="@style/Widget.H2OK.LinearProgress.Wavy"
-            android:layout_width="match_parent"
+            style="@style/Widget.H2OK.LoadingIndicator.Page"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/screen_margin"
-            android:layout_marginTop="@dimen/space_lg"
-            android:contentDescription="@string/buyer_inbox_loading"
-            android:indeterminate="true" />
+            android:layout_gravity="center"
+            android:contentDescription="@string/buyer_inbox_loading" />
 
         <LinearLayout
             android:id="@+id/inboxError"

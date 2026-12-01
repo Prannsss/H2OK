@@ -9,6 +9,19 @@
         <item name="trackColor">?attr/colorSurfaceContainerLowest</item>
     </style>
 
+    <!-- Expressive morphing-shape loading indicator, MDC 1.14. Page: whole screen or list loading. -->
+    <style name="Widget.H2OK.LoadingIndicator.Page" parent="Widget.Material3.LoadingIndicator">
+        <item name="indicatorColor">?attr/colorPrimary</item>
+    </style>
+
+    <!-- Smaller variant for busy states inside sheets and next to primary actions. -->
+    <style name="Widget.H2OK.LoadingIndicator.Inline" parent="Widget.Material3.LoadingIndicator">
+        <item name="indicatorSize">32dp</item>
+        <item name="containerWidth">40dp</item>
+        <item name="containerHeight">40dp</item>
+        <item name="indicatorColor">?attr/colorPrimary</item>
+    </style>
+
     <!-- Round 48dp tonal icon button used by the quantity stepper. -->
     <style name="Widget.H2OK.Button.IconTonal" parent="Widget.Material3Expressive.Button.IconButton.Tonal">
         <item name="android:minWidth">@dimen/touch_target_min</item>

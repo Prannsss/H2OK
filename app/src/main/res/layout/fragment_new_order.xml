@@ -118,14 +118,13 @@
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
+        <com.google.android.material.loadingindicator.LoadingIndicator
             android:id="@+id/orderLoading"
-            style="@style/Widget.H2OK.LinearProgress.Wavy"
-            android:layout_width="match_parent"
+            style="@style/Widget.H2OK.LoadingIndicator.Page"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_margin="@dimen/space_lg"
-            android:contentDescription="@string/order_loading_description"
-            android:indeterminate="true" />
+            android:layout_gravity="center"
+            android:contentDescription="@string/order_loading_description" />
 
         <LinearLayout
             android:id="@+id/orderError"
@@ -155,13 +154,13 @@
         </LinearLayout>
     </FrameLayout>
 
-    <com.google.android.material.progressindicator.LinearProgressIndicator
+    <com.google.android.material.loadingindicator.LoadingIndicator
         android:id="@+id/orderPlacing"
-        style="@style/Widget.H2OK.LinearProgress.Wavy"
-        android:layout_width="match_parent"
+        style="@style/Widget.H2OK.LoadingIndicator.Inline"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
         android:contentDescription="@string/order_sending_description"
-        android:indeterminate="true"
         android:visibility="gone" />
 
     <LinearLayout

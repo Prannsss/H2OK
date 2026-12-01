@@ -160,14 +160,14 @@
             android:textColor="?attr/colorError"
             android:visibility="gone" />
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
+        <com.google.android.material.loadingindicator.LoadingIndicator
             android:id="@+id/customerAdjustSaving"
-            style="@style/Widget.H2OK.LinearProgress.Wavy"
-            android:layout_width="match_parent"
+            style="@style/Widget.H2OK.LoadingIndicator.Inline"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
             android:layout_marginTop="@dimen/space_md"
             android:contentDescription="@string/customers_saving_description"
-            android:indeterminate="true"
             android:visibility="gone" />
 
         <LinearLayout

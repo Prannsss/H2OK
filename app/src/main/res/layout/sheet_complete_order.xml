@@ -32,14 +32,14 @@
             android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
+        <com.google.android.material.loadingindicator.LoadingIndicator
             android:id="@+id/completeLoading"
-            style="@style/Widget.H2OK.LinearProgress.Wavy"
-            android:layout_width="match_parent"
+            style="@style/Widget.H2OK.LoadingIndicator.Page"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_lg"
-            android:contentDescription="@string/owner_orders_loading"
-            android:indeterminate="true" />
+            android:layout_gravity="center_horizontal"
+            android:layout_marginVertical="@dimen/space_lg"
+            android:contentDescription="@string/owner_orders_loading" />
 
         <TextView
             android:id="@+id/completeError"
@@ -346,14 +346,14 @@
             </LinearLayout>
         </LinearLayout>
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
+        <com.google.android.material.loadingindicator.LoadingIndicator
             android:id="@+id/completeSaving"
-            style="@style/Widget.H2OK.LinearProgress.Wavy"
-            android:layout_width="match_parent"
+            style="@style/Widget.H2OK.LoadingIndicator.Inline"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
             android:layout_marginTop="@dimen/space_md"
             android:contentDescription="@string/owner_orders_complete_saving"
-            android:indeterminate="true"
             android:visibility="gone" />
 
         <LinearLayout
