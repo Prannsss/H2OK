@@ -65,6 +65,7 @@ dependencies {
     implementation libs.fragment
     implementation libs.lifecycle.viewmodel
     implementation libs.lifecycle.livedata
+    implementation libs.lifecycle.process
     implementation libs.navigation.fragment
     implementation libs.navigation.ui
     implementation libs.constraintlayout

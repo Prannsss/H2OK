@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <ImageView
+        android:id="@+id/bellIcon"
+        android:layout_width="@dimen/touch_target_min"
+        android:layout_height="@dimen/touch_target_min"
+        android:importantForAccessibility="no"
+        android:padding="12dp"
+        android:src="@drawable/ic_notifications"
+        app:tint="?attr/colorOnSurface" />
+
+    <TextView
+        android:id="@+id/bellBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="@dimen/space_xs"
+        android:layout_marginEnd="@dimen/space_xs"
+        android:background="@drawable/bg_bell_badge"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        android:minWidth="20dp"
+        android:paddingHorizontal="@dimen/space_xs"
+        android:paddingVertical="@dimen/space_xxs"
+        android:textAppearance="@style/TextAppearance.H2OK.LabelSmall.Emphasized"
+        android:textColor="?attr/colorOnError"
+        android:visibility="gone" />
+</merge>

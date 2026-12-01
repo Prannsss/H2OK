@@ -3,6 +3,7 @@ package com.h2ok.prannsss.app.domain;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.h2ok.prannsss.app.domain.model.ContainerEntry;
 import com.h2ok.prannsss.app.domain.model.CreditEntry;
 import com.h2ok.prannsss.app.domain.model.Order;
 import com.h2ok.prannsss.app.domain.model.PaymentStatus;
@@ -19,7 +20,8 @@ import java.util.Objects;
 /**
  * Works out everything a void changes. It reverses exactly the stock recorded on the order
  * ({@link Order#getStockUsed()}), not whatever the recipes say now, and for an utang sale reverses
- * the charge with a negative ADJUST. Pure and stateless.
+ * the charge with a negative ADJUST. For an app order that borrowed gallons it also undoes the lend
+ * with a RETURN entry. Pure and stateless.
  */
 public final class SaleReversal {
 
@@ -29,11 +31,14 @@ public final class SaleReversal {
         private final Order voidedOrder;
         private final List<StockMovement> stockMovements;
         private final CreditEntry creditEntry;
+        private final ContainerEntry containerEntry;
 
-        private Reversal(Order voidedOrder, List<StockMovement> stockMovements, CreditEntry creditEntry) {
+        private Reversal(Order voidedOrder, List<StockMovement> stockMovements, CreditEntry creditEntry,
+                ContainerEntry containerEntry) {
             this.voidedOrder = voidedOrder;
             this.stockMovements = List.copyOf(stockMovements);
             this.creditEntry = creditEntry;
+            this.containerEntry = containerEntry;
         }
 
         /**
@@ -66,6 +71,17 @@ public final class SaleReversal {
         public CreditEntry getCreditEntry() {
             return creditEntry;
         }
+
+        /**
+         * Returns the undo of a gallon lend.
+         *
+         * @return a RETURN entry for the gallons the order borrowed, with the deposit refunded and the
+         *         order id, or null when the order borrowed none (always null for walk-in sales)
+         */
+        @Nullable
+        public ContainerEntry getContainerEntry() {
+            return containerEntry;
+        }
     }
 
     /** Creates the calculator. */
@@ -80,7 +96,7 @@ public final class SaleReversal {
      * @param reason why, required
      * @param note a note, required for {@link VoidReason#OTHER}, otherwise optional
      * @param at when, required
-     * @return the voided order, the stock to put back and the utang to take off
+     * @return the voided order, the stock to put back, the utang to take off and the gallons to take back
      * @throws IllegalStateException if the order is not COMPLETED
      * @throws IllegalArgumentException if the reason needs a note and none was given
      */
@@ -99,6 +115,11 @@ public final class SaleReversal {
             credit = CreditEntry.adjust(Objects.requireNonNull(order.getCustomerId(), "customerId"),
                     Math.negateExact(order.getTotalCentavos()), order.getId(), stockNote + ": " + reason, at);
         }
-        return new Reversal(voided, movements, credit);
+        ContainerEntry containerEntry = null;
+        if (order.getBorrowedGallons() > 0) {
+            containerEntry = ContainerEntry.returned(Objects.requireNonNull(order.getCustomerId(), "customerId"),
+                    order.getBorrowedGallons(), order.getDepositCentavos(), order.getId(), at);
+        }
+        return new Reversal(voided, movements, credit, containerEntry);
     }
 }

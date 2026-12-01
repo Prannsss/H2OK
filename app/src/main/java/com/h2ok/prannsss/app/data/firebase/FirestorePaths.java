@@ -35,6 +35,10 @@ public final class FirestorePaths {
     public static final String ORDERS = "orders";
     /** Credit (utang) ledger collection. */
     public static final String CREDIT_LEDGER = "creditLedger";
+    /** Borrowed-gallon ledger collection (lend and return entries). */
+    public static final String CONTAINER_LEDGER = "containerLedger";
+    /** Sub-collection of a buyer's in-app notifications under {@code users/{uid}}. */
+    public static final String NOTIFICATIONS = "notifications";
     /** The order number counter document id inside {@link #STATION}. */
     public static final String COUNTERS_DOC = "counters";
 
@@ -73,6 +77,10 @@ public final class FirestorePaths {
     public static final String SLOT_END_AT = "slotEnd";
     public static final String DELIVERY_ADDRESS = "address";
     public static final String CANCELLED_AT = "cancelledAt";
+    // orders/{id}, Stage 5 (owner handling)
+    public static final String DECLINE_REASON = "declineReason";
+    public static final String DECLINE_NOTE = "declineNote";
+    public static final String RIDER_NOTE = "riderNote";
     /** station/counters: id of the app order that last moved the counter (buyer transactions). */
     public static final String LAST_ORDER_ID = "lastOrderId";
 
@@ -90,6 +98,16 @@ public final class FirestorePaths {
     // creditLedger/{id}
     public static final String LEDGER_AMOUNT = "amount";
     public static final String LEDGER_ORDER_ID = "orderId";
+
+    // containerLedger/{id}
+    public static final String CONTAINER_QTY = "qty";
+    public static final String CONTAINER_DEPOSIT = "deposit";
+
+    // users/{uid}/notifications/{id}
+    public static final String NOTICE_TITLE = "title";
+    public static final String NOTICE_BODY = "body";
+    public static final String NOTICE_ORDER_ID = "orderId";
+    public static final String NOTICE_READ = "read";
 
     // containerSizes/{id}, waterTypes/{id}, addonProducts/{id}
     public static final String NAME = "name";

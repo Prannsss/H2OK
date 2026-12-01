@@ -10,9 +10,12 @@ import com.h2ok.prannsss.app.core.Callback;
 import com.h2ok.prannsss.app.core.Result;
 import com.h2ok.prannsss.app.domain.SaleDraft;
 import com.h2ok.prannsss.app.domain.model.CreditEntry;
+import com.h2ok.prannsss.app.domain.model.DeclineReason;
 import com.h2ok.prannsss.app.domain.model.Order;
+import com.h2ok.prannsss.app.domain.model.OrderStatus;
 import com.h2ok.prannsss.app.domain.model.StockMovement;
 import com.h2ok.prannsss.app.domain.model.VoidReason;
+import com.h2ok.prannsss.app.domain.order.CompletionResult;
 
 import java.time.ZoneId;
 import java.util.List;
@@ -59,11 +62,17 @@ public interface OrderRepository {
     }
 
     /**
-     * Voids a COMPLETED order in one batched write. The implementation computes the reversal with
+     * Voids a COMPLETED order (a counter sale or an app order) in one batched write. The implementation computes the reversal with
      * {@code SaleReversal.reverse(order, reason, note, now)} and writes: the order as VOIDED (reason,
      * note, time, status history), one VOID_REVERSAL movement per item with the inventory increments,
      * and for utang the ADJUST entry with the customer's balance decrease. For an order with a
      * customer it also takes the total off {@code totalSpent} and 1 off {@code orderCount}.
+     *
+     * <p><b>App orders</b> (Stage 5): the same call. The reversal also carries
+     * {@code Reversal#getContainerEntry()}, a RETURN entry that takes back the borrowed gallons and
+     * refunds their deposit (write it to {@code containerLedger} and decrease the customer's
+     * {@code gallonsHeld}), and the buyer gets a "Voided by the station" notification in the same
+     * batch.
      *
      * @param order the order to void, as last read
      * @param reason why, required
@@ -150,5 +159,106 @@ public interface OrderRepository {
     default LiveData<Result<List<Order>>> observeMyOrders(@NonNull String buyerUid) {
         return new MutableLiveData<>(Result.failure(
                 AppError.of(AppError.Kind.UNKNOWN, "observeMyOrders is not implemented")));
+    }
+
+    /** Days of orders {@link #observeQueue()} keeps: today, the 7 days before it, and a day of slack. */
+    int QUEUE_WINDOW_DAYS = 8;
+
+    /**
+     * Observes the owner's order queue: every APP order created in the last
+     * {@value #QUEUE_WINDOW_DAYS} days, in every status, live. Group and sort it with
+     * {@code OrderQueue.of(orders, now)}; the repository does not sort. A new buyer order appears
+     * within seconds, so the Orders tab can ring and notify.
+     *
+     * <p>The default implementation emits an {@code UNKNOWN} failure; real implementations override
+     * it.
+     *
+     * @return live app orders in any order; the list is empty when there are none
+     */
+    @NonNull
+    default LiveData<Result<List<Order>>> observeQueue() {
+        return new MutableLiveData<>(Result.failure(
+                AppError.of(AppError.Kind.UNKNOWN, "observeQueue is not implemented")));
+    }
+
+    /**
+     * Moves an app order one plain step: ACCEPTED, PREPARING, then OUT_FOR_DELIVERY or
+     * READY_FOR_PICKUP, using {@code Order#advanced}. In one batched write it saves the new status
+     * with its history entry (and the rider note when given) and writes the buyer's notification
+     * ({@code StatusNotice.of(saved).toNotification(...)}) to {@code users/{buyerUid}/notifications}.
+     *
+     * <p>The stored status must still equal {@code current}'s status; otherwise (someone else moved
+     * it, or the buyer cancelled) the callback gets {@code INVALID_INPUT}. {@code NOT_FOUND} when the
+     * order no longer exists.
+     *
+     * <p>The default implementation fails with {@code UNKNOWN}; real implementations override it.
+     *
+     * @param current the order as the owner saw it, required
+     * @param next ACCEPTED, PREPARING, OUT_FOR_DELIVERY or READY_FOR_PICKUP; the move must be allowed
+     *        by {@code OrderTransitions} (else {@code INVALID_INPUT})
+     * @param riderNote an optional rider note (at most 120 characters), only used when {@code next}
+     *        is OUT_FOR_DELIVERY; null keeps the note already on the order
+     * @param callback receives the saved order or an error
+     */
+    default void advance(@NonNull Order current, @NonNull OrderStatus next, @Nullable String riderNote,
+            @NonNull Callback<Order> callback) {
+        callback.onResult(Result.failure(AppError.of(AppError.Kind.UNKNOWN, "advance is not implemented")));
+    }
+
+    /**
+     * Declines a PENDING app order with a reason, using {@code Order#declined}. One batched write: the
+     * DECLINED status with reason, note and history, and the buyer's notification (which says the
+     * demo payment is refunded when it was paid with a demo e-wallet). Stock and balances are not
+     * touched (nothing was deducted yet).
+     *
+     * <p>Errors as for {@link #advance}: {@code INVALID_INPUT} when the stored order is no longer
+     * PENDING (for example the buyer cancelled) or the note is missing for OTHER.
+     *
+     * <p>The default implementation fails with {@code UNKNOWN}; real implementations override it.
+     *
+     * @param current the order as the owner saw it, required
+     * @param reason why, required
+     * @param note a note, required for {@link DeclineReason#OTHER}
+     * @param callback receives the saved order or an error
+     */
+    default void decline(@NonNull Order current, @NonNull DeclineReason reason, @Nullable String note,
+            @NonNull Callback<Order> callback) {
+        callback.onResult(Result.failure(AppError.of(AppError.Kind.UNKNOWN, "decline is not implemented")));
+    }
+
+    /**
+     * Completes an app order (decision D1: stock is deducted now). One batched write with everything
+     * in the {@link CompletionResult}: the completed order (status, history, payment, cash received
+     * and change, {@code stockUsed}), one SALE movement per item with the inventory decrements, for
+     * utang the CHARGE entry and the customer's balance, for borrowed gallons the LEND entry in
+     * {@code containerLedger} and the customer's {@code gallonsHeld}, the customer's
+     * {@code totalSpent} and {@code orderCount}, and the buyer's notification.
+     *
+     * <p>Errors as for {@link #advance}; the utang limit is also enforced by the Security Rules, so a
+     * stale balance gives {@code PERMISSION_DENIED}.
+     *
+     * <p>The default implementation fails with {@code UNKNOWN}; real implementations override it.
+     *
+     * @param result what {@code CompletionBuilder#build} worked out, required
+     * @param callback receives the saved order or an error
+     */
+    default void complete(@NonNull CompletionResult result, @NonNull Callback<Order> callback) {
+        callback.onResult(Result.failure(AppError.of(AppError.Kind.UNKNOWN, "complete is not implemented")));
+    }
+
+    /**
+     * Sets or clears the rider note the buyer sees on tracking, using {@code Order#withRiderNote}.
+     * Allowed while a delivered order is ACCEPTED, PREPARING or OUT_FOR_DELIVERY; it writes no
+     * notification and no history entry.
+     *
+     * <p>The default implementation fails with {@code UNKNOWN}; real implementations override it.
+     *
+     * @param order the order, required
+     * @param note the note (at most 120 characters); blank clears it
+     * @param callback receives success, {@code INVALID_INPUT} (not allowed now or too long),
+     *        {@code NOT_FOUND}, or another error
+     */
+    default void setRiderNote(@NonNull Order order, @NonNull String note, @NonNull Callback<Void> callback) {
+        callback.onResult(Result.failure(AppError.of(AppError.Kind.UNKNOWN, "setRiderNote is not implemented")));
     }
 }

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification channels (shown in the phone's app notification settings) -->
+    <string name="channel_orders_name">Orders</string>
+    <string name="channel_orders_description">New orders for the station and status changes for your orders.</string>
+    <string name="channel_reminders_name">Reminders</string>
+    <string name="channel_reminders_description">Reminders such as a scheduled refill.</string>
+    <string name="channel_stock_name">Stock and maintenance</string>
+    <string name="channel_stock_description">Low stock and station maintenance notes.</string>
+
+    <!-- Owner alert while the app is running: "New order WR-0043" / "3× Round 5-gal · Delivery 10–12" -->
+    <string name="alert_new_order_title">New order %1$s</string>
+    <string name="alert_fulfilment_delivery">Delivery</string>
+    <string name="alert_fulfilment_pickup">Pickup</string>
+    <string name="alert_fulfilment_fetch">Fetch &amp; Refill</string>
+
+    <!-- Permission card -->
+    <string name="notification_permission_title">Get order updates</string>
+    <string name="notification_permission_body">Turn on notifications so you hear about your orders even when H2OK is in the background. You can change this any time in settings.</string>
+    <string name="notification_permission_turn_on">Turn on</string>
+    <string name="notification_permission_not_now">Not now</string>
+
+    <!-- Bell -->
+    <string name="bell_description">Notifications</string>
+    <plurals name="bell_description_unread">
+        <item quantity="one">Notifications, %d unread</item>
+        <item quantity="other">Notifications, %d unread</item>
+    </plurals>
+    <string name="bell_badge_overflow">%d+</string>
+
+    <!-- Inbox -->
+    <string name="buyer_inbox_title">Inbox</string>
+    <string name="buyer_inbox_loading">Loading your notifications</string>
+    <string name="buyer_inbox_mark_all_read">Mark all as read</string>
+    <string name="buyer_inbox_empty_title">No notifications yet</string>
+    <string name="buyer_inbox_empty_body">When the station answers your order, you will see it here.</string>
+    <string name="buyer_inbox_unread_description">Unread</string>
+    <string name="buyer_inbox_open_failed">Couldn\'t update that notification. Please try again.</string>
+    <string name="buyer_inbox_back">Back</string>
+
+    <!-- Relative time in the inbox -->
+    <string name="inbox_age_just_now">Just now</string>
+    <plurals name="inbox_age_minutes">
+        <item quantity="one">%d min ago</item>
+        <item quantity="other">%d min ago</item>
+    </plurals>
+    <plurals name="inbox_age_hours">
+        <item quantity="one">%d hr ago</item>
+        <item quantity="other">%d hr ago</item>
+    </plurals>
+    <string name="inbox_age_yesterday">Yesterday</string>
+
+    <!-- Home hook until the inbox is wired -->
+</resources>

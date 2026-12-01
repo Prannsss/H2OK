@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Orders tab -->
+    <string name="owner_orders_title">Orders</string>
+    <string name="owner_orders_loading">Loading orders</string>
+    <string name="owner_orders_segment_new">New</string>
+    <string name="owner_orders_segment_active">Active</string>
+    <string name="owner_orders_segment_done">Done</string>
+    <string name="owner_orders_segment_new_count">New (%1$d)</string>
+    <string name="owner_orders_segment_active_count">Active (%1$d)</string>
+    <string name="owner_orders_empty_new_title">No new orders</string>
+    <string name="owner_orders_empty_new_body">Orders from buyers show up here the moment they are sent.</string>
+    <string name="owner_orders_empty_active_title">Nothing in progress</string>
+    <string name="owner_orders_empty_active_body">Accepted orders stay here until you complete them.</string>
+    <string name="owner_orders_empty_done_title">No finished orders yet</string>
+    <string name="owner_orders_empty_done_body">Completed, declined and cancelled orders from today and the last 7 days show up here.</string>
+
+    <!-- Order card -->
+    <string name="owner_orders_new_badge">New order</string>
+    <string name="owner_orders_customer_unknown">Customer</string>
+    <string name="owner_orders_landmark">Landmark: %1$s</string>
+    <string name="owner_orders_when">%1$s · %2$s</string>
+    <string name="owner_orders_action_description">%1$s %2$s</string>
+
+    <!-- Actions -->
+    <string name="owner_orders_action_accept">Accept</string>
+    <string name="owner_orders_action_decline">Decline</string>
+    <string name="owner_orders_action_start_preparing">Start preparing</string>
+    <string name="owner_orders_action_out_for_delivery">Out for delivery</string>
+    <string name="owner_orders_action_ready_for_pickup">Ready for pickup</string>
+    <string name="owner_orders_action_complete">Complete</string>
+    <string name="owner_orders_action_void">Void</string>
+    <string name="owner_orders_menu_add_rider_note">Add rider note</string>
+    <string name="owner_orders_menu_edit_rider_note">Change rider note</string>
+
+    <!-- Status and payment words -->
+    <string name="owner_orders_status_pending">New</string>
+    <string name="owner_orders_status_accepted">Accepted</string>
+    <string name="owner_orders_status_preparing">Preparing</string>
+    <string name="owner_orders_status_out_for_delivery">Out for delivery</string>
+    <string name="owner_orders_status_ready_for_pickup">Ready for pickup</string>
+    <string name="owner_orders_status_completed">Completed</string>
+    <string name="owner_orders_status_cancelled">Cancelled by buyer</string>
+    <string name="owner_orders_status_declined">Declined</string>
+    <string name="owner_orders_status_voided">Voided</string>
+    <string name="owner_orders_timeline_placed">Order placed</string>
+    <string name="owner_orders_pay_cash">Cash</string>
+    <string name="owner_orders_pay_gcash">GCash (demo)</string>
+    <string name="owner_orders_pay_maya">Maya (demo)</string>
+    <string name="owner_orders_pay_utang">Utang</string>
+    <string name="owner_orders_pay_paid">Paid</string>
+    <string name="owner_orders_pay_unpaid">Unpaid</string>
+    <string name="owner_orders_pay_on_utang">On utang</string>
+    <string name="owner_orders_pay_refunded_demo">Refunded (demo)</string>
+    <string name="owner_orders_pay_chip">%1$s · %2$s</string>
+
+    <!-- Messages -->
+    <string name="owner_orders_notice_accepted">%1$s accepted</string>
+    <string name="owner_orders_notice_preparing">%1$s is being prepared</string>
+    <string name="owner_orders_notice_out">%1$s is out for delivery</string>
+    <string name="owner_orders_notice_ready">%1$s is ready for pickup</string>
+    <string name="owner_orders_notice_completed">%1$s completed</string>
+    <string name="owner_orders_notice_declined">%1$s declined</string>
+    <string name="owner_orders_notice_voided">%1$s voided</string>
+    <string name="owner_orders_notice_rider_saved">Rider note saved</string>
+    <string name="owner_orders_notice_stale">This order changed on another device. Showing the latest.</string>
+    <string name="owner_orders_notice_credit_refused">This customer\'s credit does not allow this order on utang. Collect cash instead.</string>
+
+    <!-- Decline sheet -->
+    <string name="owner_orders_decline_title">Decline order</string>
+    <string name="owner_orders_decline_subtitle">%1$s will be declined. The buyer sees your reason.</string>
+    <string name="owner_orders_decline_reason_label">Why are you declining it?</string>
+    <string name="owner_orders_decline_out_of_stock">Out of stock</string>
+    <string name="owner_orders_decline_no_rider">No rider available</string>
+    <string name="owner_orders_decline_outside_area">Outside our delivery area</string>
+    <string name="owner_orders_decline_closed">Station closed</string>
+    <string name="owner_orders_decline_other">Other</string>
+    <string name="owner_orders_decline_button">Decline</string>
+    <string name="owner_orders_decline_saving">Declining the order</string>
+    <string name="owner_orders_error_reason">Choose a reason.</string>
+    <string name="owner_orders_note_optional">Note (optional)</string>
+    <string name="owner_orders_note_required">Note (required)</string>
+    <string name="owner_orders_error_note_required">Write a note when the reason is Other.</string>
+    <string name="owner_orders_error_note_too_long">Use 200 characters or fewer.</string>
+    <string name="owner_orders_confirm_decline_action">decline %1$s</string>
+    <string name="owner_orders_confirm_decline_message">The buyer will see your reason.</string>
+
+    <!-- Void sheet -->
+    <string name="owner_orders_void_title">Void order</string>
+    <string name="owner_orders_void_subtitle">%1$s will stay on record as voided. Its stock, utang and borrowed gallons are put back, and the buyer is told.</string>
+    <string name="owner_orders_void_button">Void order</string>
+    <string name="owner_orders_void_confirm_message">Stock, utang and borrowed gallons will be put back.</string>
+
+    <!-- Rider note sheet -->
+    <string name="owner_orders_rider_title_send">Out for delivery</string>
+    <string name="owner_orders_rider_title_edit">Rider note</string>
+    <string name="owner_orders_rider_subtitle_send">Tell the buyer who is bringing %1$s. This is optional.</string>
+    <string name="owner_orders_rider_subtitle_edit">The buyer sees this note on %1$s.</string>
+    <string name="owner_orders_rider_hint">Rider note, for example Kuya Jun, blue motorbike</string>
+    <string name="owner_orders_rider_send">Send out</string>
+    <string name="owner_orders_rider_skip">Skip</string>
+    <string name="owner_orders_rider_saving">Saving the rider note</string>
+    <string name="owner_orders_error_rider_too_long">Use 120 characters or fewer.</string>
+
+    <!-- Complete sheet -->
+    <string name="owner_orders_complete_title">Complete order</string>
+    <string name="owner_orders_complete_subtitle">%1$s · %2$s</string>
+    <string name="owner_orders_complete_total">Total</string>
+    <string name="owner_orders_complete_payment">Payment</string>
+    <string name="owner_orders_complete_collect">Collect %1$s in cash</string>
+    <string name="owner_orders_complete_cash_label">Cash received (optional)</string>
+    <string name="owner_orders_complete_charge_utang_instead">Put on utang instead</string>
+    <string name="owner_orders_complete_collect_cash_instead">Collect cash instead</string>
+    <string name="owner_orders_complete_after">After this order</string>
+    <string name="owner_orders_complete_credit_off">%1$s\'s credit is turned off. Collect cash instead.</string>
+    <string name="owner_orders_complete_over_limit">This order is %2$s over %1$s\'s credit limit. Collect cash instead, or raise the limit first.</string>
+    <string name="owner_orders_complete_already_paid">Already paid (demo). No real money moves.</string>
+    <string name="owner_orders_complete_saving">Completing the order</string>
+    <string name="owner_orders_complete_button_cash">Collected %1$s</string>
+    <string name="owner_orders_complete_button_utang">Charge %1$s to utang</string>
+    <string name="owner_orders_complete_button_demo">Complete order</string>
+    <string name="owner_orders_complete_confirm">Complete order</string>
+    <string name="owner_orders_confirm_complete_cash">collect %1$s for %2$s</string>
+    <string name="owner_orders_confirm_complete_cash_change">Cash received %1$s. Change to give back: %2$s.</string>
+    <string name="owner_orders_confirm_complete_cash_message">The order is marked paid in cash and its stock is deducted.</string>
+    <string name="owner_orders_confirm_complete_utang">put %1$s on %2$s\'s utang</string>
+    <string name="owner_orders_confirm_complete_utang_message">Their balance goes from %1$s to %2$s.</string>
+    <string name="owner_orders_confirm_complete_demo">complete %1$s</string>
+    <string name="owner_orders_confirm_complete_demo_message">The demo payment was already made. Stock is deducted.</string>
+
+    <!-- Order detail -->
+    <string name="owner_order_detail_title">Order</string>
+    <string name="owner_order_detail_loading">Loading the order</string>
+    <string name="owner_order_detail_placed">Placed %1$s</string>
+    <string name="owner_order_detail_customer">Customer</string>
+    <string name="owner_order_detail_call">Call</string>
+    <string name="owner_order_detail_text">Text</string>
+    <string name="owner_order_detail_no_phone_app">No phone app was found on this device.</string>
+    <string name="owner_order_detail_where">Where and when</string>
+    <string name="owner_order_detail_rider">Rider note</string>
+    <string name="owner_order_detail_items">Items</string>
+    <string name="owner_order_detail_payment">Payment</string>
+    <string name="owner_order_detail_progress">Progress</string>
+    <string name="owner_order_detail_more">More actions</string>
+    <string name="owner_order_detail_declined">Declined</string>
+    <string name="owner_order_detail_voided">Voided</string>
+    <string name="owner_order_detail_reason_note">%1$s: %2$s</string>
+    <string name="owner_order_detail_pay_method">Method</string>
+    <string name="owner_order_detail_pay_status">Status</string>
+    <string name="owner_order_detail_pay_ref">Reference</string>
+    <string name="owner_order_detail_pay_cash">Cash received</string>
+    <string name="owner_order_detail_pay_change">Change</string>
+</resources>

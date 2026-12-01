@@ -56,6 +56,9 @@ public final class BuyerHomeScreen {
 
         /** Starts a new, empty order. */
         void openNewOrder();
+
+        /** Opens the notification inbox (the bell). */
+        void openInbox();
     }
 
     private final FragmentBuyerHomeBinding binding;
@@ -93,6 +96,7 @@ public final class BuyerHomeScreen {
 
     private void setUp(LifecycleOwner owner) {
         binding.buyerHomeOrderButton.setOnClickListener(v -> host.openNewOrder());
+        binding.buyerHomeBell.setOnClickListener(v -> host.openInbox());
         binding.buyerHomeRetry.setOnClickListener(v -> viewModel.retry());
         viewModel.getState().observe(owner, this::render);
     }

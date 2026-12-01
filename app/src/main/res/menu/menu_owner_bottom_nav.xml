@@ -9,7 +9,7 @@
         android:icon="@drawable/ic_payments"
         android:title="@string/owner_nav_counter" />
     <item
-        android:id="@+id/ownerOrdersFragment"
+        android:id="@+id/navOwnerOrders"
         android:icon="@drawable/ic_receipt"
         android:title="@string/owner_nav_orders" />
     <item

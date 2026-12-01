@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/navOwnerOrders"
+    app:startDestination="@id/ownerOrdersFragment">
+
+    <fragment
+        android:id="@+id/ownerOrdersFragment"
+        android:name="com.h2ok.prannsss.app.ui.owner.orders.OwnerOrdersFragment"
+        android:label="@string/owner_orders_title">
+        <action
+            android:id="@+id/actionOwnerOrdersToDetail"
+            app:destination="@id/ownerOrderDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/ownerOrderDetailFragment"
+        android:name="com.h2ok.prannsss.app.ui.owner.orders.OwnerOrderDetailFragment"
+        android:label="@string/owner_order_detail_title">
+        <argument
+            android:name="orderId"
+            app:argType="string" />
+    </fragment>
+</navigation>

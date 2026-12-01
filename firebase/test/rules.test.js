@@ -7,7 +7,7 @@ const {
 } = require('@firebase/rules-unit-testing');
 const {
   doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, serverTimestamp, setLogLevel,
-  addDoc, increment, writeBatch, query, where, orderBy,
+  addDoc, increment, writeBatch, query, where, orderBy, deleteField,
 } = require('firebase/firestore');
 
 const PROJECT = 'demo-h2ok';
@@ -50,7 +50,7 @@ async function seedOwnerList() {
   await seed((db) => setDoc(doc(db, 'owners', OWNER_EMAIL), { name: 'Boss' }));
 }
 
-describe('H2OK Firestore rules v4', () => {
+describe('H2OK Firestore rules v5', () => {
   before(async () => {
     env = await initializeTestEnvironment({
       projectId: PROJECT,
@@ -1309,6 +1309,519 @@ describe('H2OK Firestore rules v4', () => {
     });
   });
 
+
+  describe('owner order handling (Stage 5)', () => {
+    const ord = (db, id) => doc(db, 'orders', id);
+    const note = (db, uid, id) => doc(db, 'users', uid, 'notifications', id);
+    const T = (n) => new Date(1760000000000 + n * 60000);
+    const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+    const PATH = {
+      delivery: ['PENDING', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'COMPLETED'],
+      fetch_refill: ['PENDING', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'COMPLETED'],
+      pickup: ['PENDING', 'ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'COMPLETED'],
+    };
+    // The history an order has when it has reached `status` along its path.
+    const history = (fulfilment, status) => PATH[fulfilment]
+      .slice(0, PATH[fulfilment].indexOf(status) + 1).map((s, i) => ({ status: s, at: T(i) }));
+    const orderDoc = (fulfilment, status, over = {}) => clean({
+      number: 'WR-0007', numberPending: false, channel: 'app', fulfilment, status,
+      paymentStatus: 'UNPAID', paymentMethod: 'CASH', isDemoPayment: false,
+      lines: [{ kind: 'refill', refId: 's1_t1', name: 'Round 5 gal', qty: 3, unitPrice: 4000 }],
+      subtotal: 12000, total: 12000, customerId: 'b1', customerName: 'Maria', buyerUid: 'b1',
+      deliveryFee: 0, fetchFee: 0, deposit: 0, borrowedGallons: 0,
+      createdAt: T(0), statusHistory: history(fulfilment, status), stockUsed: {}, ...over,
+    });
+    const put = (id, fulfilment, status, over = {}) =>
+      seed((db) => setDoc(ord(db, id), orderDoc(fulfilment, status, over)));
+    // The fields an owner step writes: the new status and one more history entry.
+    const stepPatch = (fulfilment, from, to, over = {}) => ({
+      status: to, statusHistory: [...history(fulfilment, from), { status: to, at: new Date() }], ...over,
+    });
+    const notice = (over = {}) => ({
+      title: 'Order accepted', body: 'WR-0007 is accepted.', orderId: 'o1', read: false,
+      createdAt: new Date(), ...over,
+    });
+    const nena = (over = {}) => ({
+      name: 'Maria', mobile: '+639171234567', address: '', landmark: '', creditEnabled: true,
+      creditLimit: 50000, balance: 30000, gallonsHeld: 0, totalSpent: 0, orderCount: 0,
+      createdAt: new Date(), ...over,
+    });
+
+    beforeEach(async () => {
+      await seedOwnerList();
+      await seed(async (db) => {
+        await setDoc(doc(db, 'customers', 'b1'), nena());
+        await setDoc(doc(db, 'customers', 'b2'), nena({ name: 'Other', creditEnabled: false, balance: 0 }));
+        await setDoc(doc(db, 'inventory', 'water'), { name: 'Water', unit: 'liters', onHandMilli: 500000 });
+      });
+    });
+
+    describe('status steps', () => {
+      for (const fulfilment of ['delivery', 'fetch_refill', 'pickup']) {
+        it(`every allowed step for ${fulfilment}`, async () => {
+          const path = PATH[fulfilment];
+          for (let i = 0; i < 3; i += 1) {
+            await put('o1', fulfilment, path[i]);
+            await assertSucceeds(updateDoc(ord(owner(), 'o1'), stepPatch(fulfilment, path[i], path[i + 1])));
+          }
+        });
+      }
+      it('the owner steps with the notification in the same batch', async () => {
+        await put('o1', 'delivery', 'PENDING');
+        const db = owner();
+        const b = writeBatch(db);
+        b.update(ord(db, 'o1'), stepPatch('delivery', 'PENDING', 'ACCEPTED'));
+        b.set(note(db, 'b1', 'n1'), notice());
+        await assertSucceeds(b.commit());
+      });
+      it('a buyer cannot accept or move an order', async () => {
+        await put('o1', 'delivery', 'PENDING');
+        await assertFails(updateDoc(ord(buyer('b1'), 'o1'), stepPatch('delivery', 'PENDING', 'ACCEPTED')));
+        await put('o1', 'delivery', 'ACCEPTED');
+        await assertFails(updateDoc(ord(buyer('b1'), 'o1'), stepPatch('delivery', 'ACCEPTED', 'PREPARING')));
+        await assertFails(updateDoc(ord(anon(), 'o1'), stepPatch('delivery', 'ACCEPTED', 'PREPARING')));
+      });
+      it('the owner cannot skip PREPARING', async () => {
+        await put('o1', 'delivery', 'PENDING');
+        await assertFails(updateDoc(ord(owner(), 'o1'), stepPatch('delivery', 'PENDING', 'PREPARING')));
+        await assertFails(updateDoc(ord(owner(), 'o1'), stepPatch('delivery', 'PENDING', 'OUT_FOR_DELIVERY')));
+        await put('o1', 'delivery', 'ACCEPTED');
+        await assertFails(updateDoc(ord(owner(), 'o1'), stepPatch('delivery', 'ACCEPTED', 'OUT_FOR_DELIVERY')));
+        await put('o1', 'pickup', 'ACCEPTED');
+        await assertFails(updateDoc(ord(owner(), 'o1'), stepPatch('pickup', 'ACCEPTED', 'READY_FOR_PICKUP')));
+      });
+      it('a pickup order cannot go out for delivery, a delivery cannot be ready for pickup', async () => {
+        await put('o1', 'pickup', 'PREPARING');
+        await assertFails(updateDoc(ord(owner(), 'o1'), stepPatch('pickup', 'PREPARING', 'OUT_FOR_DELIVERY')));
+        await put('o1', 'delivery', 'PREPARING');
+        await assertFails(updateDoc(ord(owner(), 'o1'), stepPatch('delivery', 'PREPARING', 'READY_FOR_PICKUP')));
+        await put('o1', 'fetch_refill', 'PREPARING');
+        await assertFails(updateDoc(ord(owner(), 'o1'), stepPatch('fetch_refill', 'PREPARING', 'READY_FOR_PICKUP')));
+      });
+      it('no step backwards, sideways or out of a final status', async () => {
+        await put('o1', 'delivery', 'PREPARING');
+        await assertFails(updateDoc(ord(owner(), 'o1'), stepPatch('delivery', 'PREPARING', 'ACCEPTED')));
+        await assertFails(updateDoc(ord(owner(), 'o1'), stepPatch('delivery', 'PREPARING', 'PENDING')));
+        await assertFails(updateDoc(ord(owner(), 'o1'), stepPatch('delivery', 'PREPARING', 'CANCELLED')));
+        await put('o1', 'delivery', 'PENDING', { status: 'CANCELLED', statusHistory: [{ status: 'PENDING', at: T(0) }, { status: 'CANCELLED', at: T(1) }] });
+        await assertFails(updateDoc(ord(owner(), 'o1'), {
+          status: 'ACCEPTED', statusHistory: [{ status: 'PENDING', at: T(0) }, { status: 'CANCELLED', at: T(1) }, { status: 'ACCEPTED', at: new Date() }],
+        }));
+      });
+      it('each step appends exactly one history entry with the new status', async () => {
+        await put('o1', 'delivery', 'PENDING');
+        const h = history('delivery', 'PENDING');
+        const at = new Date();
+        await assertFails(updateDoc(ord(owner(), 'o1'), { status: 'ACCEPTED', statusHistory: h }));
+        await assertFails(updateDoc(ord(owner(), 'o1'), { status: 'ACCEPTED', statusHistory: [...h, { status: 'ACCEPTED', at }, { status: 'ACCEPTED', at }] }));
+        await assertFails(updateDoc(ord(owner(), 'o1'), { status: 'ACCEPTED', statusHistory: [...h, { status: 'PREPARING', at }] }));
+        await assertFails(updateDoc(ord(owner(), 'o1'), { status: 'ACCEPTED', statusHistory: [{ status: 'ACCEPTED', at }] }));
+        await assertFails(updateDoc(ord(owner(), 'o1'), { status: 'ACCEPTED', statusHistory: [{ status: 'PENDING', at: T(9) }, { status: 'ACCEPTED', at }] }));
+        await assertFails(updateDoc(ord(owner(), 'o1'), { status: 'ACCEPTED', statusHistory: [...h, { status: 'ACCEPTED', at: 'now' }] }));
+        await assertFails(updateDoc(ord(owner(), 'o1'), { status: 'ACCEPTED', statusHistory: [...h, { status: 'ACCEPTED', at, by: 'me' }] }));
+        await assertSucceeds(updateDoc(ord(owner(), 'o1'), { status: 'ACCEPTED', statusHistory: [...h, { status: 'ACCEPTED', at }] }));
+      });
+      it('a step cannot change anything else', async () => {
+        for (const extra of [{ total: 1 }, { paymentStatus: 'PAID' }, { buyerUid: 'b2' }, { lines: [] },
+          { declineReason: 'OTHER' }, { number: 'WR-0099' }, { voidReason: 'OTHER' }, { stockUsed: { water: 1 } }]) {
+          await put('o1', 'delivery', 'PENDING');
+          await assertFails(updateDoc(ord(owner(), 'o1'), stepPatch('delivery', 'PENDING', 'ACCEPTED', extra)));
+        }
+      });
+      it('a rider note may be set only when going out for delivery', async () => {
+        await put('o1', 'delivery', 'PREPARING');
+        await assertSucceeds(updateDoc(ord(owner(), 'o1'), stepPatch('delivery', 'PREPARING', 'OUT_FOR_DELIVERY', { riderNote: 'Kuya Jun, blue motorbike' })));
+        await put('o1', 'delivery', 'ACCEPTED');
+        await assertFails(updateDoc(ord(owner(), 'o1'), stepPatch('delivery', 'ACCEPTED', 'PREPARING', { riderNote: 'x' })));
+        await put('o1', 'delivery', 'PREPARING');
+        await assertFails(updateDoc(ord(owner(), 'o1'), stepPatch('delivery', 'PREPARING', 'OUT_FOR_DELIVERY', { riderNote: 'x'.repeat(121) })));
+        await assertFails(updateDoc(ord(owner(), 'o1'), stepPatch('delivery', 'PREPARING', 'OUT_FOR_DELIVERY', { riderNote: 5 })));
+      });
+      it('walk-in sales are not stepped', async () => {
+        await seed((db) => setDoc(ord(db, 'w1'), orderDoc('pickup', 'PENDING', { channel: 'walk_in' })));
+        await assertFails(updateDoc(ord(owner(), 'w1'), stepPatch('pickup', 'PENDING', 'ACCEPTED')));
+      });
+    });
+
+    describe('decline', () => {
+      const decline = (over = {}) => ({
+        ...stepPatch('delivery', 'PENDING', 'DECLINED'), declineReason: 'OUT_OF_STOCK', ...over,
+      });
+      beforeEach(() => put('o1', 'delivery', 'PENDING'));
+      it('every reason works', async () => {
+        for (const r of ['OUT_OF_STOCK', 'NO_RIDER', 'OUTSIDE_AREA', 'STATION_CLOSED']) {
+          await put('o1', 'delivery', 'PENDING');
+          await assertSucceeds(updateDoc(ord(owner(), 'o1'), decline({ declineReason: r })));
+        }
+        await put('o1', 'delivery', 'PENDING');
+        await assertSucceeds(updateDoc(ord(owner(), 'o1'), decline({ declineReason: 'NO_RIDER', declineNote: 'All out today' })));
+      });
+      it('OTHER needs a note', async () => {
+        await assertFails(updateDoc(ord(owner(), 'o1'), decline({ declineReason: 'OTHER' })));
+        await assertFails(updateDoc(ord(owner(), 'o1'), decline({ declineReason: 'OTHER', declineNote: '' })));
+        await assertSucceeds(updateDoc(ord(owner(), 'o1'), decline({ declineReason: 'OTHER', declineNote: 'Water supply cut' })));
+      });
+      it('a decline without or with a bad reason or note is refused', async () => {
+        const { declineReason, ...none } = decline();
+        await assertFails(updateDoc(ord(owner(), 'o1'), none));
+        await assertFails(updateDoc(ord(owner(), 'o1'), decline({ declineReason: 'BORED' })));
+        await assertFails(updateDoc(ord(owner(), 'o1'), decline({ declineNote: 'x'.repeat(201) })));
+        await assertFails(updateDoc(ord(owner(), 'o1'), decline({ declineNote: 7 })));
+      });
+      it('only a PENDING order can be declined, and only by the owner', async () => {
+        await put('o1', 'delivery', 'ACCEPTED');
+        await assertFails(updateDoc(ord(owner(), 'o1'), {
+          ...stepPatch('delivery', 'ACCEPTED', 'DECLINED'), declineReason: 'OUT_OF_STOCK',
+        }));
+        await put('o1', 'delivery', 'PENDING');
+        await assertFails(updateDoc(ord(buyer('b1'), 'o1'), decline()));
+      });
+      it('the decline needs exactly one DECLINED history entry and changes nothing else', async () => {
+        await assertFails(updateDoc(ord(owner(), 'o1'), decline({ statusHistory: history('delivery', 'PENDING') })));
+        await assertFails(updateDoc(ord(owner(), 'o1'), decline({ total: 1 })));
+        await assertFails(updateDoc(ord(owner(), 'o1'), decline({ paymentStatus: 'PAID' })));
+      });
+      it('a decline can carry the buyer notification', async () => {
+        const db = owner();
+        const b = writeBatch(db);
+        b.update(ord(db, 'o1'), decline());
+        b.set(note(db, 'b1', 'n1'), notice({ title: 'Order declined' }));
+        await assertSucceeds(b.commit());
+      });
+    });
+
+    describe('rider note', () => {
+      it('is set on an ACCEPTED, PREPARING or OUT_FOR_DELIVERY delivery order, status untouched', async () => {
+        for (const s of ['ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY']) {
+          await put('o1', 'delivery', s);
+          await assertSucceeds(updateDoc(ord(owner(), 'o1'), { riderNote: 'Kuya Jun, blue motorbike' }));
+        }
+        await put('o1', 'fetch_refill', 'PREPARING');
+        await assertSucceeds(updateDoc(ord(owner(), 'o1'), { riderNote: 'Ate Lyn' }));
+      });
+      it('can be cleared', async () => {
+        await put('o1', 'delivery', 'PREPARING', { riderNote: 'Kuya Jun' });
+        await assertSucceeds(updateDoc(ord(owner(), 'o1'), { riderNote: deleteField() }));
+      });
+      it('is refused for pickup, PENDING, COMPLETED, too long, and for buyers', async () => {
+        await put('o1', 'pickup', 'PREPARING');
+        await assertFails(updateDoc(ord(owner(), 'o1'), { riderNote: 'x' }));
+        await put('o1', 'delivery', 'PENDING');
+        await assertFails(updateDoc(ord(owner(), 'o1'), { riderNote: 'x' }));
+        await put('o1', 'delivery', 'COMPLETED', { paymentStatus: 'PAID' });
+        await assertFails(updateDoc(ord(owner(), 'o1'), { riderNote: 'x' }));
+        await put('o1', 'delivery', 'PREPARING');
+        await assertFails(updateDoc(ord(owner(), 'o1'), { riderNote: 'x'.repeat(121) }));
+        await assertFails(updateDoc(ord(owner(), 'o1'), { riderNote: '' }));
+        await assertFails(updateDoc(ord(buyer('b1'), 'o1'), { riderNote: 'x' }));
+      });
+      it('changes nothing else: no status, no history', async () => {
+        await put('o1', 'delivery', 'PREPARING');
+        await assertFails(updateDoc(ord(owner(), 'o1'), { riderNote: 'x', status: 'OUT_FOR_DELIVERY' }));
+        await assertFails(updateDoc(ord(owner(), 'o1'), { riderNote: 'x', total: 1 }));
+        await assertFails(updateDoc(ord(owner(), 'o1'), { riderNote: 'x', paymentStatus: 'PAID' }));
+      });
+    });
+
+    describe('complete', () => {
+      const done = (fulfilment, over = {}) => ({
+        ...stepPatch(fulfilment, fulfilment === 'pickup' ? 'READY_FOR_PICKUP' : 'OUT_FOR_DELIVERY', 'COMPLETED'),
+        paymentStatus: 'PAID', paymentMethod: 'CASH', stockUsed: { water: 56700 }, ...over,
+      });
+      const ready = (fulfilment) => (fulfilment === 'pickup' ? 'READY_FOR_PICKUP' : 'OUT_FOR_DELIVERY');
+
+      it('a cash order completes as PAID for every fulfilment', async () => {
+        for (const f of ['delivery', 'fetch_refill', 'pickup']) {
+          await put('o1', f, ready(f));
+          await assertSucceeds(updateDoc(ord(owner(), 'o1'), done(f)));
+        }
+      });
+      it('a cash order with cash received and change', async () => {
+        await put('o1', 'delivery', 'OUT_FOR_DELIVERY');
+        await assertSucceeds(updateDoc(ord(owner(), 'o1'), done('delivery', { cashReceived: 20000, change: 8000 })));
+        await put('o1', 'delivery', 'OUT_FOR_DELIVERY');
+        await assertFails(updateDoc(ord(owner(), 'o1'), done('delivery', { cashReceived: 20000, change: 7000 })));
+        await assertFails(updateDoc(ord(owner(), 'o1'), done('delivery', { cashReceived: 20000 })));
+        await assertFails(updateDoc(ord(owner(), 'o1'), done('delivery', { cashReceived: 12000, change: -0.5 })));
+        await assertFails(updateDoc(ord(owner(), 'o1'), done('delivery', { cashReceived: 10000, change: -2000 })));
+      });
+      it('completing UNPAID is refused', async () => {
+        await put('o1', 'delivery', 'OUT_FOR_DELIVERY');
+        await assertFails(updateDoc(ord(owner(), 'o1'), done('delivery', { paymentStatus: 'UNPAID' })));
+        const { paymentStatus, paymentMethod, ...bare } = done('delivery');
+        await assertFails(updateDoc(ord(owner(), 'o1'), bare));
+        await assertFails(updateDoc(ord(owner(), 'o1'), done('delivery', { paymentStatus: 'REFUNDED' })));
+      });
+      it('only from the handover status, with one COMPLETED history entry, by the owner', async () => {
+        await put('o1', 'delivery', 'PREPARING');
+        await assertFails(updateDoc(ord(owner(), 'o1'), { ...done('delivery'), statusHistory: [...history('delivery', 'PREPARING'), { status: 'COMPLETED', at: new Date() }] }));
+        await put('o1', 'pickup', 'OUT_FOR_DELIVERY', { statusHistory: [...history('pickup', 'PREPARING'), { status: 'OUT_FOR_DELIVERY', at: T(3) }] });
+        await assertFails(updateDoc(ord(owner(), 'o1'), done('pickup')));
+        await put('o1', 'delivery', 'OUT_FOR_DELIVERY');
+        await assertFails(updateDoc(ord(owner(), 'o1'), done('delivery', { statusHistory: history('delivery', 'OUT_FOR_DELIVERY') })));
+        await assertFails(updateDoc(ord(buyer('b1'), 'o1'), done('delivery')));
+      });
+      it('completion cannot change the total, lines, buyer or the method on a demo order', async () => {
+        for (const extra of [{ total: 1 }, { subtotal: 1 }, { buyerUid: 'b2' }, { lines: [] }, { deposit: 1 }]) {
+          await put('o1', 'delivery', 'OUT_FOR_DELIVERY');
+          await assertFails(updateDoc(ord(owner(), 'o1'), done('delivery', extra)));
+        }
+        await put('o1', 'delivery', 'OUT_FOR_DELIVERY', {
+          paymentStatus: 'PAID', paymentMethod: 'GCASH', isDemoPayment: true, paymentRef: 'GC-DEMO-ABCD',
+        });
+        await assertFails(updateDoc(ord(owner(), 'o1'), done('delivery', { paymentMethod: 'CASH' })));
+        await assertFails(updateDoc(ord(owner(), 'o1'), done('delivery', { paymentMethod: 'GCASH', paymentStatus: 'ON_CREDIT' })));
+        await assertFails(updateDoc(ord(owner(), 'o1'), done('delivery', { paymentMethod: 'GCASH', paymentStatus: 'UNPAID' })));
+      });
+      it('a demo e-wallet order stays PAID', async () => {
+        await put('o1', 'delivery', 'OUT_FOR_DELIVERY', {
+          paymentStatus: 'PAID', paymentMethod: 'MAYA', isDemoPayment: true, paymentRef: 'MY-DEMO-ABCD',
+        });
+        await assertSucceeds(updateDoc(ord(owner(), 'o1'), {
+          ...stepPatch('delivery', 'OUT_FOR_DELIVERY', 'COMPLETED'), stockUsed: { water: 56700 },
+        }));
+      });
+
+      describe('utang', () => {
+        beforeEach(() => put('o1', 'delivery', 'OUT_FOR_DELIVERY', { paymentMethod: 'UTANG' }));
+        const credit = (over = {}) => ({
+          customerId: 'b1', type: 'charge', amount: 12000, orderId: 'o1', at: new Date(), ...over,
+        });
+        const utangBatch = (db, { bump = 12000, patch = {}, withLedger = true } = {}) => {
+          const b = writeBatch(db);
+          b.update(ord(db, 'o1'), done('delivery', { paymentStatus: 'ON_CREDIT', paymentMethod: 'UTANG', ...patch }));
+          if (withLedger) b.set(doc(collection(db, 'creditLedger')), credit());
+          b.update(doc(db, 'customers', 'b1'), {
+            balance: increment(bump), totalSpent: increment(12000), orderCount: increment(1),
+          });
+          return b;
+        };
+        it('charges the balance within the limit', async () => {
+          await assertSucceeds(utangBatch(owner()).commit());
+        });
+        it('exactly at the limit is fine', async () => {
+          await seed((db) => setDoc(doc(db, 'customers', 'b1'), nena({ balance: 38000 })));
+          await assertSucceeds(utangBatch(owner()).commit());
+        });
+        it('over the limit is refused', async () => {
+          await seed((db) => setDoc(doc(db, 'customers', 'b1'), nena({ balance: 38001 })));
+          await assertFails(utangBatch(owner()).commit());
+        });
+        it('credit switched off is refused', async () => {
+          await seed((db) => setDoc(doc(db, 'customers', 'b1'), nena({ creditEnabled: false, balance: 0 })));
+          await assertFails(utangBatch(owner()).commit());
+        });
+        it('the balance must rise by exactly the total in the same batch', async () => {
+          await assertFails(utangBatch(owner(), { bump: 11999 }).commit());
+          await assertFails(utangBatch(owner(), { bump: 0 }).commit());
+          const db = owner();
+          const alone = writeBatch(db);
+          alone.update(ord(db, 'o1'), done('delivery', { paymentStatus: 'ON_CREDIT', paymentMethod: 'UTANG' }));
+          await assertFails(alone.commit());
+        });
+        it('ON_CREDIT with cash fields, or on a PAID demo order, is refused', async () => {
+          await assertFails(utangBatch(owner(), { patch: { cashReceived: 12000, change: 0 } }).commit());
+          await assertFails(utangBatch(owner(), { patch: { paymentMethod: 'CASH' } }).commit());
+        });
+        it('utang for an order whose customer record is missing is refused', async () => {
+          await put('o1', 'delivery', 'OUT_FOR_DELIVERY', { customerId: 'ghost' });
+          await assertFails(utangBatch(owner()).commit());
+        });
+      });
+
+      it('the full completion batch: order, stock, inventory, container lend and customer totals', async () => {
+        await put('o1', 'delivery', 'OUT_FOR_DELIVERY', { borrowedGallons: 1, deposit: 15000, total: 27000 });
+        const db = owner();
+        const b = writeBatch(db);
+        b.update(ord(db, 'o1'), done('delivery'));
+        b.set(doc(collection(db, 'stockMovements')), { itemId: 'water', type: 'sale', qtyMilli: -56700, note: 'Order WR-0007', at: new Date() });
+        b.update(doc(db, 'inventory', 'water'), { onHandMilli: increment(-56700) });
+        b.set(doc(collection(db, 'containerLedger')), { customerId: 'b1', type: 'lend', qty: 1, deposit: 15000, orderId: 'o1', at: new Date() });
+        b.update(doc(db, 'customers', 'b1'), { gallonsHeld: increment(1), totalSpent: increment(27000), orderCount: increment(1) });
+        b.set(note(db, 'b1', 'n1'), notice({ title: 'Order delivered' }));
+        await assertSucceeds(b.commit());
+      });
+    });
+
+    describe('void an app order', () => {
+      const voidPatch = (over = {}) => ({
+        status: 'VOIDED', voidReason: 'WRONG_ITEM', voidNote: '', voidedAt: new Date(),
+        statusHistory: [...history('delivery', 'COMPLETED'), { status: 'VOIDED', at: new Date() }], ...over,
+      });
+      it('the owner voids a completed cash app order with the gallon return and a notification', async () => {
+        await put('o1', 'delivery', 'COMPLETED', { paymentStatus: 'PAID', borrowedGallons: 1, deposit: 15000, total: 27000 });
+        await seed((db) => setDoc(doc(db, 'customers', 'b1'), nena({ gallonsHeld: 1, totalSpent: 27000, orderCount: 1 })));
+        const db = owner();
+        const b = writeBatch(db);
+        b.update(ord(db, 'o1'), voidPatch());
+        b.set(doc(collection(db, 'containerLedger')), { customerId: 'b1', type: 'return', qty: 1, deposit: 15000, orderId: 'o1', at: new Date() });
+        b.update(doc(db, 'customers', 'b1'), { gallonsHeld: increment(-1), totalSpent: increment(-27000), orderCount: increment(-1) });
+        b.set(note(db, 'b1', 'n1'), notice({ title: 'Order voided' }));
+        await assertSucceeds(b.commit());
+      });
+      it('an utang app order must take its total off the balance in the same batch', async () => {
+        await put('o1', 'delivery', 'COMPLETED', { paymentStatus: 'ON_CREDIT', paymentMethod: 'UTANG' });
+        const db = owner();
+        const bad = writeBatch(db);
+        bad.update(ord(db, 'o1'), voidPatch());
+        await assertFails(bad.commit());
+        const good = writeBatch(db);
+        good.update(ord(db, 'o1'), voidPatch());
+        good.update(doc(db, 'customers', 'b1'), { balance: increment(-12000) });
+        await assertSucceeds(good.commit());
+      });
+      it('buyers cannot void, and only a completed order can be voided', async () => {
+        await put('o1', 'delivery', 'COMPLETED', { paymentStatus: 'PAID' });
+        await assertFails(updateDoc(ord(buyer('b1'), 'o1'), voidPatch()));
+        await put('o1', 'delivery', 'OUT_FOR_DELIVERY');
+        await assertFails(updateDoc(ord(owner(), 'o1'), {
+          ...voidPatch(), statusHistory: [...history('delivery', 'OUT_FOR_DELIVERY'), { status: 'VOIDED', at: new Date() }],
+        }));
+      });
+    });
+
+    describe('users/{uid}/notifications', () => {
+      beforeEach(async () => {
+        await put('o1', 'delivery', 'PENDING');
+        await put('o2', 'delivery', 'PENDING', { buyerUid: 'b2', customerId: 'b2', number: 'WR-0008' });
+        await seed(async (db) => {
+          await setDoc(note(db, 'b1', 'n1'), notice({ createdAt: T(5) }));
+          await setDoc(note(db, 'b2', 'n9'), notice({ orderId: 'o2', createdAt: T(5) }));
+        });
+      });
+      const accept = (db, id = 'o1') => stepPatch('delivery', 'PENDING', 'ACCEPTED');
+      const withNotice = async (uid, data, orderId = 'o1') => {
+        const db = owner();
+        const b = writeBatch(db);
+        b.update(ord(db, orderId), accept());
+        b.set(note(db, uid, 'new1'), data);
+        return b.commit();
+      };
+
+      it('the owner creates it with the status change of that buyer\'s order', async () => {
+        await assertSucceeds(withNotice('b1', notice()));
+      });
+      it('a notification for another buyer\'s order is refused', async () => {
+        await assertFails(withNotice('b2', notice({ orderId: 'o1' })));
+        await assertFails(withNotice('b1', notice({ orderId: 'o2' }), 'o1'));
+      });
+      it('a notification with no status change of the order in the same commit is refused', async () => {
+        await assertFails(setDoc(note(owner(), 'b1', 'new1'), notice()));
+        const db = owner();
+        const b = writeBatch(db);
+        b.update(ord(db, 'o1'), { riderNote: 'x' }); // not a status change
+        b.set(note(db, 'b1', 'new1'), notice());
+        await assertFails(b.commit());
+      });
+      it('a notification for a missing order is refused', async () => {
+        await assertFails(withNotice('b1', notice({ orderId: 'nope' })));
+      });
+      it('shape: unread, known keys, title and time required', async () => {
+        await assertFails(withNotice('b1', notice({ read: true })));
+        await assertFails(withNotice('b1', notice({ extra: 1 })));
+        await assertFails(withNotice('b1', notice({ title: '' })));
+        await assertFails(withNotice('b1', notice({ title: 'x'.repeat(101) })));
+        await assertFails(withNotice('b1', notice({ body: 5 })));
+        await assertFails(withNotice('b1', notice({ createdAt: 'now' })));
+        const { orderId, ...noOrder } = notice();
+        await assertFails(withNotice('b1', noOrder));
+      });
+      it('a buyer cannot create notifications, not even their own', async () => {
+        await assertFails(setDoc(note(buyer('b1'), 'b1', 'x'), notice()));
+        const db = buyer('b1');
+        const b = writeBatch(db);
+        b.update(ord(db, 'o1'), { status: 'CANCELLED', cancelledAt: new Date(), statusHistory: [...history('delivery', 'PENDING'), { status: 'CANCELLED', at: new Date() }] });
+        b.set(note(db, 'b1', 'x'), notice());
+        await assertFails(b.commit());
+        await assertFails(setDoc(note(anon(), 'b1', 'x'), notice()));
+      });
+      it('a buyer reads their own notifications, not another buyer\'s, and the owner cannot list them', async () => {
+        await assertSucceeds(getDoc(note(buyer('b1'), 'b1', 'n1')));
+        await assertSucceeds(getDocs(query(collection(buyer('b1'), 'users', 'b1', 'notifications'), orderBy('createdAt', 'desc'))));
+        await assertSucceeds(getDocs(query(collection(buyer('b1'), 'users', 'b1', 'notifications'), where('read', '==', false))));
+        await assertFails(getDoc(note(buyer('b1'), 'b2', 'n9')));
+        await assertFails(getDocs(collection(buyer('b1'), 'users', 'b2', 'notifications')));
+        await assertFails(getDoc(note(anon(), 'b1', 'n1')));
+        await assertFails(getDoc(note(owner(), 'b1', 'n1')));
+      });
+      it('a buyer marks their own notification as read', async () => {
+        await assertSucceeds(updateDoc(note(buyer('b1'), 'b1', 'n1'), { read: true }));
+      });
+      it('a buyer marks all as read in one batch', async () => {
+        await seed((db) => setDoc(note(db, 'b1', 'n2'), notice({ createdAt: T(6) })));
+        const db = buyer('b1');
+        const b = writeBatch(db);
+        b.update(note(db, 'b1', 'n1'), { read: true });
+        b.update(note(db, 'b1', 'n2'), { read: true });
+        await assertSucceeds(b.commit());
+      });
+      it('marking someone else\'s notification is refused', async () => {
+        await assertFails(updateDoc(note(buyer('b1'), 'b2', 'n9'), { read: true }));
+        await assertFails(updateDoc(note(owner(), 'b1', 'n1'), { read: true }));
+        await assertFails(updateDoc(note(anon(), 'b1', 'n1'), { read: true }));
+      });
+      it('a buyer cannot change anything but read false to true', async () => {
+        await assertFails(updateDoc(note(buyer('b1'), 'b1', 'n1'), { title: 'Free water' }));
+        await assertFails(updateDoc(note(buyer('b1'), 'b1', 'n1'), { body: 'x' }));
+        await assertFails(updateDoc(note(buyer('b1'), 'b1', 'n1'), { orderId: 'o2' }));
+        await assertFails(updateDoc(note(buyer('b1'), 'b1', 'n1'), { read: true, title: 'Free water' }));
+        await assertFails(updateDoc(note(buyer('b1'), 'b1', 'n1'), { read: 'yes' }));
+        await assertFails(updateDoc(note(buyer('b1'), 'b1', 'n1'), { createdAt: new Date() }));
+        await seed((db) => setDoc(note(db, 'b1', 'n3'), notice({ read: true })));
+        await assertFails(updateDoc(note(buyer('b1'), 'b1', 'n3'), { read: false }));
+      });
+      it('nobody deletes a notification', async () => {
+        await assertFails(deleteDoc(note(buyer('b1'), 'b1', 'n1')));
+        await assertFails(deleteDoc(note(owner(), 'b1', 'n1')));
+      });
+    });
+
+    describe('containerLedger', () => {
+      const entry = (over = {}) => ({
+        customerId: 'b1', type: 'lend', qty: 1, deposit: 15000, orderId: 'o1', at: new Date(), ...over,
+      });
+      it('the owner creates lend and return entries', async () => {
+        await assertSucceeds(addDoc(collection(owner(), 'containerLedger'), entry()));
+        await assertSucceeds(addDoc(collection(owner(), 'containerLedger'), entry({ type: 'return' })));
+        const { deposit, orderId, ...bare } = entry();
+        await assertSucceeds(addDoc(collection(owner(), 'containerLedger'), bare));
+      });
+      it('quantity must be a whole number above zero', async () => {
+        for (const qty of [0, -1, 1.5, '1']) {
+          await assertFails(addDoc(collection(owner(), 'containerLedger'), entry({ qty })));
+        }
+      });
+      it('type, keys, deposit and time are checked', async () => {
+        await assertFails(addDoc(collection(owner(), 'containerLedger'), entry({ type: 'sell' })));
+        await assertFails(addDoc(collection(owner(), 'containerLedger'), entry({ extra: 1 })));
+        await assertFails(addDoc(collection(owner(), 'containerLedger'), entry({ deposit: -1 })));
+        await assertFails(addDoc(collection(owner(), 'containerLedger'), entry({ customerId: '' })));
+        await assertFails(addDoc(collection(owner(), 'containerLedger'), entry({ at: 'now' })));
+      });
+      it('buyers cannot write or read it; entries are never edited or deleted', async () => {
+        await assertFails(addDoc(collection(buyer('b1'), 'containerLedger'), entry()));
+        await assertFails(addDoc(collection(anon(), 'containerLedger'), entry()));
+        await seed((db) => setDoc(doc(db, 'containerLedger', 'e1'), entry()));
+        await assertFails(getDoc(doc(buyer('b1'), 'containerLedger', 'e1')));
+        await assertSucceeds(getDoc(doc(owner(), 'containerLedger', 'e1')));
+        await assertFails(updateDoc(doc(owner(), 'containerLedger', 'e1'), { qty: 2 }));
+        await assertFails(deleteDoc(doc(owner(), 'containerLedger', 'e1')));
+      });
+    });
+
+    describe('customers.gallonsHeld', () => {
+      it('goes up and back down, but never below zero', async () => {
+        await assertSucceeds(updateDoc(doc(owner(), 'customers', 'b1'), { gallonsHeld: increment(2) }));
+        await assertSucceeds(updateDoc(doc(owner(), 'customers', 'b1'), { gallonsHeld: increment(-2) }));
+        await assertFails(updateDoc(doc(owner(), 'customers', 'b1'), { gallonsHeld: increment(-1) }));
+        await assertFails(updateDoc(doc(owner(), 'customers', 'b1'), { gallonsHeld: -1 }));
+        await assertFails(updateDoc(doc(owner(), 'customers', 'b1'), { gallonsHeld: 1.5 }));
+      });
+      it('a buyer still cannot change it', async () => {
+        await assertFails(updateDoc(doc(buyer('b1'), 'customers', 'b1'), { gallonsHeld: 5 }));
+      });
+    });
+  });
 
   describe('default deny', () => {
     it('unknown collection denied for buyer, owner and anonymous', async () => {

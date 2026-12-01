@@ -1,8 +1,9 @@
 rules_version = '2';
 
-// H2OK Firestore security rules v4 (Stage 1: accounts and profiles; Stage 2: catalog and stock;
+// H2OK Firestore security rules v5 (Stage 1: accounts and profiles; Stage 2: catalog and stock;
 // Stage 3: counter sales, customers, credit ledger, order counter; Stage 4: buyer app orders,
-// buyer counter transactions, delivery slots).
+// buyer counter transactions, delivery slots; Stage 5: owner order handling, buyer notifications,
+// container ledger).
 // Spark plan: no Cloud Functions, so these rules are the only server-side protection.
 // Anything not matched below is denied by default.
 service cloud.firestore {
@@ -132,6 +133,42 @@ service cloud.firestore {
 
       allow delete: if isSelf(uid);
 
+      // ---------- users/{uid}/notifications (Stage 5) ----------
+      // The owner writes a buyer's notification in the same commit that changes that buyer's order
+      // (the status must differ before and after). The buyer reads their own and may only flip
+      // read from false to true. Nobody deletes.
+      match /notifications/{nid} {
+        function orderPathOf(oid) {
+          return /databases/$(database)/documents/orders/$(oid);
+        }
+
+        function validNotice(d) {
+          return d.keys().hasOnly(['title', 'body', 'orderId', 'read', 'createdAt'])
+            && d.keys().hasAll(['title', 'body', 'orderId', 'read', 'createdAt'])
+            && d.title is string && d.title.size() > 0 && d.title.size() <= 100
+            && d.body is string && d.body.size() <= 500
+            && d.orderId is string && d.orderId.size() > 0
+            && d.read == false
+            && d.createdAt is timestamp;
+        }
+
+        function changesBuyersOrder(d) {
+          return existsAfter(orderPathOf(d.orderId))
+            && getAfter(orderPathOf(d.orderId)).data.get('buyerUid', null) == uid
+            && get(orderPathOf(d.orderId)).data.status
+                 != getAfter(orderPathOf(d.orderId)).data.status;
+        }
+
+        allow read: if isSelf(uid);
+        allow create: if isOwner() && validNotice(request.resource.data)
+          && changesBuyersOrder(request.resource.data);
+        allow update: if isSelf(uid)
+          && resource.data.read == false
+          && request.resource.data.read == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+        allow delete: if false;
+      }
+
       match /addresses/{id} {
         function validAddress(d) {
           return d.keys().hasOnly(['line', 'barangay', 'city', 'landmark', 'isDefault', 'createdAt'])
@@ -212,6 +249,7 @@ service cloud.firestore {
           && n.balance is int
           && n.totalSpent is int && n.totalSpent >= 0
           && n.orderCount is int && n.orderCount >= 0
+          && (!('gallonsHeld' in n) || (n.gallonsHeld is int && n.gallonsHeld >= 0))
           && (n.balance <= o.balance || (n.creditEnabled == true && n.balance <= n.creditLimit));
       }
 
@@ -473,7 +511,7 @@ service cloud.firestore {
       // more status history entry. Nothing else may change. An utang order must also take its
       // total back off the customer's balance in the same batch.
       function validVoid(o, n) {
-        return o.status == 'COMPLETED' && o.channel == 'walk_in'
+        return o.status == 'COMPLETED' && o.channel in ['walk_in', 'app']
           && n.status == 'VOIDED'
           && n.diff(o).affectedKeys()
                .hasOnly(['status', 'voidReason', 'voidNote', 'voidedAt', 'statusHistory'])
@@ -601,6 +639,102 @@ service cloud.firestore {
           && n.statusHistory[n.statusHistory.size() - 1].at is timestamp;
       }
 
+      // ----- Stage 5: the owner handles app orders (spec section 5) -----
+
+      // The history gains exactly one entry, with the new status, and the earlier ones stay as
+      // they were.
+      function historyAppendedWith(o, n, st) {
+        return n.statusHistory is list
+          && n.statusHistory.size() == o.statusHistory.size() + 1
+          && n.statusHistory[0:o.statusHistory.size()] == o.statusHistory
+          && n.statusHistory[n.statusHistory.size() - 1].keys().hasOnly(['status', 'at'])
+          && n.statusHistory[n.statusHistory.size() - 1].status == st
+          && n.statusHistory[n.statusHistory.size() - 1].at is timestamp;
+      }
+
+      function riderNoteOk(n) {
+        return !('riderNote' in n)
+          || (n.riderNote is string && n.riderNote.size() > 0 && n.riderNote.size() <= 120);
+      }
+
+      // PENDING -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY (delivery, fetch & refill) or
+      // READY_FOR_PICKUP (pickup). PREPARING can never be skipped.
+      function stepAllowed(o, n) {
+        return (o.status == 'PENDING' && n.status == 'ACCEPTED')
+          || (o.status == 'ACCEPTED' && n.status == 'PREPARING')
+          || (o.status == 'PREPARING'
+              && n.status == (o.fulfilment == 'pickup' ? 'READY_FOR_PICKUP' : 'OUT_FOR_DELIVERY'));
+      }
+
+      // A plain step changes the status and history; going out for delivery may also set the
+      // rider note.
+      function validOwnerStep(o, n) {
+        return o.channel == 'app'
+          && stepAllowed(o, n)
+          && n.diff(o).affectedKeys().hasOnly(['status', 'statusHistory', 'riderNote'])
+          && (!n.diff(o).affectedKeys().hasAny(['riderNote'])
+              || (n.status == 'OUT_FOR_DELIVERY' && riderNoteOk(n)))
+          && historyAppendedWith(o, n, n.status);
+      }
+
+      // PENDING -> DECLINED with a reason (and a note, required for OTHER).
+      function validDecline(o, n) {
+        return o.channel == 'app' && o.status == 'PENDING' && n.status == 'DECLINED'
+          && n.diff(o).affectedKeys()
+               .hasOnly(['status', 'statusHistory', 'declineReason', 'declineNote'])
+          && n.declineReason in ['OUT_OF_STOCK', 'NO_RIDER', 'OUTSIDE_AREA', 'STATION_CLOSED', 'OTHER']
+          && (!('declineNote' in n) || (n.declineNote is string && n.declineNote.size() <= 200))
+          && (n.declineReason != 'OTHER' || ('declineNote' in n && n.declineNote.size() > 0))
+          && historyAppendedWith(o, n, 'DECLINED');
+      }
+
+      // The rider note changes only itself: no status change, no history entry.
+      function validRiderNote(o, n) {
+        return o.channel == 'app' && o.fulfilment != 'pickup'
+          && o.status in ['ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY']
+          && n.diff(o).affectedKeys().hasOnly(['riderNote'])
+          && riderNoteOk(n);
+      }
+
+      // A demo e-wallet order stays PAID as it is.
+      function settledDemo(o, n) {
+        return o.paymentStatus == 'PAID' && n.paymentStatus == 'PAID'
+          && n.paymentMethod == o.paymentMethod
+          && !n.diff(o).affectedKeys().hasAny(['cashReceived', 'change']);
+      }
+
+      // Cash: PAID, method CASH, and the optional cash received minus change equals the total.
+      function settledCash(o, n) {
+        return o.paymentStatus == 'UNPAID' && n.paymentMethod == 'CASH'
+          && (('cashReceived' in n) == ('change' in n))
+          && (!('cashReceived' in n)
+              || (n.cashReceived is int && n.change is int && n.change >= 0
+                  && n.cashReceived - n.change == n.total));
+      }
+
+      // Utang: ON_CREDIT, and the customer's balance rises by the total in the same commit, with
+      // credit on and within the limit (as at the counter).
+      function settledUtang(o, n) {
+        return o.paymentStatus == 'UNPAID' && n.paymentStatus == 'ON_CREDIT'
+          && n.paymentMethod == 'UTANG'
+          && !('cashReceived' in n)
+          && utangApplied(n);
+      }
+
+      // OUT_FOR_DELIVERY / READY_FOR_PICKUP -> COMPLETED, with the payment settled (never UNPAID).
+      function validAppComplete(o, n) {
+        return o.channel == 'app'
+          && o.status == (o.fulfilment == 'pickup' ? 'READY_FOR_PICKUP' : 'OUT_FOR_DELIVERY')
+          && n.status == 'COMPLETED'
+          && n.diff(o).affectedKeys().hasOnly(['status', 'statusHistory', 'paymentStatus',
+               'paymentMethod', 'cashReceived', 'change', 'stockUsed'])
+          && historyAppendedWith(o, n, 'COMPLETED')
+          && (!('stockUsed' in n) || n.stockUsed is map)
+          && (o.isDemoPayment == true
+              ? settledDemo(o, n)
+              : (n.paymentStatus == 'PAID' ? settledCash(o, n) : settledUtang(o, n)));
+      }
+
       // A pending OFF- number may be replaced by a real WR- number, and nothing else changes.
       function validNumberAssign(o, n) {
         return o.numberPending == true
@@ -617,7 +751,11 @@ service cloud.firestore {
         || (isOwner() && validWalkInSale(request.resource.data));
       allow update: if (isOwner()
           && (validVoid(resource.data, request.resource.data)
-              || validNumberAssign(resource.data, request.resource.data)))
+              || validNumberAssign(resource.data, request.resource.data)
+              || validOwnerStep(resource.data, request.resource.data)
+              || validDecline(resource.data, request.resource.data)
+              || validAppComplete(resource.data, request.resource.data)
+              || validRiderNote(resource.data, request.resource.data)))
         || (signedIn() && validBuyerCancel(resource.data, request.resource.data));
       allow delete: if false;
     }
@@ -651,6 +789,26 @@ service cloud.firestore {
       allow read: if isOwner();
       allow create: if isOwner() && validEntry(request.resource.data)
         && chargeAllowed(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // ---------- containerLedger (Stage 5: borrowed gallons; owner only) ----------
+    // A lend when an order with borrowed gallons is completed, a return when it is voided (or, in
+    // Stage 7, when the customer brings gallons back). Entries are never edited or deleted.
+    match /containerLedger/{id} {
+      function validContainerEntry(d) {
+        return d.keys().hasOnly(['customerId', 'type', 'qty', 'deposit', 'orderId', 'at'])
+          && d.keys().hasAll(['customerId', 'type', 'qty', 'at'])
+          && d.customerId is string && d.customerId.size() > 0
+          && d.type in ['lend', 'return']
+          && d.qty is int && d.qty > 0
+          && (!('deposit' in d) || (d.deposit is int && d.deposit >= 0))
+          && (!('orderId' in d) || (d.orderId is string && d.orderId.size() > 0))
+          && d.at is timestamp;
+      }
+
+      allow read: if isOwner();
+      allow create: if isOwner() && validContainerEntry(request.resource.data);
       allow update, delete: if false;
     }
 

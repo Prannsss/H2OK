@@ -5,6 +5,7 @@ import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.h2ok.prannsss.app.R;
@@ -40,6 +41,17 @@ public final class BuyerNavigator {
      */
     public static void openTracking(@NonNull Fragment from, @NonNull String orderId) {
         NavHostFragment.findNavController(Objects.requireNonNull(from, "from"))
+                .navigate(R.id.actionGlobalTracking, trackingArgs(orderId));
+    }
+
+    /**
+     * Opens the tracking screen of an order from a notification tap.
+     *
+     * @param controller the buyer graph's controller, required
+     * @param orderId the order to track, required
+     */
+    public static void openTracking(@NonNull NavController controller, @NonNull String orderId) {
+        Objects.requireNonNull(controller, "controller")
                 .navigate(R.id.actionGlobalTracking, trackingArgs(orderId));
     }
 

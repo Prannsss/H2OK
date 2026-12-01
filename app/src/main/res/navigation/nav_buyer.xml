@@ -10,6 +10,12 @@
 
     <include app:graph="@navigation/nav_buyer_order" />
 
+    <include app:graph="@navigation/nav_buyer_inbox" />
+
+    <action
+        android:id="@+id/actionGlobalInbox"
+        app:destination="@id/navBuyerInbox" />
+
     <action
         android:id="@+id/actionGlobalNewOrder"
         app:destination="@id/navBuyerOrder" />

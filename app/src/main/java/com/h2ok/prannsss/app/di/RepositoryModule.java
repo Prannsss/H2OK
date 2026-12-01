@@ -5,6 +5,7 @@ import com.h2ok.prannsss.app.data.firebase.FirestoreAddressRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreCatalogRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreCustomerRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreInventoryRepository;
+import com.h2ok.prannsss.app.data.firebase.FirestoreNotificationRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreOrderRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreStationRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreUserRepository;
@@ -13,6 +14,7 @@ import com.h2ok.prannsss.app.data.repo.AuthRepository;
 import com.h2ok.prannsss.app.data.repo.CatalogRepository;
 import com.h2ok.prannsss.app.data.repo.CustomerRepository;
 import com.h2ok.prannsss.app.data.repo.InventoryRepository;
+import com.h2ok.prannsss.app.data.repo.NotificationRepository;
 import com.h2ok.prannsss.app.data.repo.OrderRepository;
 import com.h2ok.prannsss.app.data.repo.StationRepository;
 import com.h2ok.prannsss.app.data.repo.UserRepository;
@@ -63,6 +65,11 @@ public abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract OrderRepository bindOrder(FirestoreOrderRepository impl);
+
+    /** Binds the buyer's notification inbox. */
+    @Binds
+    @Singleton
+    abstract NotificationRepository bindNotification(FirestoreNotificationRepository impl);
 
     /** Binds customers. */
     @Binds
