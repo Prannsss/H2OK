@@ -9,7 +9,11 @@ import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.core.Callback;
 import com.h2ok.prannsss.app.core.Result;
 import com.h2ok.prannsss.app.data.repo.StationRepository;
+import com.h2ok.prannsss.app.domain.model.DeliverySlot;
 import com.h2ok.prannsss.app.domain.model.StationSettings;
+import com.h2ok.prannsss.app.domain.order.SlotRules;
+
+import java.util.List;
 
 /** In-memory {@link StationRepository}; starts with no settings document. */
 public class FakeStationRepository implements StationRepository {
@@ -64,6 +68,26 @@ public class FakeStationRepository implements StationRepository {
         if (current == null || !current.isSuccess()) {
             live.setValue(Result.success(StationSettings.defaults()));
         }
+        callback.onResult(Result.success(null));
+    }
+
+    @Override
+    public void saveSlots(@NonNull List<DeliverySlot> slots, @NonNull Callback<Void> callback) {
+        if (failure != null) {
+            callback.onResult(Result.failure(failure));
+            return;
+        }
+        List<DeliverySlot> normalized;
+        try {
+            normalized = SlotRules.normalize(slots);
+        } catch (IllegalArgumentException e) {
+            callback.onResult(Result.failure(new AppError(AppError.Kind.INVALID_INPUT, e.getMessage(), e)));
+            return;
+        }
+        Result<StationSettings> current = live.getValue();
+        StationSettings base = current != null && current.isSuccess() ? current.getValue()
+                : StationSettings.defaults();
+        live.setValue(Result.success(base.toBuilder().slots(normalized).build()));
         callback.onResult(Result.success(null));
     }
 }

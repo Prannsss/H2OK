@@ -18,6 +18,14 @@ import java.util.TreeMap;
  *
  * <p>Money is {@code long} centavos. {@link #getStockUsed()} records the exact stock the sale
  * deducted, so a later void reverses exactly that even if a recipe has since changed.
+ *
+ * <p><b>App orders</b> ({@link Channel#APP}) are placed by a buyer. They carry the buyer's uid, the
+ * delivery and fetch fees, the deposit for borrowed gallons, the chosen time slot and an address
+ * snapshot. They start PENDING and may become CANCELLED through {@link #cancelled}. Invariants:
+ * {@code total == subtotal + deliveryFee + fetchFee + deposit}; DELIVERY and FETCH_REFILL need an
+ * address and a slot; PICKUP has no address and an optional slot; a PENDING order is UNPAID, or PAID
+ * only with a demo e-wallet (GCash/Maya, with its reference). Utang app orders stay UNPAID with
+ * method UTANG until the owner completes them.
  */
 public final class Order {
 
@@ -45,6 +53,15 @@ public final class Order {
     private final Instant voidedAt;
     private final List<StatusChange> statusHistory;
     private final Map<String, Quantity> stockUsed;
+    private final String buyerUid;
+    private final long deliveryFeeCentavos;
+    private final long fetchFeeCentavos;
+    private final long depositCentavos;
+    private final int borrowedGallons;
+    private final Instant slotStart;
+    private final Instant slotEnd;
+    private final Address deliveryAddress;
+    private final Instant cancelledAt;
 
     private Order(Builder b) {
         this.id = ModelValidation.id(b.id, "id");
@@ -69,6 +86,16 @@ public final class Order {
         this.statusHistory = List.copyOf(Objects.requireNonNull(b.statusHistory, "statusHistory"));
         this.stockUsed = Collections.unmodifiableMap(new TreeMap<>(
                 Objects.requireNonNull(b.stockUsed, "stockUsed")));
+        this.buyerUid = b.buyerUid;
+        this.deliveryFeeCentavos = b.deliveryFeeCentavos;
+        this.fetchFeeCentavos = b.fetchFeeCentavos;
+        this.depositCentavos = b.depositCentavos;
+        this.borrowedGallons = b.borrowedGallons;
+        this.slotStart = b.slotStart;
+        this.slotEnd = b.slotEnd;
+        this.deliveryAddress = b.deliveryAddress == null ? null
+                : b.deliveryAddress.toBuilder().id(null).isDefault(false).build();
+        this.cancelledAt = b.cancelledAt;
         validate();
     }
 
@@ -83,9 +110,16 @@ public final class Order {
         if (sum != subtotalCentavos) {
             throw new IllegalArgumentException("subtotal " + subtotalCentavos + " does not match lines " + sum);
         }
-        if (totalCentavos < subtotalCentavos) {
-            throw new IllegalArgumentException("total " + totalCentavos + " is below subtotal " + subtotalCentavos);
+        if (deliveryFeeCentavos < 0 || fetchFeeCentavos < 0 || depositCentavos < 0 || borrowedGallons < 0) {
+            throw new IllegalArgumentException("fees, deposit and borrowed gallons must not be negative");
         }
+        long expectedTotal = Math.addExact(Math.addExact(subtotalCentavos, deliveryFeeCentavos),
+                Math.addExact(fetchFeeCentavos, depositCentavos));
+        if (totalCentavos != expectedTotal) {
+            throw new IllegalArgumentException("total " + totalCentavos
+                    + " must equal subtotal + fees + deposit " + expectedTotal);
+        }
+        validateAppFields();
         if (status == OrderStatus.COMPLETED && paymentStatus == PaymentStatus.UNPAID) {
             throw new IllegalArgumentException("a COMPLETED order must be PAID or ON_CREDIT");
         }
@@ -122,6 +156,105 @@ public final class Order {
                 throw new IllegalArgumentException("stock used must be above zero: " + e.getKey());
             }
         }
+    }
+
+    private void validateAppFields() {
+        if (deliveryFeeCentavos > 0 && fulfilment != Fulfilment.DELIVERY) {
+            throw new IllegalArgumentException("a delivery fee needs DELIVERY fulfilment");
+        }
+        if (fetchFeeCentavos > 0 && fulfilment != Fulfilment.FETCH_REFILL) {
+            throw new IllegalArgumentException("a fetch fee needs FETCH_REFILL fulfilment");
+        }
+        if (depositCentavos > 0 && borrowedGallons == 0) {
+            throw new IllegalArgumentException("a deposit needs borrowed gallons");
+        }
+        if ((slotStart == null) != (slotEnd == null)) {
+            throw new IllegalArgumentException("slot start and end go together");
+        }
+        if (slotStart != null && !slotEnd.isAfter(slotStart)) {
+            throw new IllegalArgumentException("slot end must be after slot start");
+        }
+        if (fulfilment == Fulfilment.PICKUP) {
+            if (deliveryAddress != null) {
+                throw new IllegalArgumentException("a pickup order has no delivery address");
+            }
+        } else if (deliveryAddress == null || slotStart == null) {
+            throw new IllegalArgumentException(fulfilment + " needs an address and a time slot");
+        }
+        boolean cancelled = status == OrderStatus.CANCELLED;
+        if (cancelled != (cancelledAt != null)) {
+            throw new IllegalArgumentException("cancelled time is required exactly when CANCELLED");
+        }
+        if (channel == Channel.WALK_IN) {
+            if (buyerUid != null || deliveryAddress != null || slotStart != null || deliveryFeeCentavos > 0
+                    || fetchFeeCentavos > 0 || depositCentavos > 0 || borrowedGallons > 0) {
+                throw new IllegalArgumentException("a walk-in sale has no buyer, address, slot, fees or deposit");
+            }
+            if (cancelled) {
+                throw new IllegalArgumentException("a walk-in sale cannot be " + status);
+            }
+            return;
+        }
+        if (buyerUid == null || buyerUid.isBlank()) {
+            throw new IllegalArgumentException("an app order needs the buyer uid");
+        }
+        if (customerId == null) {
+            throw new IllegalArgumentException("an app order needs a customer");
+        }
+        if (status == OrderStatus.VOIDED) {
+            throw new IllegalArgumentException("only a walk-in sale can be VOIDED");
+        }
+        if (status == OrderStatus.PENDING) {
+            if (paymentStatus == PaymentStatus.ON_CREDIT) {
+                throw new IllegalArgumentException("a PENDING order is not on credit yet");
+            }
+            if (paymentStatus == PaymentStatus.PAID && !paymentMethod.isDemo()) {
+                throw new IllegalArgumentException("a PENDING order can only be PAID with a demo e-wallet");
+            }
+            if (paymentStatus == PaymentStatus.UNPAID && paymentMethod.isDemo()) {
+                throw new IllegalArgumentException("a demo e-wallet order is PAID when it is placed");
+            }
+        }
+    }
+
+    /**
+     * Cancels this order. Only a PENDING order can be cancelled; the buyer cannot cancel once the
+     * owner has accepted it. A PAID demo e-wallet order stays PAID and then reads as
+     * {@link #isRefundedDemo() refunded (demo)}.
+     *
+     * @param at when it was cancelled, required
+     * @return the cancelled order, with a CANCELLED history entry and {@link #getCancelledAt()} set
+     * @throws IllegalStateException if this order is not PENDING
+     */
+    @NonNull
+    public Order cancelled(@NonNull Instant at) {
+        Objects.requireNonNull(at, "at");
+        if (status != OrderStatus.PENDING) {
+            throw new IllegalStateException("Only a PENDING order can be cancelled, but it is " + status);
+        }
+        List<StatusChange> history = new ArrayList<>(statusHistory);
+        history.add(new StatusChange(OrderStatus.CANCELLED, at));
+        return toBuilder().status(OrderStatus.CANCELLED).cancelledAt(at).statusHistory(history).build();
+    }
+
+    /**
+     * Tells whether the buyer can still cancel.
+     *
+     * @return true while the status is PENDING
+     */
+    public boolean isCancellable() {
+        return status == OrderStatus.PENDING;
+    }
+
+    /**
+     * Tells whether a demo e-wallet payment should show as "Refunded (demo)": the payment is a demo
+     * one, it was PAID, and the order ended CANCELLED or DECLINED. No real money moves.
+     *
+     * @return true when the receipt should say refunded (demo)
+     */
+    public boolean isRefundedDemo() {
+        return paymentMethod.isDemo() && paymentStatus == PaymentStatus.PAID
+                && (status == OrderStatus.CANCELLED || status == OrderStatus.DECLINED);
     }
 
     /**
@@ -188,7 +321,10 @@ public final class Order {
                 .cash(cashReceivedCentavos, changeCentavos).lines(lines).subtotalCentavos(subtotalCentavos)
                 .totalCentavos(totalCentavos).customer(customerId, customerName).createdAt(createdAt)
                 .voidReason(voidReason).voidNote(voidNote).voidedAt(voidedAt).statusHistory(statusHistory)
-                .stockUsed(stockUsed);
+                .stockUsed(stockUsed).buyerUid(buyerUid).deliveryFeeCentavos(deliveryFeeCentavos)
+                .fetchFeeCentavos(fetchFeeCentavos).depositCentavos(depositCentavos)
+                .borrowedGallons(borrowedGallons).slot(slotStart, slotEnd).deliveryAddress(deliveryAddress)
+                .cancelledAt(cancelledAt);
     }
 
     /**
@@ -320,7 +456,7 @@ public final class Order {
     }
 
     /**
-     * Returns the amount due (subtotal plus any fees).
+     * Returns the amount due: subtotal plus delivery fee, fetch fee and deposit.
      *
      * @return centavos
      */
@@ -410,6 +546,93 @@ public final class Order {
     }
 
     /**
+     * Returns the buyer who placed the order in the app.
+     *
+     * @return the Firebase uid, or null for a walk-in sale
+     */
+    @Nullable
+    public String getBuyerUid() {
+        return buyerUid;
+    }
+
+    /**
+     * Returns the delivery fee.
+     *
+     * @return centavos, zero unless DELIVERY
+     */
+    public long getDeliveryFeeCentavos() {
+        return deliveryFeeCentavos;
+    }
+
+    /**
+     * Returns the Fetch and Refill fee.
+     *
+     * @return centavos, zero unless FETCH_REFILL
+     */
+    public long getFetchFeeCentavos() {
+        return fetchFeeCentavos;
+    }
+
+    /**
+     * Returns the deposit charged for borrowed station gallons.
+     *
+     * @return centavos
+     */
+    public long getDepositCentavos() {
+        return depositCentavos;
+    }
+
+    /**
+     * Returns how many station gallons the buyer borrows.
+     *
+     * @return zero or more
+     */
+    public int getBorrowedGallons() {
+        return borrowedGallons;
+    }
+
+    /**
+     * Returns the start of the chosen time slot.
+     *
+     * @return the instant, or null when there is no slot (pickup without one, or a walk-in)
+     */
+    @Nullable
+    public Instant getSlotStart() {
+        return slotStart;
+    }
+
+    /**
+     * Returns the end of the chosen time slot.
+     *
+     * @return the instant, or null when there is no slot
+     */
+    @Nullable
+    public Instant getSlotEnd() {
+        return slotEnd;
+    }
+
+    /**
+     * Returns the delivery address as it was when the order was placed (id and default flag are
+     * cleared).
+     *
+     * @return the snapshot, or null for pickup and walk-in orders
+     */
+    @Nullable
+    public Address getDeliveryAddress() {
+        return deliveryAddress;
+    }
+
+    /**
+     * Returns when the buyer cancelled the order.
+     *
+     * @return the instant, or null when not cancelled
+     */
+    @Nullable
+    public Instant getCancelledAt() {
+        return cancelledAt;
+    }
+
+    /**
      * Tells whether the order still has a temporary {@code OFF-} number.
      *
      * @return true while the number is pending
@@ -438,14 +661,21 @@ public final class Order {
                 && Objects.equals(customerName, other.customerName) && createdAt.equals(other.createdAt)
                 && voidReason == other.voidReason && Objects.equals(voidNote, other.voidNote)
                 && Objects.equals(voidedAt, other.voidedAt) && statusHistory.equals(other.statusHistory)
-                && stockUsed.equals(other.stockUsed);
+                && stockUsed.equals(other.stockUsed) && Objects.equals(buyerUid, other.buyerUid)
+                && deliveryFeeCentavos == other.deliveryFeeCentavos && fetchFeeCentavos == other.fetchFeeCentavos
+                && depositCentavos == other.depositCentavos && borrowedGallons == other.borrowedGallons
+                && Objects.equals(slotStart, other.slotStart) && Objects.equals(slotEnd, other.slotEnd)
+                && Objects.equals(deliveryAddress, other.deliveryAddress)
+                && Objects.equals(cancelledAt, other.cancelledAt);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(id, number, channel, fulfilment, status, paymentStatus, paymentMethod, paymentRef,
                 cashReceivedCentavos, changeCentavos, lines, subtotalCentavos, totalCentavos, customerId,
-                customerName, createdAt, voidReason, voidNote, voidedAt, statusHistory, stockUsed);
+                customerName, createdAt, voidReason, voidNote, voidedAt, statusHistory, stockUsed, buyerUid,
+                deliveryFeeCentavos, fetchFeeCentavos, depositCentavos, borrowedGallons, slotStart, slotEnd,
+                deliveryAddress, cancelledAt);
     }
 
     @Override
@@ -478,6 +708,15 @@ public final class Order {
         private Instant voidedAt;
         private List<StatusChange> statusHistory = List.of();
         private Map<String, Quantity> stockUsed = Map.of();
+        private String buyerUid;
+        private long deliveryFeeCentavos;
+        private long fetchFeeCentavos;
+        private long depositCentavos;
+        private int borrowedGallons;
+        private Instant slotStart;
+        private Instant slotEnd;
+        private Address deliveryAddress;
+        private Instant cancelledAt;
 
         /** Creates an empty builder; the id defaults to {@link Order#NEW_ID}. */
         public Builder() {
@@ -619,7 +858,7 @@ public final class Order {
         }
 
         /**
-         * Sets the total, which must be at least the subtotal.
+         * Sets the total, which must equal subtotal + delivery fee + fetch fee + deposit.
          *
          * @param value centavos
          * @return this builder
@@ -713,6 +952,104 @@ public final class Order {
         @NonNull
         public Builder stockUsed(@NonNull Map<String, Quantity> value) {
             this.stockUsed = Map.copyOf(value);
+            return this;
+        }
+
+        /**
+         * Sets the buyer (app orders).
+         *
+         * @param value the Firebase uid, required for APP orders, null for walk-in sales
+         * @return this builder
+         */
+        @NonNull
+        public Builder buyerUid(@Nullable String value) {
+            this.buyerUid = value;
+            return this;
+        }
+
+        /**
+         * Sets the delivery fee.
+         *
+         * @param value centavos, zero unless DELIVERY
+         * @return this builder
+         */
+        @NonNull
+        public Builder deliveryFeeCentavos(long value) {
+            this.deliveryFeeCentavos = value;
+            return this;
+        }
+
+        /**
+         * Sets the Fetch and Refill fee.
+         *
+         * @param value centavos, zero unless FETCH_REFILL
+         * @return this builder
+         */
+        @NonNull
+        public Builder fetchFeeCentavos(long value) {
+            this.fetchFeeCentavos = value;
+            return this;
+        }
+
+        /**
+         * Sets the deposit for borrowed gallons.
+         *
+         * @param value centavos
+         * @return this builder
+         */
+        @NonNull
+        public Builder depositCentavos(long value) {
+            this.depositCentavos = value;
+            return this;
+        }
+
+        /**
+         * Sets the number of borrowed station gallons.
+         *
+         * @param value zero or more
+         * @return this builder
+         */
+        @NonNull
+        public Builder borrowedGallons(int value) {
+            this.borrowedGallons = value;
+            return this;
+        }
+
+        /**
+         * Sets the time slot.
+         *
+         * @param start the slot start, or null for none
+         * @param end the slot end, or null for none (both or neither)
+         * @return this builder
+         */
+        @NonNull
+        public Builder slot(@Nullable Instant start, @Nullable Instant end) {
+            this.slotStart = start;
+            this.slotEnd = end;
+            return this;
+        }
+
+        /**
+         * Sets the delivery address snapshot.
+         *
+         * @param value the address, or null for pickup
+         * @return this builder
+         */
+        @NonNull
+        public Builder deliveryAddress(@Nullable Address value) {
+            this.deliveryAddress = value;
+            return this;
+        }
+
+        /**
+         * Sets the cancellation time (only for a CANCELLED order).
+         *
+         * @param value the instant, or null
+         * @return this builder
+         */
+        @NonNull
+        public Builder cancelledAt(@Nullable Instant value) {
+            this.cancelledAt = value;
             return this;
         }
 

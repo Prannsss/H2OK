@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="android.widget.LinearLayout">
+
+    <TextView
+        android:id="@+id/whatSizesTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/order_what_sizes_title"
+        android:textAppearance="@style/TextAppearance.H2OK.TitleLarge.Emphasized"
+        android:textColor="?attr/colorOnSurface" />
+
+    <LinearLayout
+        android:id="@+id/whatSizeList"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <TextView
+        android:id="@+id/whatWaterTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_xl"
+        android:text="@string/order_what_water_title"
+        android:textAppearance="@style/TextAppearance.H2OK.TitleLarge.Emphasized"
+        android:textColor="?attr/colorOnSurface" />
+
+    <com.h2ok.prannsss.app.ui.components.ChoiceGroupView
+        android:id="@+id/whatWaterGroup"
+        style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm" />
+
+    <TextView
+        android:id="@+id/whatWaterHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_xs"
+        android:text="@string/order_what_water_hint"
+        android:textAppearance="@style/TextAppearance.H2OK.BodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+
+    <TextView
+        android:id="@+id/whatAddonsTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_xl"
+        android:text="@string/order_what_addons_title"
+        android:textAppearance="@style/TextAppearance.H2OK.TitleLarge.Emphasized"
+        android:textColor="?attr/colorOnSurface" />
+
+    <LinearLayout
+        android:id="@+id/whatAddonList"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <TextView
+        android:id="@+id/whatMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_lg"
+        android:accessibilityLiveRegion="polite"
+        android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+</merge>

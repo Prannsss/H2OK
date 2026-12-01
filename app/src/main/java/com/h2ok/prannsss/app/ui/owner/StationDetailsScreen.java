@@ -14,6 +14,7 @@ import com.google.android.material.color.MaterialColors;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerStationDetailsBinding;
+import com.h2ok.prannsss.app.domain.model.DeliverySlot;
 import com.h2ok.prannsss.app.domain.model.StationSettings;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.MaterialAttrs;
@@ -21,8 +22,6 @@ import com.h2ok.prannsss.app.ui.common.UiState;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
-import java.time.format.TextStyle;
-import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -61,6 +60,14 @@ public final class StationDetailsScreen {
          */
         void pickTime(@StringRes int titleRes, @NonNull LocalTime initial,
                 @NonNull OnTimePickedListener listener);
+
+        /**
+         * Asks "Are you sure you want to delete this slot?" and runs the callback on yes.
+         *
+         * @param slot the window that would be deleted
+         * @param onConfirm what to do when the owner confirms
+         */
+        void confirmDeleteSlot(@NonNull DeliverySlot slot, @NonNull Runnable onConfirm);
     }
 
     private final FragmentOwnerStationDetailsBinding binding;
@@ -116,11 +123,17 @@ public final class StationDetailsScreen {
         binding.ownerHoursEditor.setOnTimeRequestListener(this::requestTime);
         binding.ownerHoursSave.setOnClickListener(v -> viewModel.saveHours());
         binding.ownerDetailsRetry.setOnClickListener(v -> viewModel.retry());
+        binding.ownerSlotsEditor.setOnTimeRequestListener(this::requestSlotTime);
+        binding.ownerSlotsEditor.setOnDeleteListener((index, slot) ->
+                host.confirmDeleteSlot(slot, () -> viewModel.deleteSlot(index)));
+        binding.ownerSlotsAdd.setOnClickListener(v -> viewModel.addSlot());
+        binding.ownerSlotsSave.setOnClickListener(v -> viewModel.saveSlots());
 
         viewModel.getSettingsState().observe(owner, this::renderSettings);
         viewModel.getStatus().observe(owner, this::renderStatus);
         viewModel.getClosedToday().observe(owner, this::renderClosedToday);
         viewModel.getHoursEditor().observe(owner, this::renderEditor);
+        viewModel.getSlotsEditor().observe(owner, this::renderSlots);
         viewModel.getMessages().observe(owner, event -> {
             StationMessage message = event.consume();
             if (message != null) {
@@ -132,6 +145,19 @@ public final class StationDetailsScreen {
     private void requestTime(DayOfWeek day, HoursField field, LocalTime current) {
         viewModel.requestTimeEdit(day, field);
         host.pickTime(pickerTitle(field), current, viewModel::applyPickedTime);
+    }
+
+    private void requestSlotTime(int index, SlotField field, LocalTime current) {
+        viewModel.requestSlotTimeEdit(index, field);
+        host.pickTime(field == SlotField.START ? R.string.owner_picker_slot_start
+                : R.string.owner_picker_slot_end, current, viewModel::applyPickedTime);
+    }
+
+    private void renderSlots(SlotsEditorState state) {
+        binding.ownerSlotsEditor.render(state);
+        binding.ownerSlotsAdd.setEnabled(!state.isSaving());
+        binding.ownerSlotsSave.setEnabled(state.canSave());
+        binding.ownerSlotsProgress.setVisibility(state.isSaving() ? View.VISIBLE : View.GONE);
     }
 
     private void renderSettings(UiState<StationSettings> state) {
@@ -212,33 +238,7 @@ public final class StationDetailsScreen {
         binding.ownerStatusIcon.setImageTintList(
                 ColorStateList.valueOf(textColor));
         binding.ownerStatusTitle.setText(title);
-        binding.ownerStatusNext.setText(nextChangeText(status));
-    }
-
-    private String nextChangeText(StationStatusUi status) {
-        LocalTime time = status.getChangeTime();
-        String formatted = time == null ? "" : TimeFormats.format(time);
-        switch (status.getChange()) {
-            case CLOSES:
-                return context.getString(R.string.owner_next_closes, formatted);
-            case BREAK_STARTS:
-                return context.getString(R.string.owner_next_break_starts, formatted);
-            case REOPENS:
-                return context.getString(R.string.owner_next_reopens, formatted);
-            case OPENS:
-                if (status.getDaysAhead() == 0) {
-                    return context.getString(R.string.owner_next_opens_today, formatted);
-                }
-                if (status.getDaysAhead() == 1) {
-                    return context.getString(R.string.owner_next_opens_tomorrow, formatted);
-                }
-                return context.getString(R.string.owner_next_opens_day,
-                        status.getChangeDay().getDisplayName(TextStyle.FULL, Locale.ENGLISH),
-                        formatted);
-            case NONE:
-            default:
-                return context.getString(R.string.owner_next_none);
-        }
+        binding.ownerStatusNext.setText(StationStatusTexts.nextChange(context, status));
     }
 
     private String errorText(InputError error) {
@@ -259,6 +259,14 @@ public final class StationDetailsScreen {
         switch (message) {
             case HOURS_SAVED:
                 return R.string.owner_hours_saved;
+            case SLOTS_SAVED:
+                return R.string.owner_slots_saved;
+            case SLOT_OVERLAP:
+                return R.string.owner_slot_error_overlap;
+            case SLOT_END_BEFORE_START:
+                return R.string.owner_slot_error_end_before_start;
+            case SLOT_NO_ROOM:
+                return R.string.owner_slot_error_no_room;
             case NAME_SAVED:
                 return R.string.owner_name_saved;
             case PHONE_SAVED:

@@ -1,7 +1,8 @@
 rules_version = '2';
 
-// H2OK Firestore security rules v3 (Stage 1: accounts and profiles; Stage 2: catalog and stock;
-// Stage 3: counter sales, customers, credit ledger, order counter).
+// H2OK Firestore security rules v4 (Stage 1: accounts and profiles; Stage 2: catalog and stock;
+// Stage 3: counter sales, customers, credit ledger, order counter; Stage 4: buyer app orders,
+// buyer counter transactions, delivery slots).
 // Spark plan: no Cloud Functions, so these rules are the only server-side protection.
 // Anything not matched below is denied by default.
 service cloud.firestore {
@@ -31,6 +32,67 @@ service cloud.firestore {
 
     function isTimestampOrNull(v) {
       return v == null || v is timestamp;
+    }
+
+    // ---------- order number helpers (Stage 4) ----------
+    function countersPath() {
+      return /databases/$(database)/documents/station/counters;
+    }
+
+    // 7 -> 'WR-0007', 12345 -> 'WR-12345' (the same format as OrderNumber.assigned in the app).
+    function orderNumberFor(n) {
+      return n < 10 ? 'WR-000' + string(n)
+        : n < 100 ? 'WR-00' + string(n)
+        : n < 1000 ? 'WR-0' + string(n)
+        : 'WR-' + string(n);
+    }
+
+    // ---------- app order money (Stage 4; used by the station/counters rule) ----------
+    function stationSettings() {
+      return get(/databases/$(database)/documents/station/settings).data;
+    }
+
+    // Containers = total qty of refill lines (add-ons bring none), as PriceCalculator counts.
+    // (Helpers take the line itself, not the list and an index: it keeps each check short, and
+    // the rules stop after 1000 expressions per request.)
+    function refillQtyOf(ln) {
+      return ln.kind == 'refill' ? ln.qty : 0;
+    }
+
+    function refillQty(l, i) {
+      return i < l.size() ? refillQtyOf(l[i]) : 0;
+    }
+
+    function containerCount(l) {
+      return refillQty(l, 0) + refillQty(l, 1) + refillQty(l, 2) + refillQty(l, 3)
+        + refillQty(l, 4) + refillQty(l, 5);
+    }
+
+    function appLineMoney(l, i) {
+      return i < l.size() ? l[i].qty * l[i].unitPrice : 0;
+    }
+
+    function appLinesSum(l) {
+      return appLineMoney(l, 0) + appLineMoney(l, 1) + appLineMoney(l, 2) + appLineMoney(l, 3)
+        + appLineMoney(l, 4) + appLineMoney(l, 5);
+    }
+
+    // Checked from the station/counters rule (own expression budget) against the order the same
+    // commit creates. Fees follow the station's per-container fees and only apply to their own
+    // fulfilment; the deposit is borrowedGallons (at most one per container) times the station
+    // deposit; subtotal is the sum of the lines and total = subtotal + fees + deposit.
+    function validAppMoney(d) {
+      let st = stationSettings();
+      let containers = containerCount(d.lines);
+      return d.deliveryFee is int && d.fetchFee is int && d.deposit is int
+        && d.borrowedGallons is int && d.borrowedGallons >= 0
+        && d.borrowedGallons <= containers
+        && d.deliveryFee == (d.fulfilment == 'delivery' ? containers * st.deliveryFee : 0)
+        && d.fetchFee == (d.fulfilment == 'fetch_refill' ? containers * st.fetchFee : 0)
+        && d.deposit == d.borrowedGallons * st.deposit
+        && d.subtotal is int && d.subtotal == appLinesSum(d.lines)
+        && d.total is int && d.total == d.subtotal + d.deliveryFee + d.fetchFee + d.deposit
+        && d.total > 0;
     }
 
     // ---------- owners allowlist (managed in the console only) ----------
@@ -280,20 +342,50 @@ service cloud.firestore {
     // for the order, and writes it back plus one. The first transaction creates the document
     // already advanced to 2 (it took number 1 in the same transaction); a bare seed of 1 is
     // allowed too. Updates must move it up by exactly 1, so it can never skip or go backwards.
+    //
+    // Stage 4: a buyer places an order in one transaction that reads the counter, creates the order
+    // with the number it read, and stores the counter plus one. lastOrderId (written by that
+    // transaction) names the new order, so the rule can check, in the same commit, that the order
+    // exists, is the buyer's own app order and carries the number taken (WR-nnnn of the old value).
+    // Buyers may therefore read the counter (it is just a number) but change it only this way.
     match /station/counters {
-      allow get: if isOwner();
-      allow create: if isOwner()
-        && request.resource.data.keys().hasOnly(['nextOrderNumber'])
-        && request.resource.data.nextOrderNumber is int
-        && request.resource.data.nextOrderNumber in [1, 2];
-      allow update: if isOwner()
-        && request.resource.data.keys().hasOnly(['nextOrderNumber'])
-        && request.resource.data.nextOrderNumber is int
-        && request.resource.data.nextOrderNumber == resource.data.nextOrderNumber + 1;
+      function counterKeysOk(d) {
+        return d.keys().hasOnly(['nextOrderNumber', 'lastOrderId'])
+          && d.nextOrderNumber is int
+          && (!('lastOrderId' in d) || d.lastOrderId is string);
+      }
+
+      function newOrderIsTheirs(o, oldNext) {
+        return o.channel == 'app' && o.buyerUid == request.auth.uid && o.number == orderNumberFor(oldNext);
+      }
+
+      function buyerTakesNumber(d, oldNext) {
+        return signedIn()
+          && counterKeysOk(d)
+          && d.nextOrderNumber == oldNext + 1
+          && 'lastOrderId' in d && d.lastOrderId.size() > 0
+          && !exists(/databases/$(database)/documents/orders/$(d.lastOrderId))
+          && existsAfter(/databases/$(database)/documents/orders/$(d.lastOrderId))
+          && newOrderIsTheirs(getAfter(/databases/$(database)/documents/orders/$(d.lastOrderId)).data,
+                              oldNext)
+          && validAppMoney(getAfter(/databases/$(database)/documents/orders/$(d.lastOrderId)).data);
+      }
+
+      allow get: if signedIn();
+      allow create: if (isOwner()
+          && request.resource.data.keys().hasOnly(['nextOrderNumber'])
+          && request.resource.data.nextOrderNumber is int
+          && request.resource.data.nextOrderNumber in [1, 2])
+        || buyerTakesNumber(request.resource.data, 1);
+      allow update: if (isOwner()
+          && counterKeysOk(request.resource.data)
+          && request.resource.data.get('lastOrderId', null) == resource.data.get('lastOrderId', null)
+          && request.resource.data.nextOrderNumber == resource.data.nextOrderNumber + 1)
+        || buyerTakesNumber(request.resource.data, resource.data.nextOrderNumber);
       allow delete: if false;
     }
 
-    // ---------- orders (Stage 3: owner walk-in sales; buyers arrive in Stage 4) ----------
+    // ---------- orders (Stage 3: owner walk-in sales; Stage 4: buyer app orders) ----------
     match /orders/{oid} {
       function customerPath(cid) {
         return /databases/$(database)/documents/customers/$(cid);
@@ -396,6 +488,119 @@ service cloud.firestore {
                    == get(customerPath(o.customerId)).data.balance - o.total);
       }
 
+      // ----- Stage 4: buyer app orders -----
+
+      // Lighter line check for app orders (rules stop after 1000 expressions and this order has
+      // many other checks): kind, whole qty >= 1 and whole price >= 0. Extra keys inside a line
+      // are not rejected; the app and the owner only read the five known ones.
+      function appLineValid(ln) {
+        return ln.kind in ['refill', 'addon']
+          && ln.qty is int && ln.qty >= 1 && ln.unitPrice is int && ln.unitPrice >= 0;
+      }
+
+      function appLineOk(l, i) {
+        return i >= l.size() || appLineValid(l[i]);
+      }
+
+      function validAppLines(l) {
+        return l is list && l.size() >= 1 && l.size() <= 6
+          && appLineOk(l, 0) && appLineOk(l, 1) && appLineOk(l, 2) && appLineOk(l, 3)
+          && appLineOk(l, 4) && appLineOk(l, 5);
+      }
+
+      function validAppAddress(a) {
+        return a is map
+          && a.keys().hasOnly(['line', 'barangay', 'city', 'landmark'])
+          && a.keys().hasAll(['line', 'barangay', 'city'])
+          && a.line is string && a.line.size() > 0 && a.line.size() <= 200
+          && a.barangay is string && a.barangay.size() > 0 && a.barangay.size() <= 100
+          && a.city is string && a.city.size() > 0 && a.city.size() <= 100
+          && (!('landmark' in a) || (a.landmark is string && a.landmark.size() <= 200));
+      }
+
+      // Utang at order time: credit must be on and the order must fit what is left of the limit.
+      // (The balance itself is only charged when the owner completes the order, Stage 5.)
+      function appUtangFits(d) {
+        return get(customerPath(request.auth.uid)).data.creditEnabled == true
+          && get(customerPath(request.auth.uid)).data.balance + d.total
+               <= get(customerPath(request.auth.uid)).data.creditLimit;
+      }
+
+      function validAppPayment(d) {
+        return d.paymentMethod in ['CASH', 'UTANG']
+          ? (d.paymentStatus == 'UNPAID' && d.isDemoPayment == false && !('paymentRef' in d))
+          : (d.paymentStatus == 'PAID' && d.isDemoPayment == true && d.paymentRef is string
+             && d.paymentRef.matches(d.paymentMethod == 'GCASH'
+                                     ? '^GC-DEMO-[A-Z0-9]{4,12}$' : '^MY-DEMO-[A-Z0-9]{4,12}$'));
+      }
+
+      // Delivery and fetch & refill need an address and a future slot; pickup has no address and
+      // may have a slot (a pickup time), but if it has one both ends must be right.
+      function validAppPlace(d) {
+        return (d.fulfilment == 'pickup' ? !('address' in d) : ('address' in d && validAppAddress(d.address)))
+          && (d.fulfilment == 'pickup'
+              ? (('slotStart' in d) == ('slotEnd' in d))
+              : ('slotStart' in d && 'slotEnd' in d))
+          && (!('slotStart' in d)
+              || (d.slotStart is timestamp && d.slotEnd is timestamp
+                  && d.slotStart < d.slotEnd && d.slotStart > request.time));
+      }
+
+      // The same commit must move station/counters so that its lastOrderId names this order. The
+      // counters rule (its own expression budget) then checks that the counter went up by exactly
+      // one and that this order carries the number the counter held before (see station/counters).
+      function takesCounterNumber(d) {
+        return d.number is string
+          && existsAfter(countersPath())
+          && getAfter(countersPath()).data.get('lastOrderId', null) == oid
+          && getAfter(countersPath()).data.nextOrderNumber
+               == (exists(countersPath()) ? get(countersPath()).data.nextOrderNumber : 1) + 1;
+      }
+
+      function validAppOrder(d) {
+        return d.channel == 'app'
+          && d.keys().hasOnly(['number', 'numberPending', 'channel', 'fulfilment', 'status',
+                                 'paymentStatus', 'paymentMethod', 'paymentRef', 'isDemoPayment',
+                                 'lines', 'subtotal', 'total', 'customerId', 'customerName',
+                                 'createdAt', 'statusHistory', 'stockUsed', 'buyerUid',
+                                 'deliveryFee', 'fetchFee', 'deposit', 'borrowedGallons',
+                                 'slotStart', 'slotEnd', 'address'])
+          // (No hasAll: every required field is read below, and reading a missing one denies.)
+          && d.buyerUid == request.auth.uid
+          && d.customerId == request.auth.uid
+          && d.status == 'PENDING'
+          && d.numberPending == false
+          && d.fulfilment in ['pickup', 'delivery', 'fetch_refill']
+          && d.paymentMethod in ['CASH', 'GCASH', 'MAYA', 'UTANG']
+          && validAppPayment(d)
+          && validAppLines(d.lines)
+          && validAppPlace(d)
+          && d.createdAt is timestamp
+          && d.statusHistory is list && d.statusHistory.size() == 1
+          && d.statusHistory[0].status == 'PENDING' && d.statusHistory[0].at is timestamp
+          && (!('customerName' in d) || (d.customerName is string && d.customerName.size() <= 100))
+          && (!('stockUsed' in d) || d.stockUsed == {})
+          && (d.paymentMethod != 'UTANG' || appUtangFits(d))
+          && takesCounterNumber(d);
+      }
+
+      // The buyer's own order, PENDING -> CANCELLED: only status, cancelledAt and statusHistory
+      // change, history gains exactly one CANCELLED entry, the earlier entries stay as they were.
+      // Once the owner changed the status it is no longer PENDING, so this never matches.
+      function validBuyerCancel(o, n) {
+        return o.get('buyerUid', null) == request.auth.uid
+          && o.channel == 'app'
+          && o.status == 'PENDING'
+          && n.status == 'CANCELLED'
+          && n.diff(o).affectedKeys().hasOnly(['status', 'cancelledAt', 'statusHistory'])
+          && n.cancelledAt is timestamp
+          && n.statusHistory is list && n.statusHistory.size() == o.statusHistory.size() + 1
+          && n.statusHistory[0:o.statusHistory.size()] == o.statusHistory
+          && n.statusHistory[n.statusHistory.size() - 1].keys().hasOnly(['status', 'at'])
+          && n.statusHistory[n.statusHistory.size() - 1].status == 'CANCELLED'
+          && n.statusHistory[n.statusHistory.size() - 1].at is timestamp;
+      }
+
       // A pending OFF- number may be replaced by a real WR- number, and nothing else changes.
       function validNumberAssign(o, n) {
         return o.numberPending == true
@@ -406,10 +611,14 @@ service cloud.firestore {
 
       allow read: if isOwner()
         || (signedIn() && resource.data.get('buyerUid', null) == request.auth.uid);
-      allow create: if isOwner() && validWalkInSale(request.resource.data);
-      allow update: if isOwner()
-        && (validVoid(resource.data, request.resource.data)
-            || validNumberAssign(resource.data, request.resource.data));
+      // The buyer branch goes first and fails on its very first check for a walk-in document, so
+      // the app-order path does not pay for isOwner() (the rules stop after 1000 expressions).
+      allow create: if (signedIn() && validAppOrder(request.resource.data))
+        || (isOwner() && validWalkInSale(request.resource.data));
+      allow update: if (isOwner()
+          && (validVoid(resource.data, request.resource.data)
+              || validNumberAssign(resource.data, request.resource.data)))
+        || (signedIn() && validBuyerCancel(resource.data, request.resource.data));
       allow delete: if false;
     }
 
@@ -447,13 +656,32 @@ service cloud.firestore {
 
     // ---------- station/settings ----------
     match /station/settings {
+      // Delivery slots: at most 12 daily windows, each {start, end} as "HH:mm" with start < end
+      // (text compares in time order). Overlaps are not checked here; the owner app sorts them
+      // and refuses overlaps before saving.
+      function slotOk(sl, i) {
+        return i >= sl.size()
+          || (sl[i] is map
+              && sl[i].keys().hasOnly(['start', 'end'])
+              && sl[i].start is string && sl[i].start.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+              && sl[i].end is string && sl[i].end.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+              && sl[i].start < sl[i].end);
+      }
+
+      function validSlots(sl) {
+        return sl is list && sl.size() <= 12
+          && slotOk(sl, 0) && slotOk(sl, 1) && slotOk(sl, 2) && slotOk(sl, 3) && slotOk(sl, 4)
+          && slotOk(sl, 5) && slotOk(sl, 6) && slotOk(sl, 7) && slotOk(sl, 8) && slotOk(sl, 9)
+          && slotOk(sl, 10) && slotOk(sl, 11);
+      }
+
       function validSettings(d) {
         return d.name is string
           && d.phone is string
           && d.hours is map
           && d.openOverride in ['NONE', 'CLOSED_TODAY']
           && (d.overrideDate == null || d.overrideDate is string)
-          && d.slots is list
+          && validSlots(d.slots)
           && d.deliveryFee is int && d.deliveryFee >= 0
           && d.fetchFee is int && d.fetchFee >= 0
           && d.deposit is int && d.deposit >= 0

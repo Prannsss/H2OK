@@ -78,4 +78,27 @@
     <string name="owner_picker_closes">Closing time</string>
     <string name="owner_picker_break_start">Break start</string>
     <string name="owner_picker_break_end">Break end</string>
+
+    <!-- Delivery slots (Station details) -->
+    <string name="owner_section_slots">DELIVERY SLOTS</string>
+    <string name="owner_slots_body">The daily time windows buyers can choose for delivery and Fetch &amp; Refill. A window is only offered on days it fits inside your opening hours.</string>
+    <string name="owner_slots_empty">No delivery slots yet. Buyers can only choose pickup until you add one.</string>
+    <string name="owner_slots_add">Add slot</string>
+    <string name="owner_slots_save">Save slots</string>
+    <string name="owner_slots_saving">Saving delivery slots</string>
+    <string name="owner_slots_saved">Delivery slots saved</string>
+    <string name="owner_slot_from">From</string>
+    <string name="owner_slot_to">To</string>
+    <string name="owner_slot_delete">Delete</string>
+    <string name="owner_slot_start_description">Start time of slot %1$s</string>
+    <string name="owner_slot_end_description">End time of slot %1$s</string>
+    <string name="owner_slot_delete_description">Delete slot %1$s</string>
+    <string name="owner_slot_outside_hours">Outside your opening hours on every day, so buyers will never see this slot.</string>
+    <string name="owner_slot_error_overlap">That would overlap another slot. Slots cannot overlap.</string>
+    <string name="owner_slot_error_end_before_start">The end must be after the start.</string>
+    <string name="owner_slot_error_no_room">There is no room left in the day for another slot.</string>
+    <string name="owner_picker_slot_start">Slot starts</string>
+    <string name="owner_picker_slot_end">Slot ends</string>
+    <string name="confirm_action_delete_slot">delete the %1$s slot</string>
+    <string name="confirm_delete_slot_message">Buyers will no longer be able to choose this window once you save.</string>
 </resources>

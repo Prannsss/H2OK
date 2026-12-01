@@ -3,6 +3,7 @@ package com.h2ok.prannsss.app.data.firebase;
 import androidx.annotation.NonNull;
 
 import com.h2ok.prannsss.app.domain.LineKind;
+import com.h2ok.prannsss.app.domain.model.Address;
 import com.h2ok.prannsss.app.domain.model.Channel;
 import com.h2ok.prannsss.app.domain.model.Fulfilment;
 import com.h2ok.prannsss.app.domain.model.Order;
@@ -24,7 +25,9 @@ import java.util.Objects;
 /**
  * Converts {@link Order} to and from an {@code orders} document. Status, payment and void enums are
  * stored as their upper-case names (as in the spec), channel, fulfilment and line kind as lower-case.
- * Stock used is a map of item id to milli-units. Absent optional fields are not written.
+ * Stock used is a map of item id to milli-units. Absent optional fields are not written. App orders
+ * also store buyerUid, deliveryFee, fetchFee, deposit, borrowedGallons, slotStart/slotEnd (timestamps),
+ * address {line, barangay, city, landmark} and cancelledAt; walk-in documents never get these.
  */
 public final class OrderMapper {
 
@@ -78,6 +81,61 @@ public final class OrderMapper {
         }
         map.put(FirestorePaths.STOCK_USED, stock);
         map.putAll(voidFields(order));
+        if (order.getChannel() == Channel.APP) {
+            map.putAll(appFields(order));
+        }
+        return map;
+    }
+
+    /**
+     * Returns the fields only an app (buyer) order has: buyer, fees, deposit, borrowed gallons, the
+     * slot, the address and the cancel time. Walk-in documents never get these.
+     */
+    private static Map<String, Object> appFields(Order order) {
+        Map<String, Object> map = new HashMap<>();
+        if (order.getBuyerUid() != null) {
+            map.put(FirestorePaths.BUYER_UID, order.getBuyerUid());
+        }
+        map.put(FirestorePaths.DELIVERY_FEE_PAID, order.getDeliveryFeeCentavos());
+        map.put(FirestorePaths.FETCH_FEE_PAID, order.getFetchFeeCentavos());
+        map.put(FirestorePaths.DEPOSIT_PAID, order.getDepositCentavos());
+        map.put(FirestorePaths.BORROWED_GALLONS, (long) order.getBorrowedGallons());
+        if (order.getSlotStart() != null && order.getSlotEnd() != null) {
+            map.put(FirestorePaths.SLOT_START_AT, FieldCodec.timestamp(order.getSlotStart()));
+            map.put(FirestorePaths.SLOT_END_AT, FieldCodec.timestamp(order.getSlotEnd()));
+        }
+        if (order.getDeliveryAddress() != null) {
+            Address a = order.getDeliveryAddress();
+            Map<String, Object> address = new HashMap<>();
+            address.put(FirestorePaths.LINE, a.getLine());
+            address.put(FirestorePaths.BARANGAY, a.getBarangay());
+            address.put(FirestorePaths.CITY, a.getCity());
+            address.put(FirestorePaths.LANDMARK, a.getLandmark());
+            map.put(FirestorePaths.DELIVERY_ADDRESS, address);
+        }
+        if (order.getCancelledAt() != null) {
+            map.put(FirestorePaths.CANCELLED_AT, FieldCodec.timestamp(order.getCancelledAt()));
+        }
+        return map;
+    }
+
+    /**
+     * Returns only the fields that change when a buyer cancels: status, cancel time and the status
+     * history. Empty when the order is not cancelled.
+     *
+     * @param order the cancelled order
+     * @return a mutable map
+     */
+    @NonNull
+    public static Map<String, Object> cancelFields(@NonNull Order order) {
+        Objects.requireNonNull(order, "order");
+        Map<String, Object> map = new HashMap<>();
+        if (order.getStatus() != OrderStatus.CANCELLED || order.getCancelledAt() == null) {
+            return map;
+        }
+        map.put(FirestorePaths.STATUS, order.getStatus().name());
+        map.put(FirestorePaths.CANCELLED_AT, FieldCodec.timestamp(order.getCancelledAt()));
+        map.put(FirestorePaths.STATUS_HISTORY, historyToList(order.getStatusHistory()));
         return map;
     }
 
@@ -145,7 +203,29 @@ public final class OrderMapper {
                     .voidNote(MapReader.string(data, FirestorePaths.VOID_NOTE, ""))
                     .voidedAt(FieldCodec.instant(data, FirestorePaths.VOIDED_AT));
         }
+        b.buyerUid(MapReader.optionalString(data, FirestorePaths.BUYER_UID))
+                .deliveryFeeCentavos(optionalNumber(data, FirestorePaths.DELIVERY_FEE_PAID))
+                .fetchFeeCentavos(optionalNumber(data, FirestorePaths.FETCH_FEE_PAID))
+                .depositCentavos(optionalNumber(data, FirestorePaths.DEPOSIT_PAID))
+                .borrowedGallons((int) optionalNumber(data, FirestorePaths.BORROWED_GALLONS))
+                .slot(FieldCodec.optionalInstant(data, FirestorePaths.SLOT_START_AT),
+                        FieldCodec.optionalInstant(data, FirestorePaths.SLOT_END_AT))
+                .cancelledAt(FieldCodec.optionalInstant(data, FirestorePaths.CANCELLED_AT));
+        if (data.get(FirestorePaths.DELIVERY_ADDRESS) != null) {
+            Map<String, Object> a = MapReader.map(data.get(FirestorePaths.DELIVERY_ADDRESS),
+                    FirestorePaths.DELIVERY_ADDRESS);
+            b.deliveryAddress(Address.builder()
+                    .line(MapReader.string(a, FirestorePaths.LINE, ""))
+                    .barangay(MapReader.string(a, FirestorePaths.BARANGAY, ""))
+                    .city(MapReader.string(a, FirestorePaths.CITY, ""))
+                    .landmark(MapReader.string(a, FirestorePaths.LANDMARK, ""))
+                    .build());
+        }
         return b.build();
+    }
+
+    private static long optionalNumber(Map<String, Object> data, String key) {
+        return data.get(key) instanceof Number ? ((Number) data.get(key)).longValue() : 0L;
     }
 
     private static Map<String, Object> lineToMap(OrderLine line) {

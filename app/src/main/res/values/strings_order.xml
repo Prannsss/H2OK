@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- New order: frame -->
+    <string name="order_title">New order</string>
+    <string name="order_nav_back">Back</string>
+    <string name="order_step_what">What</string>
+    <string name="order_step_how">How</string>
+    <string name="order_step_pay">Pay</string>
+    <string name="order_step_number_one">1</string>
+    <string name="order_step_number_two">2</string>
+    <string name="order_step_number_three">3</string>
+    <string name="order_step_description">Step %1$d of 3, %2$s</string>
+    <string name="order_back">Back</string>
+    <string name="order_next">Next</string>
+    <string name="order_next_total">Next · %1$s</string>
+    <string name="order_place">Place order</string>
+    <string name="order_loading_description">Loading the menu</string>
+    <string name="order_sending_description">Sending your order</string>
+
+    <!-- Step 1: what -->
+    <string name="order_what_sizes_title">Containers</string>
+    <string name="order_what_water_title">Water type</string>
+    <string name="order_what_water_hint">Types that are greyed out are not offered in the sizes you chose.</string>
+    <string name="order_what_addons_title">Add-ons</string>
+    <string name="order_what_empty">Add at least one item to continue.</string>
+    <string name="order_size_price_from">From %1$s each</string>
+    <string name="order_size_price_each">%1$s each</string>
+    <string name="order_size_not_offered">Not offered in %1$s water</string>
+    <string name="order_addon_price_each">%1$s each</string>
+    <string name="order_issue_too_many">An order holds up to %1$d different products. Take one off to continue.</string>
+    <string name="order_issue_missing_type">Choose a water type to continue.</string>
+    <string name="order_issue_not_offered">One of your items is no longer offered. Take it off to continue.</string>
+
+    <!-- Step 2: how -->
+    <string name="order_how_title">How do you want it?</string>
+    <string name="order_how_pickup">Pickup at station</string>
+    <string name="order_how_delivery">Delivery</string>
+    <string name="order_how_fetch">Fetch &amp; Refill</string>
+    <string name="order_how_pickup_fee">Free</string>
+    <string name="order_how_fee_each">+%1$s each</string>
+    <string name="order_how_choice">%1$s · %2$s</string>
+    <string name="order_how_pickup_help">Collect your order at the station.</string>
+    <string name="order_how_delivery_help">We bring full containers to your door. The fee is per container.</string>
+    <string name="order_how_fetch_help">We pick up your empty containers and bring them back refilled. The fee is per container.</string>
+    <string name="order_address_title">Address</string>
+    <string name="order_address_add">Add an address</string>
+    <string name="order_address_none">You have no saved address yet. Add one to get delivery.</string>
+    <string name="order_address_default">Default</string>
+    <string name="order_date_title">Date</string>
+    <string name="order_date_today">Today</string>
+    <string name="order_date_tomorrow">Tomorrow</string>
+    <string name="order_slot_title">Time slot</string>
+    <string name="order_slot_none_today">No slots left today</string>
+    <string name="order_slot_none_week">No delivery slots are open in the next 7 days. Choose pickup or try again later.</string>
+    <string name="order_slot_pick">Pick a time slot to continue.</string>
+    <string name="order_borrow_title">Borrow station gallons</string>
+    <string name="order_borrow_help">The station lends you gallons for this order. You pay a deposit for each one.</string>
+    <string name="order_borrow_deposit">+%1$s deposit each</string>
+
+    <!-- Step 3: pay -->
+    <string name="order_pay_title">How will you pay?</string>
+    <string name="order_pay_cash_pickup">Cash at pickup</string>
+    <string name="order_pay_cash_delivery">Cash on delivery</string>
+    <string name="order_pay_cash_help_pickup">Pay when you collect your order.</string>
+    <string name="order_pay_cash_help_delivery">Pay when your order arrives.</string>
+    <string name="order_pay_gcash">GCash (demo)</string>
+    <string name="order_pay_maya">Maya (demo)</string>
+    <string name="order_pay_demo_help">Demo only. No real money is charged.</string>
+    <string name="order_pay_utang">Utang</string>
+    <string name="order_pay_utang_help">You can still add %1$s to your tab.</string>
+    <string name="order_pay_utang_over">Over your limit by %1$s. You can add %2$s.</string>
+
+    <!-- Review -->
+    <string name="order_review_title">Your order</string>
+    <string name="order_review_line">%1$d × %2$s</string>
+    <string name="order_review_subtotal">Items</string>
+    <string name="order_review_delivery_fee">Delivery fee</string>
+    <string name="order_review_fetch_fee">Fetch fee</string>
+    <string name="order_review_deposit">Deposit for %1$d borrowed gallon(s)</string>
+    <string name="order_review_total">Total</string>
+    <string name="order_review_pickup">Pickup at the station</string>
+    <string name="order_review_delivery">Delivery</string>
+    <string name="order_review_fetch">Fetch &amp; Refill</string>
+    <string name="order_review_when">%1$s, %2$s</string>
+    <string name="order_review_date_format">EEE, MMM d</string>
+    <string name="order_review_paying">Paying with %1$s</string>
+    <string name="order_review_summary_description">%1$d items, total %2$s</string>
+
+    <!-- Confirm and discard -->
+    <string name="order_confirm_action">place this order for %1$s</string>
+    <string name="order_confirm_message">Your order goes to the station right away.</string>
+    <string name="order_confirm_message_demo">You pay in the next step. No real money is charged.</string>
+    <string name="order_confirm_button">Place order</string>
+    <string name="order_discard_title">Discard this order?</string>
+    <string name="order_discard_message">The items you chose will be lost.</string>
+
+    <!-- Reorder -->
+    <string name="order_reorder_note_title">Some items were left out</string>
+    <string name="order_reorder_line_not_offered">%1$d × %2$s is no longer offered.</string>
+    <string name="order_reorder_line_other_water">%1$d × %2$s is a different water type than the rest.</string>
+    <string name="order_reorder_note_dismiss">Got it</string>
+
+    <!-- Messages -->
+    <string name="order_message_slot_taken">That time slot is no longer open. Pick another one.</string>
+    <string name="order_message_credit_refused">This order no longer fits your utang limit.</string>
+    <string name="order_message_changed">Something in your order changed. Please check it again.</string>
+    <string name="order_message_reorder_unavailable">We could not load that order. Start a new one.</string>
+    <string name="order_message_failed">We could not send your order. Please try again.</string>
+
+    <!-- Demo pay sheet -->
+    <string name="order_demo_title">Pay with %1$s</string>
+    <string name="order_demo_banner">DEMO — no real money is charged</string>
+    <string name="order_demo_banner_help">This is a practice payment. It does not use your GCash or Maya account.</string>
+    <string name="order_demo_amount_label">Amount</string>
+    <string name="order_demo_pay">Pay %1$s</string>
+    <string name="order_demo_processing">Processing the demo payment…</string>
+    <string name="order_demo_success">Demo payment done</string>
+    <string name="order_demo_failed">The demo payment failed. No money was charged. You can try again.</string>
+    <string name="order_demo_simulate_failure">Simulate failure (debug builds only)</string>
+    <string name="order_demo_cancel">Cancel</string>
+</resources>

@@ -16,14 +16,20 @@ import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.timepicker.MaterialTimePicker;
 import com.google.android.material.timepicker.TimeFormat;
+import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerStationDetailsBinding;
+import com.h2ok.prannsss.app.domain.model.DeliverySlot;
+import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
 import com.h2ok.prannsss.app.ui.components.ScreenDiscardGuard;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
 import java.time.LocalTime;
 
-/** Station details screen: live status, name, phone, closed-today switch and weekly hours. */
+/**
+ * Station details screen: live status, name, phone, closed-today switch, weekly hours and the
+ * delivery slots.
+ */
 @AndroidEntryPoint
 public class StationDetailsFragment extends Fragment implements StationDetailsScreen.Host {
 
@@ -58,14 +64,15 @@ public class StationDetailsFragment extends Fragment implements StationDetailsSc
         reattachPickerListener();
     }
 
-    /** True while the weekly hours, or a name or phone being typed, differ from what is saved. */
+    /** True while the hours, the slots, or a name or phone being typed differ from what is saved. */
     private boolean hasUnsavedChanges() {
         if (binding == null) {
             return false;
         }
         HoursEditorState hours = viewModel.getHoursEditor().getValue();
-        return (hours != null && hours.isDirty()) || binding.ownerNameField.isDirty()
-                || binding.ownerPhoneField.isDirty();
+        SlotsEditorState slots = viewModel.getSlotsEditor().getValue();
+        return (hours != null && hours.isDirty()) || (slots != null && slots.isDirty())
+                || binding.ownerNameField.isDirty() || binding.ownerPhoneField.isDirty();
     }
 
     /**
@@ -121,5 +128,16 @@ public class StationDetailsFragment extends Fragment implements StationDetailsSc
                 .build();
         listenTo(picker, listener);
         picker.show(getChildFragmentManager(), PICKER_TAG);
+    }
+
+    @Override
+    public void confirmDeleteSlot(@NonNull DeliverySlot slot, @NonNull Runnable onConfirm) {
+        ConfirmDialog.with(requireContext())
+                .action(R.string.confirm_action_delete_slot, slot.display())
+                .message(R.string.confirm_delete_slot_message)
+                .confirmLabel(R.string.action_delete)
+                .destructive(true)
+                .onConfirm(onConfirm::run)
+                .show();
     }
 }

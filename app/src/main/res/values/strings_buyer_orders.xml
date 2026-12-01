@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Buyer labels of the order statuses -->
+    <string name="buyer_status_pending">Order sent</string>
+    <string name="buyer_status_accepted">Station said yes</string>
+    <string name="buyer_status_preparing">Gallons being filled</string>
+    <string name="buyer_status_out_for_delivery">On the way</string>
+    <string name="buyer_status_ready_for_pickup">Ready at the station</string>
+    <string name="buyer_status_completed">Delivered and paid</string>
+    <string name="buyer_status_completed_pickup">Picked up and paid</string>
+    <string name="buyer_status_cancelled">Cancelled</string>
+    <string name="buyer_status_declined">Station couldn\'t take it</string>
+    <string name="buyer_status_voided">Voided by the station</string>
+
+    <!-- Fulfilment, payment, days -->
+    <string name="buyer_fulfilment_pickup">Pickup at the station</string>
+    <string name="buyer_fulfilment_delivery">Delivery</string>
+    <string name="buyer_fulfilment_fetch">Fetch &amp; Refill</string>
+    <string name="buyer_payment_cash">Cash on delivery or pickup</string>
+    <string name="buyer_payment_gcash">GCash (demo)</string>
+    <string name="buyer_payment_maya">Maya (demo)</string>
+    <string name="buyer_payment_utang">Utang</string>
+    <string name="buyer_payment_status_paid">Paid</string>
+    <string name="buyer_payment_status_unpaid">Not paid yet</string>
+    <string name="buyer_payment_status_on_credit">On credit</string>
+    <string name="buyer_payment_refunded_demo">Refunded (demo)</string>
+    <string name="buyer_day_today">Today</string>
+    <string name="buyer_day_tomorrow">Tomorrow</string>
+    <string name="buyer_slot_window">%1$s, %2$s to %3$s</string>
+
+    <!-- Orders tab -->
+    <string name="buyer_orders_title">Orders</string>
+    <string name="buyer_orders_loading">Loading your orders</string>
+    <string name="buyer_orders_in_progress">In progress</string>
+    <string name="buyer_orders_past">Past</string>
+    <string name="buyer_orders_reorder">Reorder</string>
+    <string name="buyer_orders_reorder_description">Reorder %1$s</string>
+    <string name="buyer_orders_empty_title">No orders yet</string>
+    <string name="buyer_orders_empty_body">Your orders will show up here once you place one.</string>
+
+    <!-- Order tracking -->
+    <string name="buyer_tracking_title">Your order</string>
+    <string name="buyer_tracking_loading">Loading your order</string>
+    <string name="buyer_tracking_where">Where and when</string>
+    <string name="buyer_tracking_pickup_here">Pick up at the station</string>
+    <string name="buyer_tracking_items">Items</string>
+    <string name="buyer_tracking_line">%1$d × %2$s</string>
+    <string name="buyer_tracking_subtotal">Subtotal</string>
+    <string name="buyer_tracking_delivery_fee">Delivery fee</string>
+    <string name="buyer_tracking_fetch_fee">Fetch &amp; Refill fee</string>
+    <string name="buyer_tracking_deposit">Container deposit (%1$d borrowed)</string>
+    <string name="buyer_tracking_total">Total</string>
+    <string name="buyer_tracking_payment">Payment</string>
+    <string name="buyer_tracking_payment_ref">Reference %1$s</string>
+    <string name="buyer_tracking_progress">Progress</string>
+    <string name="buyer_tracking_call">Call the station</string>
+    <string name="buyer_tracking_no_dialer">No phone app was found on this device.</string>
+    <string name="buyer_tracking_cancel">Cancel order</string>
+    <string name="buyer_tracking_keep_order">Keep order</string>
+    <string name="buyer_tracking_cancelling">Cancelling your order</string>
+    <string name="buyer_tracking_cancelled">Order cancelled</string>
+    <string name="buyer_tracking_cannot_cancel">The station already moved this order on, so it can\'t be cancelled. Call the station instead.</string>
+    <string name="buyer_tracking_cancel_message">The station has not accepted it yet.</string>
+    <string name="buyer_tracking_cancel_message_demo">The station has not accepted it yet. Your demo payment will show as refunded.</string>
+    <string name="confirm_action_cancel_order">cancel %1$s</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="choice_card_stroke">2dp</dimen>
+    <dimen name="order_step_circle">36dp</dimen>
+</resources>

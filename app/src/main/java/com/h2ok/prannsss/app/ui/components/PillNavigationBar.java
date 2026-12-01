@@ -66,6 +66,7 @@ public class PillNavigationBar extends FrameLayout {
     private NavigationAppearance appearance;
     private float floatProgress;
     private int bottomSystemInset;
+    private boolean suppressed;
     @Nullable
     private ValueAnimator styleAnimator;
 
@@ -116,6 +117,22 @@ public class PillNavigationBar extends FrameLayout {
     @NonNull
     public NavigationBarView getNavigationView() {
         return items;
+    }
+
+    /**
+     * Hides the bar for a focused task (such as checkout) until released, even when other code asks
+     * for it to be shown, for example after the keyboard closes.
+     *
+     * @param suppress true to keep the bar hidden
+     */
+    public void setSuppressed(boolean suppress) {
+        suppressed = suppress;
+        super.setVisibility(suppress ? GONE : VISIBLE);
+    }
+
+    @Override
+    public void setVisibility(int visibility) {
+        super.setVisibility(suppressed ? GONE : visibility);
     }
 
     /**
