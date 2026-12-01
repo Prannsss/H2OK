@@ -51,6 +51,10 @@ public final class CounterTexts {
                 return R.string.counter_sale_error_credit_off;
             case OVER_LIMIT:
                 return R.string.counter_sale_error_over_limit;
+            case BORROW_NEEDS_CUSTOMER:
+                return R.string.counter_sale_error_borrow_customer;
+            case BORROW_TOO_MANY:
+                return R.string.counter_sale_error_borrow_many;
             case SAVE_FAILED:
                 return R.string.counter_sale_error_save;
             default:

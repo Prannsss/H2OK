@@ -113,22 +113,12 @@
             android:layout_marginTop="@dimen/space_lg"
             android:orientation="vertical">
 
-            <com.google.android.material.textfield.TextInputLayout
+            <com.h2ok.prannsss.app.ui.components.AmountField
                 android:id="@+id/paymentCashLayout"
                 style="@style/Widget.H2OK.TextInputLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="@string/counter_cash_received_label"
-                app:prefixText="@string/counter_peso_prefix">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/paymentCashInput"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:imeOptions="actionDone"
-                    android:inputType="numberDecimal"
-                    android:minHeight="@dimen/touch_target_primary" />
-            </com.google.android.material.textfield.TextInputLayout>
+                android:hint="@string/counter_cash_received_label" />
 
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/paymentQuickChips"
@@ -363,6 +353,140 @@
                     android:textColor="?attr/colorOnErrorContainer" />
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
+
+        <!-- Borrow station gallons (any payment method) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/paymentBorrowSection"
+            style="@style/Widget.H2OK.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_lg"
+            android:visibility="gone"
+            app:cardBackgroundColor="?attr/colorSurfaceContainer">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/space_lg">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/counter_borrow_title"
+                            android:textAppearance="@style/TextAppearance.H2OK.TitleMedium.Emphasized"
+                            android:textColor="?attr/colorOnSurface" />
+
+                        <TextView
+                            android:id="@+id/paymentBorrowHint"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/counter_borrow_hint"
+                            android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
+                    </LinearLayout>
+
+                    <com.h2ok.prannsss.app.ui.components.QuantityStepperView
+                        android:id="@+id/paymentBorrowStepper"
+                        android:contentDescription="@string/counter_borrow_stepper_description"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_sm"
+                        app:maxValue="1"
+                        app:minValue="0" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/paymentBorrowDetails"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_md"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/paymentBorrowCustomer"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:textAppearance="@style/TextAppearance.H2OK.BodyLarge.Emphasized"
+                            android:textColor="?attr/colorOnSurface" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/paymentBorrowChangeCustomer"
+                            style="@style/Widget.H2OK.Button.Text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_sm"
+                            android:text="@string/counter_utang_change" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/paymentBorrowDepositLine"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:textAppearance="@style/TextAppearance.H2OK.BodyLarge"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
+
+                        <TextView
+                            android:id="@+id/paymentBorrowDepositValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_sm"
+                            android:textAppearance="@style/TextAppearance.H2OK.BodyLarge.Emphasized"
+                            android:textColor="?attr/colorOnSurface" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/counter_borrow_new_total"
+                            android:textAppearance="@style/TextAppearance.H2OK.BodyLarge"
+                            android:textColor="?attr/colorOnSurfaceVariant" />
+
+                        <TextView
+                            android:id="@+id/paymentBorrowNewTotal"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_sm"
+                            android:textAppearance="@style/TextAppearance.H2OK.TitleMedium.Emphasized"
+                            android:textColor="?attr/colorOnSurface" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/paymentSaving"

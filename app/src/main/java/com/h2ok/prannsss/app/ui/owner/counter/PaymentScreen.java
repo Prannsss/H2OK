@@ -17,6 +17,7 @@ import com.h2ok.prannsss.app.domain.CreditCheck;
 import com.h2ok.prannsss.app.domain.model.Customer;
 import com.h2ok.prannsss.app.domain.model.Order;
 import com.h2ok.prannsss.app.domain.model.PaymentMethod;
+import com.h2ok.prannsss.app.ui.components.AmountField;
 import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
 
 import java.util.List;
@@ -81,11 +82,17 @@ public final class PaymentScreen {
                 viewModel.selectMethod(methodFor(checkedId));
             }
         });
-        binding.paymentCashInput.addTextChangedListener(new AfterTextChanged(text -> {
+        binding.paymentCashLayout.setOnAmountChangedListener(centavos -> {
             if (!rendering) {
-                viewModel.setCashText(text);
+                viewModel.setCashAmount(centavos);
             }
-        }));
+        });
+        binding.paymentBorrowStepper.setOnValueChangeListener((stepper, value) -> {
+            if (!rendering && !viewModel.setBorrowedGallons(value)) {
+                host.chooseCustomer();
+            }
+        });
+        binding.paymentBorrowChangeCustomer.setOnClickListener(v -> host.chooseCustomer());
         binding.paymentPickCustomer.setOnClickListener(v -> host.chooseCustomer());
         binding.paymentChangeCustomer.setOnClickListener(v -> host.chooseCustomer());
         binding.paymentCancel.setOnClickListener(v -> host.requestClose());
@@ -143,6 +150,7 @@ public final class PaymentScreen {
             binding.paymentUtangSection.setVisibility(method == PaymentMethod.UTANG ? View.VISIBLE : View.GONE);
             renderCash(state);
             renderUtang(state);
+            renderBorrow(state);
             binding.paymentCharge.setText(context.getString(R.string.counter_charge_amount,
                     PesoFormatter.format(state.getTotalCentavos())));
             updateChargeEnabled();
@@ -152,14 +160,15 @@ public final class PaymentScreen {
     }
 
     private void renderCash(PaymentState state) {
-        String typed = binding.paymentCashInput.getText() == null
-                ? "" : binding.paymentCashInput.getText().toString();
-        if (!typed.equals(state.getCashText())) {
-            binding.paymentCashInput.setText(state.getCashText());
-            binding.paymentCashInput.setSelection(state.getCashText().length());
+        Long typed = binding.paymentCashLayout.getCentavosOrNull();
+        if (!Objects.equals(typed, state.getCashCentavos())) {
+            Long cash = state.getCashCentavos();
+            if (cash == null) {
+                binding.paymentCashLayout.clear();
+            } else if (cash <= AmountField.MAX_CENTAVOS) {
+                binding.paymentCashLayout.setCentavos(cash);
+            }
         }
-        boolean invalid = !state.getCashText().trim().isEmpty() && state.getCashCentavos() == null;
-        binding.paymentCashLayout.setError(invalid ? context.getString(R.string.counter_cash_invalid) : null);
         if (chipsTotal != state.getTotalCentavos()) {
             chipsTotal = state.getTotalCentavos();
             buildChips(state.getQuickAmounts());
@@ -233,12 +242,35 @@ public final class PaymentScreen {
         }
     }
 
+    private void renderBorrow(PaymentState state) {
+        int max = state.getMaxBorrowedGallons();
+        binding.paymentBorrowSection.setVisibility(max > 0 ? View.VISIBLE : View.GONE);
+        binding.paymentBorrowStepper.setMaxValue(max);
+        binding.paymentBorrowStepper.setValue(state.getBorrowedGallons());
+        int gallons = state.getBorrowedGallons();
+        Customer customer = state.getCustomer();
+        boolean borrowing = gallons > 0 && customer != null;
+        binding.paymentBorrowDetails.setVisibility(borrowing ? View.VISIBLE : View.GONE);
+        if (!borrowing) {
+            return;
+        }
+        binding.paymentBorrowCustomer.setText(context.getString(R.string.counter_borrow_customer,
+                customer.getName()));
+        binding.paymentBorrowDepositLine.setText(context.getString(R.string.counter_borrow_deposit_line,
+                PesoFormatter.format(state.getDepositPerGallonCentavos()), gallons));
+        binding.paymentBorrowDepositValue.setText(context.getString(R.string.counter_borrow_deposit_value,
+                PesoFormatter.format(state.getDepositCentavos())));
+        binding.paymentBorrowNewTotal.setText(PesoFormatter.format(state.getTotalCentavos()));
+    }
+
     private void renderCharging(boolean charging) {
         binding.paymentSaving.setVisibility(charging ? View.VISIBLE : View.GONE);
         binding.paymentCancel.setEnabled(!charging);
         binding.paymentPickCustomer.setEnabled(!charging);
         binding.paymentChangeCustomer.setEnabled(!charging);
-        binding.paymentCashInput.setEnabled(!charging);
+        binding.paymentCashLayout.setEnabled(!charging);
+        binding.paymentBorrowStepper.setEnabled(!charging);
+        binding.paymentBorrowChangeCustomer.setEnabled(!charging);
         for (int i = 0; i < binding.paymentMethodGroup.getChildCount(); i++) {
             binding.paymentMethodGroup.getChildAt(i).setEnabled(!charging);
         }
@@ -259,32 +291,38 @@ public final class PaymentScreen {
         ConfirmDialog.Builder dialog = ConfirmDialog.with(context)
                 .confirmLabel(R.string.counter_charge_action)
                 .onConfirm(viewModel::charge);
+        String message;
         switch (state.getMethod()) {
             case CASH:
-                dialog.action(R.string.counter_confirm_cash, total)
-                        .message(R.string.counter_confirm_cash_message,
-                                PesoFormatter.format(Objects.requireNonNull(state.getCashCentavos())),
-                                PesoFormatter.format(state.getChangeCentavos()));
+                dialog.action(R.string.counter_confirm_cash, total);
+                message = context.getString(R.string.counter_confirm_cash_message,
+                        PesoFormatter.format(Objects.requireNonNull(state.getCashCentavos())),
+                        PesoFormatter.format(state.getChangeCentavos()));
                 break;
             case GCASH:
-                dialog.action(R.string.counter_confirm_gcash, total)
-                        .message(R.string.counter_confirm_demo_message);
+                dialog.action(R.string.counter_confirm_gcash, total);
+                message = context.getString(R.string.counter_confirm_demo_message);
                 break;
             case MAYA:
-                dialog.action(R.string.counter_confirm_maya, total)
-                        .message(R.string.counter_confirm_demo_message);
+                dialog.action(R.string.counter_confirm_maya, total);
+                message = context.getString(R.string.counter_confirm_demo_message);
                 break;
             case UTANG:
                 Customer customer = Objects.requireNonNull(state.getCustomer());
                 CreditCheck check = Objects.requireNonNull(state.getCreditCheck());
-                dialog.action(R.string.counter_confirm_utang, total, customer.getName())
-                        .message(R.string.counter_confirm_utang_message,
-                                PesoFormatter.format(customer.getBalanceCentavos()),
-                                PesoFormatter.format(check.getWouldBeBalanceCentavos()));
+                dialog.action(R.string.counter_confirm_utang, total, customer.getName());
+                message = context.getString(R.string.counter_confirm_utang_message,
+                        PesoFormatter.format(customer.getBalanceCentavos()),
+                        PesoFormatter.format(check.getWouldBeBalanceCentavos()));
                 break;
             default:
                 throw new IllegalStateException("Unknown method " + state.getMethod());
         }
-        dialog.show();
+        if (state.getBorrowedGallons() > 0) {
+            message = message + " " + context.getResources().getQuantityString(
+                    R.plurals.counter_confirm_borrow_message, state.getBorrowedGallons(),
+                    PesoFormatter.format(state.getDepositCentavos()), state.getBorrowedGallons());
+        }
+        dialog.message(message).show();
     }
 }

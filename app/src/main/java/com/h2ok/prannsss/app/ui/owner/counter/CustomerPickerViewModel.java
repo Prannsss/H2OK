@@ -13,6 +13,7 @@ import com.h2ok.prannsss.app.data.repo.CustomerRepository;
 import com.h2ok.prannsss.app.domain.CustomerSearch;
 import com.h2ok.prannsss.app.domain.model.Customer;
 import com.h2ok.prannsss.app.domain.model.PhoneNumber;
+import com.h2ok.prannsss.app.domain.text.NameCase;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
@@ -133,7 +134,7 @@ public class CustomerPickerViewModel extends ViewModel {
     public Set<CustomerInputError> createCustomer(@NonNull String name, @NonNull String mobile,
             boolean creditEnabled, @NonNull String limitText) {
         Set<CustomerInputError> errors = EnumSet.noneOf(CustomerInputError.class);
-        String trimmedName = Objects.requireNonNull(name, "name").trim();
+        String trimmedName = NameCase.title(Objects.requireNonNull(name, "name"));
         if (trimmedName.isEmpty()) {
             errors.add(CustomerInputError.NAME_REQUIRED);
         } else if (trimmedName.length() > MAX_NAME_LENGTH) {

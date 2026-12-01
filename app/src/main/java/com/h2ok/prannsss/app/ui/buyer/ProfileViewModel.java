@@ -18,6 +18,7 @@ import com.h2ok.prannsss.app.data.repo.UserRepository;
 import com.h2ok.prannsss.app.domain.model.Address;
 import com.h2ok.prannsss.app.domain.model.PhoneNumber;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
+import com.h2ok.prannsss.app.domain.text.NameCase;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
@@ -106,21 +107,22 @@ public class ProfileViewModel extends ViewModel {
     }
 
     /**
-     * Validates and saves a new full name.
+     * Cleans the spacing, puts the name in Title Case, validates it and saves it.
      *
      * @param name the typed name, not null
      * @return the problem to show under the field, or null when the save was started
      */
     @Nullable
     public ProfileFieldError saveFullName(@NonNull String name) {
-        ProfileFieldError problem = ProfileValidator.checkName(name);
+        String cleanName = NameCase.title(Objects.requireNonNull(name, "name"));
+        ProfileFieldError problem = ProfileValidator.checkName(cleanName);
         if (problem != null || uid == null) {
             return problem;
         }
         if (rejectWhenOffline(true)) {
             return null;
         }
-        userRepository.updateFullName(uid, name.trim(), result -> onWriteDone(result, true));
+        userRepository.updateFullName(uid, cleanName, result -> onWriteDone(result, true));
         return null;
     }
 

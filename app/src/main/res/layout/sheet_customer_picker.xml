@@ -148,22 +148,13 @@
                 android:minHeight="@dimen/touch_target_min" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <com.google.android.material.textfield.TextInputLayout
+        <com.h2ok.prannsss.app.ui.components.PhMobileField
             android:id="@+id/newMobileLayout"
             style="@style/Widget.H2OK.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="@dimen/space_md"
-            android:hint="@string/counter_new_mobile_label">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/newMobileInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:imeOptions="actionNext"
-                android:inputType="phone"
-                android:minHeight="@dimen/touch_target_min" />
-        </com.google.android.material.textfield.TextInputLayout>
+            android:hint="@string/counter_new_mobile_label" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/newCreditSwitch"
@@ -175,22 +166,12 @@
             android:text="@string/counter_new_credit_label"
             android:textAppearance="@style/TextAppearance.H2OK.BodyLarge" />
 
-        <com.google.android.material.textfield.TextInputLayout
+        <com.h2ok.prannsss.app.ui.components.AmountField
             android:id="@+id/newLimitLayout"
             style="@style/Widget.H2OK.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/counter_new_limit_label"
-            app:prefixText="@string/counter_peso_prefix">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/newLimitInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:imeOptions="actionDone"
-                android:inputType="numberDecimal"
-                android:minHeight="@dimen/touch_target_min" />
-        </com.google.android.material.textfield.TextInputLayout>
+            android:hint="@string/counter_new_limit_label" />
 
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/newSaving"

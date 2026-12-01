@@ -8,7 +8,7 @@ import androidx.lifecycle.LifecycleOwner;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
-import com.h2ok.prannsss.app.core.Money;
+import com.h2ok.prannsss.app.core.PesoFormatter;
 import com.h2ok.prannsss.app.databinding.SheetCustomerPickerBinding;
 import com.h2ok.prannsss.app.domain.model.Customer;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
@@ -79,8 +79,7 @@ public final class CustomerPickerScreen {
         binding.newBack.setOnClickListener(v -> viewModel.setCreating(false));
         binding.newCreditSwitch.setOnCheckedChangeListener((button, checked) ->
                 binding.newLimitLayout.setEnabled(checked));
-        binding.newLimitInput.setText(String.valueOf(
-                Customer.DEFAULT_CREDIT_LIMIT_CENTAVOS / Money.CENTAVOS_PER_PESO));
+        binding.newLimitLayout.setCentavos(Customer.DEFAULT_CREDIT_LIMIT_CENTAVOS);
         binding.newSave.setOnClickListener(v -> submit());
         viewModel.getCustomers().observe(owner, this::renderCustomers);
         viewModel.getCreating().observe(owner, creating -> {
@@ -106,9 +105,10 @@ public final class CustomerPickerScreen {
     }
 
     private void submit() {
+        Long limit = binding.newLimitLayout.getCentavosOrNull();
         Set<CustomerInputError> errors = viewModel.createCustomer(text(binding.newNameInput.getText()),
-                text(binding.newMobileInput.getText()), binding.newCreditSwitch.isChecked(),
-                text(binding.newLimitInput.getText()));
+                mobileText(), binding.newCreditSwitch.isChecked(),
+                limit == null ? "" : PesoFormatter.formatPlain(limit));
         binding.newNameLayout.setError(null);
         binding.newMobileLayout.setError(null);
         binding.newLimitLayout.setError(null);
@@ -129,6 +129,16 @@ public final class CustomerPickerScreen {
                     break;
             }
         }
+    }
+
+    /** The full number when complete, the +63 digits typed so far when incomplete, empty when blank. */
+    private String mobileText() {
+        String e164 = binding.newMobileLayout.getE164OrNull();
+        if (e164 != null) {
+            return e164;
+        }
+        String digits = binding.newMobileLayout.getDigits();
+        return digits.isEmpty() ? "" : "+63" + digits;
     }
 
     private static String text(CharSequence value) {

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Buyer Profile: utang and gallons cards -->
+    <string name="buyer_credit_utang_title">Utang</string>
+    <string name="buyer_credit_utang_summary">%1$s owed of %2$s limit</string>
+    <string name="buyer_credit_utang_owed_only">%1$s owed</string>
+    <string name="buyer_credit_utang_percent">%1$d%% of your limit used</string>
+    <string name="buyer_credit_utang_card_description">Utang: %1$s. Tap to see your history.</string>
+    <string name="buyer_credit_status_near">Near limit</string>
+    <string name="buyer_credit_status_limit">At limit</string>
+    <string name="buyer_credit_status_closed">Paid up</string>
+    <string name="buyer_credit_status_off">Credit off</string>
+    <string name="buyer_credit_gallons_title">Station gallons</string>
+    <string name="buyer_credit_gallons_line">Gallons held %1$d · deposit %2$s</string>
+    <string name="buyer_credit_gallons_card_description">Station gallons: %1$s. Tap to see your history.</string>
+
+    <!-- History screen -->
+    <string name="buyer_credit_history_title">Utang and gallons</string>
+    <string name="buyer_credit_history_back">Back</string>
+    <string name="buyer_credit_history_loading">Loading your history</string>
+    <string name="buyer_credit_section_utang">Utang history</string>
+    <string name="buyer_credit_section_gallons">Gallons history</string>
+    <string name="buyer_credit_utang_empty">No utang yet.</string>
+    <string name="buyer_credit_gallons_empty">No station gallons borrowed yet.</string>
+    <string name="buyer_credit_history_not_ready">We could not load your history. Check your connection and try again.</string>
+    <string name="buyer_credit_history_retry">Try again</string>
+    <string name="buyer_credit_row_charge">Utang sale</string>
+    <string name="buyer_credit_row_payment">Payment</string>
+    <string name="buyer_credit_row_payment_method">Payment · %1$s</string>
+    <string name="buyer_credit_row_adjust">Adjustment</string>
+    <plurals name="buyer_credit_row_lend">
+        <item quantity="one">Borrowed %1$d gallon</item>
+        <item quantity="other">Borrowed %1$d gallons</item>
+    </plurals>
+    <plurals name="buyer_credit_row_return">
+        <item quantity="one">Returned %1$d gallon</item>
+        <item quantity="other">Returned %1$d gallons</item>
+    </plurals>
+    <string name="buyer_credit_row_deposit_paid">Deposit %1$s</string>
+    <string name="buyer_credit_row_deposit_refunded">Deposit back %1$s</string>
+    <string name="buyer_credit_row_charge_value">+%1$s</string>
+    <string name="buyer_credit_row_payment_value">-%1$s</string>
+    <string name="buyer_credit_balance_summary_owed">You owe %1$s</string>
+    <string name="buyer_credit_gallons_summary_held">%1$d gallons held, %2$s deposit</string>
+
+    <!-- Profile mobile field -->
+    <string name="buyer_profile_mobile_edit_description">Edit mobile number</string>
+</resources>

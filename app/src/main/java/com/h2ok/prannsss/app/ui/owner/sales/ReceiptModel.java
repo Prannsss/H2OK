@@ -29,6 +29,8 @@ public final class ReceiptModel {
     private final List<ReceiptLineModel> lines;
     private final long subtotalCentavos;
     private final long totalCentavos;
+    private final long depositCentavos;
+    private final int borrowedGallons;
     private final PaymentMethod paymentMethod;
     private final Long cashReceivedCentavos;
     private final Long changeCentavos;
@@ -54,6 +56,8 @@ public final class ReceiptModel {
         this.lines = List.copyOf(copy);
         this.subtotalCentavos = order.getSubtotalCentavos();
         this.totalCentavos = order.getTotalCentavos();
+        this.depositCentavos = order.getDepositCentavos();
+        this.borrowedGallons = order.getBorrowedGallons();
         this.paymentMethod = order.getPaymentMethod();
         this.cashReceivedCentavos = order.getCashReceivedCentavos();
         this.changeCentavos = order.getChangeCentavos();
@@ -158,6 +162,24 @@ public final class ReceiptModel {
      */
     public long getSubtotalCentavos() {
         return subtotalCentavos;
+    }
+
+    /**
+     * Returns the deposit charged for borrowed station gallons.
+     *
+     * @return centavos, zero when no gallons were borrowed
+     */
+    public long getDepositCentavos() {
+        return depositCentavos;
+    }
+
+    /**
+     * Returns the station gallons lent with this sale.
+     *
+     * @return gallons, zero when none
+     */
+    public int getBorrowedGallons() {
+        return borrowedGallons;
     }
 
     /**
@@ -276,7 +298,8 @@ public final class ReceiptModel {
         }
         ReceiptModel other = (ReceiptModel) o;
         return numberPending == other.numberPending && subtotalCentavos == other.subtotalCentavos
-                && totalCentavos == other.totalCentavos && demoPayment == other.demoPayment
+                && totalCentavos == other.totalCentavos && depositCentavos == other.depositCentavos
+                && borrowedGallons == other.borrowedGallons && demoPayment == other.demoPayment
                 && voided == other.voided && voidable == other.voidable
                 && orderId.equals(other.orderId) && stationName.equals(other.stationName)
                 && stationPhone.equals(other.stationPhone) && numberText.equals(other.numberText)
@@ -292,7 +315,7 @@ public final class ReceiptModel {
     @Override
     public int hashCode() {
         return Objects.hash(orderId, stationName, stationPhone, numberText, numberPending,
-                createdAt, lines, subtotalCentavos, totalCentavos, paymentMethod,
+                createdAt, lines, subtotalCentavos, totalCentavos, depositCentavos, borrowedGallons, paymentMethod,
                 cashReceivedCentavos, changeCentavos, paymentRef, demoPayment, customerName,
                 voided, voidReason, voidNote, voidable);
     }

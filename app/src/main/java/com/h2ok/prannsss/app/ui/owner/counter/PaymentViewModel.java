@@ -17,6 +17,7 @@ import com.h2ok.prannsss.app.domain.NotOfferedException;
 import com.h2ok.prannsss.app.domain.Payment;
 import com.h2ok.prannsss.app.domain.SaleBuilder;
 import com.h2ok.prannsss.app.domain.SaleDraft;
+import com.h2ok.prannsss.app.domain.customer.CustomerChangeException;
 import com.h2ok.prannsss.app.domain.model.Customer;
 import com.h2ok.prannsss.app.domain.model.Order;
 import com.h2ok.prannsss.app.domain.model.PaymentMethod;
@@ -52,6 +53,8 @@ public class PaymentViewModel extends ViewModel {
     private String cashText = "";
     @Nullable
     private Customer customer;
+    private int borrowedGallons;
+    private int pendingBorrow;
 
     /**
      * Creates the view model.
@@ -128,6 +131,16 @@ public class PaymentViewModel extends ViewModel {
     }
 
     /**
+     * Sets the cash from an amount field.
+     *
+     * @param centavos the amount typed, or null while the field is empty
+     */
+    public void setCashAmount(@Nullable Long centavos) {
+        cashText = centavos == null ? "" : PesoFormatter.formatPlain(centavos);
+        recompute();
+    }
+
+    /**
      * Fills the cash with a quick amount.
      *
      * @param centavos the amount, normally from {@link PaymentState#getQuickAmounts()}
@@ -145,7 +158,33 @@ public class PaymentViewModel extends ViewModel {
      */
     public void selectCustomer(@NonNull Customer chosen) {
         customer = Objects.requireNonNull(chosen, "chosen");
+        if (pendingBorrow > 0) {
+            borrowedGallons = Math.min(pendingBorrow, maxBorrowedGallons());
+            pendingBorrow = 0;
+        }
         recompute();
+    }
+
+    /**
+     * Sets how many station gallons are borrowed with this sale. Borrowing needs a customer, for
+     * any payment method: with none chosen the request is remembered, nothing is borrowed yet and
+     * false is returned so the screen opens the customer picker. Choosing the customer then
+     * applies it.
+     *
+     * @param gallons the wanted gallons, clamped to 0 up to the refilled containers in the cart
+     * @return false when a customer must be chosen first, true when the number was applied
+     */
+    public boolean setBorrowedGallons(int gallons) {
+        int wanted = Math.max(0, Math.min(gallons, maxBorrowedGallons()));
+        if (wanted > 0 && customer == null) {
+            pendingBorrow = wanted;
+            recompute();
+            return false;
+        }
+        pendingBorrow = 0;
+        borrowedGallons = wanted;
+        recompute();
+        return true;
     }
 
     /** Charges the sale with the current choice. Does nothing unless {@link PaymentState#canCharge()}. */
@@ -170,8 +209,13 @@ public class PaymentViewModel extends ViewModel {
         } catch (NotOfferedException e) {
             failures.setValue(new ConsumableEvent<>(SaleMessage.NOT_OFFERED));
             return;
+        } catch (CustomerChangeException e) {
+            failures.setValue(new ConsumableEvent<>(SaleMessage.BORROW_NEEDS_CUSTOMER));
+            return;
         } catch (IllegalArgumentException e) {
-            failures.setValue(new ConsumableEvent<>(SaleMessage.EMPTY_CART));
+            failures.setValue(new ConsumableEvent<>(
+                    borrowedGallons > maxBorrowedGallons()
+                            ? SaleMessage.BORROW_TOO_MANY : SaleMessage.EMPTY_CART));
             return;
         }
         charging.setValue(true);
@@ -192,7 +236,8 @@ public class PaymentViewModel extends ViewModel {
      * @return true when the method, cash or customer differs from the start
      */
     public boolean isDirty() {
-        return method != PaymentMethod.CASH || !cashText.trim().isEmpty() || customer != null;
+        return method != PaymentMethod.CASH || !cashText.trim().isEmpty() || customer != null
+                || borrowedGallons > 0;
     }
 
     private boolean isCharging() {
@@ -200,17 +245,34 @@ public class PaymentViewModel extends ViewModel {
     }
 
     private Payment toPayment(PaymentState current) {
+        Payment payment;
         switch (current.getMethod()) {
             case CASH:
-                return Payment.cash(Objects.requireNonNull(current.getCashCentavos(), "cash"));
+                payment = Payment.cash(Objects.requireNonNull(current.getCashCentavos(), "cash"));
+                break;
             case UTANG:
-                return Payment.utang(Objects.requireNonNull(current.getCustomer(), "customer"));
+                payment = Payment.utang(Objects.requireNonNull(current.getCustomer(), "customer"));
+                break;
             case GCASH:
             case MAYA:
-                return Payment.eWallet(current.getMethod());
+                payment = Payment.eWallet(current.getMethod());
+                break;
             default:
                 throw new IllegalStateException("Unknown payment method " + current.getMethod());
         }
+        int borrowed = current.getBorrowedGallons();
+        if (borrowed > 0) {
+            Customer buyer = Objects.requireNonNull(current.getCustomer(), "customer");
+            if (current.getMethod() != PaymentMethod.UTANG) {
+                payment = payment.forCustomer(buyer);
+            }
+            payment = payment.withBorrowedGallons(borrowed);
+        }
+        return payment;
+    }
+
+    private int maxBorrowedGallons() {
+        return context == null ? 0 : context.getRefilledContainers();
     }
 
     private void recompute() {
@@ -218,7 +280,8 @@ public class PaymentViewModel extends ViewModel {
         if (sale == null) {
             return;
         }
-        long total = sale.getTotalCentavos();
+        long deposit = Math.multiplyExact(sale.getDepositPerGallonCentavos(), (long) borrowedGallons);
+        long total = Math.addExact(sale.getTotalCentavos(), deposit);
         CashTender tender = new CashTender(total);
         Long cash = parseCash(cashText);
         long change = 0L;
@@ -240,9 +303,13 @@ public class PaymentViewModel extends ViewModel {
                 can = true;
                 break;
         }
+        if (borrowedGallons > 0 && customer == null) {
+            can = false;
+        }
         List<Long> quick = tender.quickAmounts();
         state.setValue(new PaymentState(method, total, cashText, cash, quick, change, shortfall,
-                customer, check, can));
+                customer, check, can, borrowedGallons, maxBorrowedGallons(),
+                sale.getDepositPerGallonCentavos()));
     }
 
     @Nullable
