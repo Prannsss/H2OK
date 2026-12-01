@@ -104,6 +104,15 @@ public class CustomerPickerViewModelTest {
     }
 
     @Test
+    public void mobileTypedWithPlus63SpacingIsSavedAsE164() {
+        Set<CustomerInputError> errors = viewModel.createCustomer("Pedro", "+63 918 123 4567",
+                true, "500");
+
+        assertTrue(errors.isEmpty());
+        assertEquals("+639181234567", viewModel.getCreated().getValue().peek().getMobile().e164());
+    }
+
+    @Test
     public void nameIsRequired() {
         Set<CustomerInputError> errors = viewModel.createCustomer("   ", "", true, "500");
 

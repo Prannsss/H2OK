@@ -141,7 +141,9 @@ public class ProfileViewModel extends ViewModel {
         if (rejectWhenOffline(true)) {
             return null;
         }
-        userRepository.updateMobile(uid, PhoneNumber.parse(mobile),
+        PhoneNumber number = Objects.requireNonNull(PhoneNumber.parseFlexible(mobile.trim()),
+                "mobile passed validation");
+        userRepository.updateMobile(uid, number,
                 result -> onWriteDone(result, true));
         return null;
     }

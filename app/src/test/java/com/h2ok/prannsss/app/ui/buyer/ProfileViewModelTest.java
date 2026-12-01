@@ -280,4 +280,10 @@ public class ProfileViewModelTest {
         assertNotNull(event);
         assertNull(event.consume());
     }
+
+    @Test
+    public void mobileTypedWithPlus63SpacingIsSavedAsE164() {
+        assertNull(viewModel.saveMobile(" +63 918 765 4321 "));
+        assertEquals("+639187654321", profileState.getData().getMobile().e164());
+    }
 }

@@ -44,5 +44,4 @@
     <string name="buyer_credit_gallons_summary_held">%1$d gallons held, %2$s deposit</string>
 
     <!-- Profile mobile field -->
-    <string name="buyer_profile_mobile_edit_description">Edit mobile number</string>
 </resources>

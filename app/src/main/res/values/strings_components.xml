@@ -90,7 +90,6 @@
     <string name="gallery_stepper_round">Round 5-gallon</string>
     <string name="gallery_stepper_slim">Slim 5-gallon</string>
     <string name="gallery_stepper_jug">4 L jug</string>
-    <string name="gallery_stepper_price">₱%1$s each</string>
     <string name="gallery_next_total">Next · %1$s</string>
     <string name="gallery_step_pending">Pending</string>
     <string name="gallery_step_accepted">Accepted</string>

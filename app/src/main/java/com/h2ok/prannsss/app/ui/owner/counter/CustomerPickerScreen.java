@@ -133,12 +133,7 @@ public final class CustomerPickerScreen {
 
     /** The full number when complete, the +63 digits typed so far when incomplete, empty when blank. */
     private String mobileText() {
-        String e164 = binding.newMobileLayout.getE164OrNull();
-        if (e164 != null) {
-            return e164;
-        }
-        String digits = binding.newMobileLayout.getDigits();
-        return digits.isEmpty() ? "" : "+63" + digits;
+        return binding.newMobileLayout.getTypedText();
     }
 
     private static String text(CharSequence value) {

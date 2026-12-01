@@ -63,7 +63,6 @@
         <item quantity="one">%1$d gallon</item>
         <item quantity="other">%1$d gallons</item>
     </plurals>
-    <string name="counter_peso_prefix">₱</string>
     <string name="counter_demo_badge">DEMO</string>
     <string name="counter_demo_note">No real money moves. A demo reference is saved with the sale.</string>
     <string name="counter_utang_choose">Choose customer</string>

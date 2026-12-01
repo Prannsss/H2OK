@@ -56,7 +56,7 @@ public final class ProfileRules {
         if (trimmed.isEmpty()) {
             return Problem.REQUIRED;
         }
-        return PhoneNumber.isValid(trimmed) ? null : Problem.INVALID;
+        return PhoneNumber.parseFlexible(trimmed) != null ? null : Problem.INVALID;
     }
 
     /**

@@ -142,9 +142,8 @@ public class CustomerPickerViewModel extends ViewModel {
         }
         PhoneNumber phone = null;
         if (!Objects.requireNonNull(mobile, "mobile").trim().isEmpty()) {
-            if (PhoneNumber.isValid(mobile)) {
-                phone = PhoneNumber.parse(mobile);
-            } else {
+            phone = PhoneNumber.parseFlexible(mobile);
+            if (phone == null) {
                 errors.add(CustomerInputError.MOBILE_INVALID);
             }
         }

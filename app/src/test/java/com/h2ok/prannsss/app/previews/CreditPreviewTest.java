@@ -49,7 +49,7 @@ import com.h2ok.prannsss.app.domain.model.Role;
 import com.h2ok.prannsss.app.domain.model.StationSettings;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
 import com.h2ok.prannsss.app.ui.buyer.AddressAdapter;
-import com.h2ok.prannsss.app.ui.buyer.ProfileMobileFieldView;
+import com.h2ok.prannsss.app.ui.components.LockedFieldView;
 import com.h2ok.prannsss.app.ui.buyer.ProfileRenderer;
 import com.h2ok.prannsss.app.ui.buyer.credit.BuyerCreditSummary;
 import com.h2ok.prannsss.app.ui.buyer.credit.CreditHistoryScreen;
@@ -270,12 +270,14 @@ public class CreditPreviewTest {
         FrameLayout frame = new FrameLayout(context);
         int pad = Math.round(16 * context.getResources().getDisplayMetrics().density);
         frame.setPadding(pad, pad, pad, pad);
-        ProfileMobileFieldView field = new ProfileMobileFieldView(context);
+        LockedFieldView field = new LockedFieldView(context,
+                Robolectric.buildAttributeSet().addAttribute(R.attr.fieldInputType, "mobile")
+                        .addAttribute(R.attr.label, "Mobile number").build());
         frame.addView(field);
         show(context, frame);
-        field.findViewById(R.id.mobileEditButton).performClick();
+        field.findViewById(R.id.lockedEditButton).performClick();
         shadowOf(Looper.getMainLooper()).idle();
-        com.h2ok.prannsss.app.ui.components.PhMobileField input = field.findViewById(R.id.mobileInput);
+        com.h2ok.prannsss.app.ui.components.PhMobileField input = field.findViewById(R.id.lockedMobileInput);
         input.getEditText().setText("0912 345 6789");
         shadowOf(Looper.getMainLooper()).idle();
         File out = PreviewRenderer.renderFullHeight(frame, width(context), surface(context), name);

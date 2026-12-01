@@ -92,13 +92,19 @@ public class OnboardingFragment extends Fragment {
     private void onPrimary() {
         if (Integer.valueOf(OnboardingViewModel.STEP_ABOUT).equals(viewModel.getStep().getValue())) {
             viewModel.continueFromAbout(textOf(binding.onboardingName),
-                    textOf(binding.onboardingMobile));
+                    mobileText());
         } else {
-            viewModel.submit(textOf(binding.onboardingName), textOf(binding.onboardingMobile),
+            viewModel.submit(textOf(binding.onboardingName), mobileText(),
                     textOf(binding.onboardingLine), textOf(binding.onboardingBarangay),
                     textOf(binding.onboardingCity), textOf(binding.onboardingLandmark),
                     binding.onboardingConsent.isChecked());
         }
+    }
+
+    /** The typed mobile as +63 and the digits typed so far, or empty when nothing was typed. */
+    @NonNull
+    private String mobileText() {
+        return binding.onboardingMobileLayout.getTypedText();
     }
 
     private void renderStep(int step) {

@@ -105,19 +105,13 @@
                         android:singleLine="true" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <HorizontalScrollView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_sm"
-                    android:clipToPadding="false"
-                    android:scrollbars="none">
-
-                    <com.google.android.material.chip.ChipGroup
+                <com.google.android.material.chip.ChipGroup
                         android:id="@+id/customersFilters"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_sm"
                         app:selectionRequired="true"
-                        app:singleLine="true"
+                        app:singleLine="false"
                         app:singleSelection="true">
 
                         <com.google.android.material.chip.Chip
@@ -149,7 +143,6 @@
                             android:layout_height="wrap_content"
                             android:text="@string/customers_filter_app" />
                     </com.google.android.material.chip.ChipGroup>
-                </HorizontalScrollView>
 
                 <com.google.android.material.progressindicator.LinearProgressIndicator
                     android:id="@+id/customersLoading"

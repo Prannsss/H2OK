@@ -12,6 +12,7 @@ import com.h2ok.prannsss.app.core.PesoFormatter;
 import com.h2ok.prannsss.app.databinding.FragmentBuyerProfileBinding;
 import com.h2ok.prannsss.app.domain.customer.CreditStatus;
 import com.h2ok.prannsss.app.domain.model.Address;
+import com.h2ok.prannsss.app.domain.model.PhoneNumber;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
 import com.h2ok.prannsss.app.ui.buyer.credit.BuyerCreditSummary;
 import com.h2ok.prannsss.app.ui.components.StatusChip;
@@ -45,7 +46,8 @@ public final class ProfileRenderer {
             binding.profileNameField.setValue(profile.getFullName());
         }
         if (!binding.profileMobileField.isEditing()) {
-            binding.profileMobileField.setValue(profile.getMobile());
+            PhoneNumber mobile = profile.getMobile();
+            binding.profileMobileField.setValue(mobile == null ? "" : mobile.display());
         }
     }
 

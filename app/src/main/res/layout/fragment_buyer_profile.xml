@@ -192,13 +192,15 @@
                 app:fieldInputType="personName"
                 app:label="@string/buyer_profile_name_label" />
 
-            <com.h2ok.prannsss.app.ui.buyer.ProfileMobileFieldView
+            <com.h2ok.prannsss.app.ui.components.LockedFieldView
                 android:id="@+id/profileMobileField"
                 style="@style/Widget.H2OK.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/space_md"
-                app:cardBackgroundColor="?attr/colorSurfaceContainer" />
+                app:cardBackgroundColor="?attr/colorSurfaceContainer"
+                app:fieldInputType="mobile"
+                app:label="@string/buyer_profile_mobile_label" />
 
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.H2OK.Card"

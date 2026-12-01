@@ -123,6 +123,18 @@ public class PhMobileField extends TextInputLayout {
     }
 
     /**
+     * Returns what was typed in a form the view models accept: the E.164 number when complete,
+     * {@code +63} and the digits so far when incomplete, or an empty string when nothing was typed.
+     *
+     * @return the typed text, never null
+     */
+    @NonNull
+    public String getTypedText() {
+        String digits = getDigits();
+        return digits.isEmpty() ? "" : COUNTRY_PREFIX + digits;
+    }
+
+    /**
      * Shows a number, replacing what was typed.
      *
      * @param number the number, or null to clear the field

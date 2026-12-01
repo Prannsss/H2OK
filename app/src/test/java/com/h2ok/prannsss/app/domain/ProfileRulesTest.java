@@ -57,4 +57,12 @@ public class ProfileRulesTest {
         assertEquals(ProfileRules.Problem.REQUIRED, ProfileRules.checkRequired("  "));
         assertNull(ProfileRules.checkRequired(" 1 Rizal St "));
     }
+
+    @Test
+    public void mobileAcceptsEveryFlexibleForm() {
+        assertNull(ProfileRules.checkMobile("+63 912 345 6789"));
+        assertNull(ProfileRules.checkMobile("63 912 345 6789"));
+        assertNull(ProfileRules.checkMobile("0912-345-6789"));
+        assertEquals(ProfileRules.Problem.INVALID, ProfileRules.checkMobile("+63 912 345"));
+    }
 }

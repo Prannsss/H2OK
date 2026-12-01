@@ -31,7 +31,6 @@
     <string name="auth_onboarding_address_body">This is where we deliver your water. You can add more addresses later.</string>
     <string name="auth_full_name">Full name</string>
     <string name="auth_mobile">Mobile number</string>
-    <string name="auth_mobile_placeholder">0917 123 4567</string>
     <string name="auth_address_line">House number and street</string>
     <string name="auth_barangay">Barangay</string>
     <string name="auth_city">City or municipality</string>
