@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/customerFormRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/space_xl"
+        android:paddingTop="@dimen/space_sm"
+        android:paddingBottom="@dimen/space_xl">
+
+        <TextView
+            android:id="@+id/customerFormTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_lg"
+            android:text="@string/customers_form_title_add"
+            android:textAppearance="@style/TextAppearance.H2OK.HeadlineSmall.Emphasized"
+            android:textColor="?attr/colorOnSurface" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/customerFormNameLayout"
+            style="@style/Widget.H2OK.TextInputLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/customers_form_name">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/customerFormNameInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:imeOptions="actionNext"
+                android:inputType="textPersonName|textCapWords"
+                android:minHeight="@dimen/touch_target_min"
+                android:singleLine="true" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.h2ok.prannsss.app.ui.components.PhMobileField
+            android:id="@+id/customerFormMobile"
+            style="@style/Widget.H2OK.TextInputLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_md"
+            android:hint="@string/customers_form_mobile" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/customerFormAddressLayout"
+            style="@style/Widget.H2OK.TextInputLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_md"
+            android:hint="@string/customers_form_address">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/customerFormAddressInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:imeOptions="actionNext"
+                android:inputType="textPostalAddress|textCapWords"
+                android:minHeight="@dimen/touch_target_min" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/customerFormLandmarkLayout"
+            style="@style/Widget.H2OK.TextInputLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_md"
+            android:hint="@string/customers_form_landmark">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/customerFormLandmarkInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:imeOptions="actionDone"
+                android:inputType="textCapSentences"
+                android:minHeight="@dimen/touch_target_min" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/customerFormCreditSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_lg"
+            android:checked="true"
+            android:minHeight="@dimen/touch_target_min"
+            android:text="@string/customers_form_credit"
+            android:textAppearance="@style/TextAppearance.H2OK.TitleSmall.Emphasized"
+            android:textColor="?attr/colorOnSurface" />
+
+        <com.h2ok.prannsss.app.ui.components.AmountField
+            android:id="@+id/customerFormLimit"
+            style="@style/Widget.H2OK.TextInputLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_sm"
+            android:hint="@string/customers_form_limit" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/customerFormSaving"
+            style="@style/Widget.H2OK.LinearProgress.Wavy"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_md"
+            android:contentDescription="@string/customers_saving_description"
+            android:indeterminate="true"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_lg"
+            android:gravity="end"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/customerFormCancel"
+                style="@style/Widget.H2OK.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/action_cancel" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/customerFormSave"
+                style="@style/Widget.H2OK.Button.Large"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_sm"
+                android:text="@string/action_save" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

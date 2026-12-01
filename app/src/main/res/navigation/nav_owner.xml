@@ -18,15 +18,15 @@
 
     <include app:graph="@navigation/nav_owner_orders" />
 
-    <fragment
-        android:id="@+id/ownerCustomersFragment"
-        android:name="com.h2ok.prannsss.app.ui.common.ComingSoonFragment"
-        android:label="@string/owner_nav_customers">
-        <argument
-            android:name="titleRes"
-            android:defaultValue="@string/owner_nav_customers"
-            app:argType="reference" />
-    </fragment>
+    <include app:graph="@navigation/nav_owner_customers" />
+
+    <action
+        android:id="@+id/actionGlobalOwnerOrderDetail"
+        app:destination="@id/ownerOrderDetailFragment" />
+
+    <action
+        android:id="@+id/actionGlobalSaleReceipt"
+        app:destination="@id/saleReceiptFragment" />
 
     <navigation
         android:id="@+id/ownerSettingsGraph"

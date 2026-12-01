@@ -13,7 +13,7 @@
         android:icon="@drawable/ic_receipt"
         android:title="@string/owner_nav_orders" />
     <item
-        android:id="@+id/ownerCustomersFragment"
+        android:id="@+id/navOwnerCustomers"
         android:icon="@drawable/ic_person"
         android:title="@string/owner_nav_customers" />
     <item
