@@ -18,7 +18,7 @@ public enum NotificationChannelId {
     STOCK_ALERTS("stock_alerts", R.string.channel_stock_alerts_name,
             R.string.channel_stock_alerts_description, false),
 
-    /** Maintenance notes for the owner (later stage). */
+    /** Maintenance reminders for the owner (and other station notes). Default importance. */
     STOCK_MAINTENANCE("stock_maintenance", R.string.channel_stock_name,
             R.string.channel_stock_description, false);
 

@@ -9,6 +9,7 @@ import androidx.work.Configuration;
 import com.h2ok.prannsss.app.notifications.AppAlertCoordinator;
 import com.h2ok.prannsss.app.notifications.NotificationChannels;
 import com.h2ok.prannsss.app.notifications.LowStockWatcher;
+import com.h2ok.prannsss.app.notifications.MaintenanceReminderWatcher;
 import com.h2ok.prannsss.app.notifications.OrderAlerts;
 import com.h2ok.prannsss.app.ui.common.appearance.AppCompatThemeApplier;
 import com.h2ok.prannsss.app.work.WorkCoordinator;
@@ -39,6 +40,9 @@ public class H2OkApp extends Application implements Configuration.Provider {
     Lazy<LowStockWatcher> lowStockWatcher;
 
     @Inject
+    Lazy<MaintenanceReminderWatcher> maintenanceReminderWatcher;
+
+    @Inject
     AppCompatThemeApplier themeApplier;
 
     @Inject
@@ -52,6 +56,7 @@ public class H2OkApp extends Application implements Configuration.Provider {
         new AppAlertCoordinator(orderAlerts, () -> {
             workCoordinator.get().onAppScreenStarted();
             lowStockWatcher.get().refresh();
+            maintenanceReminderWatcher.get().refresh();
         }).register(this);
     }
 

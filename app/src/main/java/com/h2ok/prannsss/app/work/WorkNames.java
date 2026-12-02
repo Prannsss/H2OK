@@ -18,6 +18,9 @@ public final class WorkNames {
     /** The owner's periodic low-stock check for when the app is closed. */
     public static final String LOW_STOCK_DAILY = "h2ok.stock.low.daily";
 
+    /** The one-time run that shows the owner's next maintenance reminder. */
+    public static final String MAINTENANCE_REMINDER = "h2ok.maintenance.reminder";
+
     private WorkNames() {
     }
 }

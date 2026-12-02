@@ -57,6 +57,7 @@ public class OwnerActivity extends AppCompatActivity {
         if (savedInstanceState == null) {
             openOrdersFromNotification(getIntent());
             openInventoryFromNotification(getIntent());
+            openMaintenanceFromNotification(getIntent());
         }
     }
 
@@ -66,6 +67,21 @@ public class OwnerActivity extends AppCompatActivity {
         setIntent(intent);
         openOrdersFromNotification(intent);
         openInventoryFromNotification(intent);
+        openMaintenanceFromNotification(intent);
+    }
+
+    /** A tap on a maintenance reminder opens the Maintenance screen. */
+    private void openMaintenanceFromNotification(@Nullable Intent intent) {
+        if (intent == null || !NotificationIntents.opensOwnerMaintenance(intent)) {
+            return;
+        }
+        NotificationIntents.consume(intent);
+        Fragment host = getSupportFragmentManager().findFragmentById(R.id.ownerNavHost);
+        NavController controller = ((NavHostFragment) host).getNavController();
+        if (controller.getCurrentDestination() == null
+                || controller.getCurrentDestination().getId() != R.id.ownerMaintenanceFragment) {
+            controller.navigate(R.id.actionGlobalMaintenance);
+        }
     }
 
     /** A tap on a low-stock notification asks for Settings, then Inventory. */
