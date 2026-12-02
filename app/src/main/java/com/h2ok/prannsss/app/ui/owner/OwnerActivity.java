@@ -56,6 +56,8 @@ public class OwnerActivity extends AppCompatActivity {
                 .observe(this, this::renderLowStockBadge);
         if (savedInstanceState == null) {
             openOrdersFromNotification(getIntent());
+            openInventoryFromNotification(getIntent());
+            openMaintenanceFromNotification(getIntent());
         }
     }
 
@@ -64,6 +66,37 @@ public class OwnerActivity extends AppCompatActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         openOrdersFromNotification(intent);
+        openInventoryFromNotification(intent);
+        openMaintenanceFromNotification(intent);
+    }
+
+    /** A tap on a maintenance reminder opens the Maintenance screen. */
+    private void openMaintenanceFromNotification(@Nullable Intent intent) {
+        if (intent == null || !NotificationIntents.opensOwnerMaintenance(intent)) {
+            return;
+        }
+        NotificationIntents.consume(intent);
+        Fragment host = getSupportFragmentManager().findFragmentById(R.id.ownerNavHost);
+        NavController controller = ((NavHostFragment) host).getNavController();
+        if (controller.getCurrentDestination() == null
+                || controller.getCurrentDestination().getId() != R.id.ownerMaintenanceFragment) {
+            controller.navigate(R.id.actionGlobalMaintenance);
+        }
+    }
+
+    /** A tap on a low-stock notification asks for Settings, then Inventory. */
+    private void openInventoryFromNotification(@Nullable Intent intent) {
+        if (intent == null || !NotificationIntents.opensOwnerInventory(intent)) {
+            return;
+        }
+        NotificationIntents.consume(intent);
+        binding.ownerBottomNav.getNavigationView().setSelectedItemId(R.id.ownerSettingsGraph);
+        Fragment host = getSupportFragmentManager().findFragmentById(R.id.ownerNavHost);
+        NavController controller = ((NavHostFragment) host).getNavController();
+        // Back to the Settings list first, so Inventory opens once and Back leads to Settings.
+        if (controller.popBackStack(R.id.ownerSettingsFragment, false)) {
+            controller.navigate(R.id.actionOwnerSettingsToInventory);
+        }
     }
 
     /** A tap on a new-order notification asks for the Orders tab. */

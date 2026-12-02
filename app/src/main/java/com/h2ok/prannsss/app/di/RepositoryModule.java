@@ -4,7 +4,11 @@ import com.h2ok.prannsss.app.data.firebase.FirebaseAuthRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreAddressRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreCatalogRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreCustomerRepository;
+import com.h2ok.prannsss.app.data.firebase.FirestoreExpenseRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreInventoryRepository;
+import com.h2ok.prannsss.app.data.firebase.FirestoreMaintenanceRepository;
+import com.h2ok.prannsss.app.data.firebase.PresetSeedMarker;
+import com.h2ok.prannsss.app.data.firebase.SharedPreferencesPresetSeedMarker;
 import com.h2ok.prannsss.app.data.firebase.FirestoreNotificationRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreOrderRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreScheduleRepository;
@@ -14,7 +18,9 @@ import com.h2ok.prannsss.app.data.repo.AddressRepository;
 import com.h2ok.prannsss.app.data.repo.AuthRepository;
 import com.h2ok.prannsss.app.data.repo.CatalogRepository;
 import com.h2ok.prannsss.app.data.repo.CustomerRepository;
+import com.h2ok.prannsss.app.data.repo.ExpenseRepository;
 import com.h2ok.prannsss.app.data.repo.InventoryRepository;
+import com.h2ok.prannsss.app.data.repo.MaintenanceRepository;
 import com.h2ok.prannsss.app.data.repo.NotificationRepository;
 import com.h2ok.prannsss.app.data.repo.OrderRepository;
 import com.h2ok.prannsss.app.data.repo.ScheduleRepository;
@@ -82,4 +88,19 @@ public abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract ScheduleRepository bindSchedule(FirestoreScheduleRepository impl);
+
+    /** Binds the owner's expenses. */
+    @Binds
+    @Singleton
+    abstract ExpenseRepository bindExpense(FirestoreExpenseRepository impl);
+
+    /** Binds the maintenance tasks. */
+    @Binds
+    @Singleton
+    abstract MaintenanceRepository bindMaintenance(FirestoreMaintenanceRepository impl);
+
+    /** Remembers that the starting maintenance tasks were added on this phone. */
+    @Binds
+    @Singleton
+    abstract PresetSeedMarker bindPresetSeedMarker(SharedPreferencesPresetSeedMarker impl);
 }

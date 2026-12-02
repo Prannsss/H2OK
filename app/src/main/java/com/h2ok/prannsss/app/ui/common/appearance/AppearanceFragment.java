@@ -17,14 +17,15 @@ import com.h2ok.prannsss.app.databinding.FragmentAppearanceBinding;
 import dagger.hilt.android.AndroidEntryPoint;
 
 /**
- * The Appearance screen shared by the owner and buyer shells: navigation style and whether the
- * item names are shown. Changes are saved at once and the shell's bar updates live.
+ * The Appearance screen shared by the owner and buyer shells: theme (System, Light, Dark, and Dynamic
+ * color on Android 12 and later), navigation style and whether the item names are shown. Changes are saved at once and the shell's bar updates live.
  */
 @AndroidEntryPoint
 public class AppearanceFragment extends Fragment {
 
     private FragmentAppearanceBinding binding;
     private AppearanceViewModel viewModel;
+    private ThemeViewModel themeViewModel;
     private boolean rendering;
 
     @NonNull
@@ -39,6 +40,7 @@ public class AppearanceFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(AppearanceViewModel.class);
+        themeViewModel = new ViewModelProvider(this).get(ThemeViewModel.class);
         binding.appearanceToolbar.setNavigationOnClickListener(
                 v -> NavHostFragment.findNavController(this).navigateUp());
         binding.appearanceStyleGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
@@ -55,6 +57,52 @@ public class AppearanceFragment extends Fragment {
         binding.appearanceLabelsRow.setOnClickListener(
                 v -> binding.appearanceShowLabels.toggle());
         viewModel.getAppearance().observe(getViewLifecycleOwner(), this::render);
+        bindTheme();
+    }
+
+    private void bindTheme() {
+        binding.appearanceThemeGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (isChecked && !rendering) {
+                themeViewModel.selectMode(modeOf(checkedId));
+            }
+        });
+        boolean dynamicAvailable = themeViewModel.isDynamicColorAvailable();
+        binding.appearanceDynamicRow.setVisibility(dynamicAvailable ? View.VISIBLE : View.GONE);
+        binding.appearanceDynamicColor.setOnCheckedChangeListener((button, checked) -> {
+            // Screens created from now on use the new colors; recreating this one shows them at once.
+            if (!rendering && themeViewModel.setDynamicColor(checked)) {
+                requireActivity().recreate();
+            }
+        });
+        binding.appearanceDynamicRow.setOnClickListener(
+                v -> binding.appearanceDynamicColor.toggle());
+        themeViewModel.getSettings().observe(getViewLifecycleOwner(), this::renderTheme);
+    }
+
+    private static ThemeMode modeOf(int buttonId) {
+        if (buttonId == R.id.appearanceThemeLight) {
+            return ThemeMode.LIGHT;
+        }
+        return buttonId == R.id.appearanceThemeDark ? ThemeMode.DARK : ThemeMode.SYSTEM;
+    }
+
+    private static int buttonOf(ThemeMode mode) {
+        switch (mode) {
+            case LIGHT:
+                return R.id.appearanceThemeLight;
+            case DARK:
+                return R.id.appearanceThemeDark;
+            case SYSTEM:
+            default:
+                return R.id.appearanceThemeSystem;
+        }
+    }
+
+    private void renderTheme(ThemeSettings settings) {
+        rendering = true;
+        binding.appearanceThemeGroup.check(buttonOf(settings.getMode()));
+        binding.appearanceDynamicColor.setChecked(settings.isDynamicColor());
+        rendering = false;
     }
 
     @Override

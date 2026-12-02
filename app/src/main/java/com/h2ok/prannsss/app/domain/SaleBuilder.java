@@ -122,6 +122,7 @@ public final class SaleBuilder {
                 .borrowedGallons(borrowed)
                 .totalCentavos(total)
                 .createdAt(now)
+                .completedAt(now)
                 .statusHistory(List.of(new StatusChange(OrderStatus.COMPLETED, now)))
                 .stockUsed(positiveOnly(stock));
         if (customer != null) {

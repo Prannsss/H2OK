@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Expenses screen -->
+    <string name="expenses_title">Expenses</string>
+    <string name="expenses_month_previous">Previous month</string>
+    <string name="expenses_month_next">Next month</string>
+    <string name="expenses_month_total_label">Total expenses: %1$s</string>
+    <string name="expenses_add">Add expense</string>
+    <string name="expenses_loading_description">Loading expenses</string>
+    <string name="expenses_empty_title">No expenses this month</string>
+    <string name="expenses_empty_body">Tap Add expense to record electricity, rent and other costs. Stock bought is added for you.</string>
+    <string name="expenses_tag_automatic">Automatic</string>
+    <string name="expenses_line_description">%1$s, %2$s</string>
+    <string name="expenses_line_description_note">%1$s, %2$s, %3$s</string>
+
+    <string name="expense_category_stock_purchases">Stock purchases</string>
+    <string name="expense_category_electricity">Electricity</string>
+    <string name="expense_category_water_source">Water source</string>
+    <string name="expense_category_rent">Rent</string>
+    <string name="expense_category_salaries">Salaries</string>
+    <string name="expense_category_fuel_delivery">Fuel &amp; delivery</string>
+    <string name="expense_category_repairs_maintenance">Repairs &amp; maintenance</string>
+    <string name="expense_category_supplies">Supplies</string>
+    <string name="expense_category_other">Other</string>
+
+    <string name="expense_message_added">Expense added.</string>
+    <string name="expense_message_saved">Expense saved.</string>
+    <string name="expense_message_deleted">Expense deleted.</string>
+    <string name="expense_message_automatic">Recorded from stock-in</string>
+    <string name="expense_message_not_found">That expense no longer exists.</string>
+
+    <!-- Add or edit expense sheet -->
+    <string name="expense_sheet_title_add">Add expense</string>
+    <string name="expense_sheet_title_edit">Edit expense</string>
+    <string name="expense_sheet_amount">Amount</string>
+    <string name="expense_sheet_category">Category</string>
+    <string name="expense_sheet_date">Date</string>
+    <string name="expense_sheet_date_today">%1$s (today)</string>
+    <string name="expense_sheet_date_picker_title">Date of the expense</string>
+    <string name="expense_sheet_pick_date_description">Pick the date</string>
+    <string name="expense_sheet_note">Note (optional)</string>
+    <string name="expense_sheet_note_required">Note (required)</string>
+    <string name="expense_sheet_save">Save</string>
+    <string name="expense_sheet_delete">Delete expense</string>
+    <string name="expense_sheet_saving_description">Saving the expense</string>
+    <string name="expense_error_amount_required">Enter an amount above zero.</string>
+    <string name="expense_error_amount_too_large">The most you can enter is ₱999,999,999.99.</string>
+    <string name="expense_error_category_required">Pick a category.</string>
+    <string name="expense_error_note_required">Add a note so you remember what this was.</string>
+    <string name="expense_error_note_too_long">Keep the note to 200 characters.</string>
+    <string name="expense_error_date_in_future">Pick today or an earlier date.</string>
+    <string name="expense_confirm_action_delete">delete this expense</string>
+    <string name="expense_confirm_delete_message">It will be removed from your reports.</string>
+
+    <!-- Maintenance screen -->
+    <string name="maintenance_title">Maintenance</string>
+    <string name="maintenance_add">Add task</string>
+    <string name="maintenance_loading_description">Loading maintenance tasks</string>
+    <string name="maintenance_empty_title">No maintenance tasks</string>
+    <string name="maintenance_empty_body">Tap Add task to keep track of filter changes, sanitation and other upkeep.</string>
+    <string name="maintenance_seed_failed">Could not set up the starting tasks.</string>
+    <plurals name="maintenance_every_days">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %d days</item>
+    </plurals>
+    <string name="maintenance_last_done">Last done: %1$s</string>
+    <string name="maintenance_last_done_never">Last done: Never</string>
+    <string name="maintenance_next_due">Next due: %1$s</string>
+    <string name="maintenance_status_overdue">Overdue</string>
+    <string name="maintenance_status_due_soon">Due soon</string>
+    <string name="maintenance_status_ok">OK</string>
+    <string name="maintenance_mark_done">Mark done</string>
+    <string name="maintenance_mark_done_description">Mark %1$s as done</string>
+    <string name="maintenance_confirm_action_mark_done">mark %1$s as done</string>
+    <string name="maintenance_confirm_mark_done_message">Mark %1$s as done today? The next one will be due on %2$s.</string>
+    <string name="maintenance_message_marked_done">%1$s marked done. Next due %2$s.</string>
+    <string name="maintenance_message_added">Task added.</string>
+    <string name="maintenance_message_saved">Task saved.</string>
+    <string name="maintenance_message_deleted">Task deleted.</string>
+    <string name="maintenance_message_not_found">That task no longer exists.</string>
+
+    <!-- Add or edit task sheet -->
+    <string name="maintenance_sheet_title_add">Add task</string>
+    <string name="maintenance_sheet_title_edit">Edit task</string>
+    <string name="maintenance_sheet_name">Task name</string>
+    <string name="maintenance_sheet_interval">Repeat every (days)</string>
+    <string name="maintenance_sheet_note">Note (optional)</string>
+    <string name="maintenance_sheet_next_due_hint">The first one will be due on %1$s.</string>
+    <string name="maintenance_sheet_save">Save</string>
+    <string name="maintenance_sheet_delete">Delete task</string>
+    <string name="maintenance_sheet_saving_description">Saving the task</string>
+    <string name="maintenance_error_name_required">Enter the task name.</string>
+    <string name="maintenance_error_name_too_long">Keep the name to 60 characters.</string>
+    <string name="maintenance_error_interval_required">Enter how many days between each time.</string>
+    <string name="maintenance_error_interval_range">Enter a number of days from 1 to 365.</string>
+    <string name="maintenance_error_note_too_long">Keep the note to 200 characters.</string>
+    <string name="maintenance_confirm_action_delete">delete this task</string>
+    <string name="maintenance_confirm_delete_message">%1$s and its reminders will be removed.</string>
+
+    <!-- Maintenance phone reminders -->
+    <string name="alert_maintenance_title_one">Maintenance due: %1$s</string>
+    <plurals name="alert_maintenance_title_many">
+        <item quantity="one">%d maintenance task due</item>
+        <item quantity="other">%d maintenance tasks due</item>
+    </plurals>
+    <string name="alert_maintenance_body_one">Tap to open Maintenance and mark it done.</string>
+    <string name="alert_maintenance_line">%1$s, due %2$s</string>
+</resources>

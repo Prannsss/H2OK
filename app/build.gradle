@@ -51,6 +51,10 @@ android {
         unitTests {
             includeAndroidResources = true
             all {
+                // The Robolectric suite (screens and previews) outgrew the default 512 MB test
+                // heap; a fresh JVM every 300 test classes keeps native graphics memory in check.
+                maxHeapSize = '2g'
+                forkEvery = 300
                 systemProperty 'robolectric.graphicsMode', 'NATIVE'
                 systemProperty 'previews.outputDir', layout.buildDirectory.dir('outputs/previews').get().asFile.absolutePath
             }

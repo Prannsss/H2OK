@@ -2,12 +2,15 @@ package com.h2ok.prannsss.app.data.repo;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
 
+import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.core.Callback;
 import com.h2ok.prannsss.app.core.Result;
 import com.h2ok.prannsss.app.domain.model.InventoryItem;
 import com.h2ok.prannsss.app.domain.model.StockMovement;
 
+import java.time.Instant;
 import java.util.List;
 
 /** Stock items and their movement history (owner only). */
@@ -54,4 +57,22 @@ public interface InventoryRepository {
      * @param callback receives success or an error
      */
     void record(@NonNull StockMovement movement, @NonNull Callback<Void> callback);
+
+    /**
+     * Observes the stock-in movements (type IN) of every item whose time is in {@code [start, end)},
+     * live. Reports turn the ones with a cost into "Stock purchases" expenses.
+     *
+     * <p>The default implementation emits an {@code UNKNOWN} failure; real implementations override
+     * it.
+     *
+     * @param start the first moment, inclusive, required
+     * @param end the end, exclusive, required
+     * @return live movements, newest first
+     */
+    @NonNull
+    default LiveData<Result<List<StockMovement>>> observeStockInsBetween(@NonNull Instant start,
+            @NonNull Instant end) {
+        return new MutableLiveData<>(Result.failure(
+                AppError.of(AppError.Kind.UNKNOWN, "observeStockInsBetween is not implemented")));
+    }
 }

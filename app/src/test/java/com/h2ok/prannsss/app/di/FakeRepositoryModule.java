@@ -4,7 +4,9 @@ import com.h2ok.prannsss.app.data.fake.FakeAddressRepository;
 import com.h2ok.prannsss.app.data.fake.FakeAuthRepository;
 import com.h2ok.prannsss.app.data.fake.FakeCatalogRepository;
 import com.h2ok.prannsss.app.data.fake.FakeCustomerRepository;
+import com.h2ok.prannsss.app.data.fake.FakeExpenseRepository;
 import com.h2ok.prannsss.app.data.fake.FakeInventoryRepository;
+import com.h2ok.prannsss.app.data.fake.FakeMaintenanceRepository;
 import com.h2ok.prannsss.app.data.fake.FakeNotificationRepository;
 import com.h2ok.prannsss.app.data.fake.FakeOrderRepository;
 import com.h2ok.prannsss.app.data.fake.FakeScheduleRepository;
@@ -14,7 +16,9 @@ import com.h2ok.prannsss.app.data.repo.AddressRepository;
 import com.h2ok.prannsss.app.data.repo.AuthRepository;
 import com.h2ok.prannsss.app.data.repo.CatalogRepository;
 import com.h2ok.prannsss.app.data.repo.CustomerRepository;
+import com.h2ok.prannsss.app.data.repo.ExpenseRepository;
 import com.h2ok.prannsss.app.data.repo.InventoryRepository;
+import com.h2ok.prannsss.app.data.repo.MaintenanceRepository;
 import com.h2ok.prannsss.app.data.repo.NotificationRepository;
 import com.h2ok.prannsss.app.data.repo.OrderRepository;
 import com.h2ok.prannsss.app.data.repo.ScheduleRepository;
@@ -115,5 +119,17 @@ public final class FakeRepositoryModule {
         FakeScheduleRepository schedules = new FakeScheduleRepository();
         schedules.linkNotifications(notifications);
         return schedules;
+    }
+
+    @Provides
+    @Singleton
+    static ExpenseRepository provideExpense() {
+        return new FakeExpenseRepository();
+    }
+
+    @Provides
+    @Singleton
+    static MaintenanceRepository provideMaintenance() {
+        return new FakeMaintenanceRepository();
     }
 }

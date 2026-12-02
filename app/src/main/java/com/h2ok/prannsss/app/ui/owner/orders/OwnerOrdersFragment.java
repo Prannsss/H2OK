@@ -17,6 +17,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerOrdersBinding;
+import com.h2ok.prannsss.app.domain.order.OrderQueue;
 import com.h2ok.prannsss.app.notifications.NotificationPermissionPrefs;
 import com.h2ok.prannsss.app.notifications.NotificationPermissionPrompter;
 
@@ -32,6 +33,9 @@ import javax.inject.Inject;
  */
 @AndroidEntryPoint
 public class OwnerOrdersFragment extends Fragment implements OwnerOrdersScreen.Host {
+
+    /** Argument naming the {@link OrderQueue.Segment} to open (for example from the Dashboard). */
+    public static final String ARG_SEGMENT = "segment";
 
     private static final long REGROUP_MILLIS = TimeUnit.MINUTES.toMillis(1);
     /** From this font scale the three segments stack so "Active (n)" never breaks mid-word. */
@@ -73,10 +77,27 @@ public class OwnerOrdersFragment extends Fragment implements OwnerOrdersScreen.H
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(OwnerOrdersViewModel.class);
+        if (savedInstanceState == null) {
+            applyRequestedSegment();
+        }
         OwnerOrdersScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);
         permissionPrompter.bind(binding.ownerOrdersPermissionCard);
         if (getResources().getConfiguration().fontScale >= STACK_SEGMENTS_FONT_SCALE) {
             binding.ownerOrdersSegments.setOrientation(LinearLayout.VERTICAL);
+        }
+    }
+
+    /** Opens the segment the Dashboard asked for with {@link #ARG_SEGMENT}, if any. */
+    private void applyRequestedSegment() {
+        Bundle args = getArguments();
+        String name = args == null ? null : args.getString(ARG_SEGMENT);
+        if (name == null) {
+            return;
+        }
+        try {
+            viewModel.selectSegment(OrderQueue.Segment.valueOf(name));
+        } catch (IllegalArgumentException unknown) {
+            // An unknown segment name leaves the default segment; nothing else to do.
         }
     }
 

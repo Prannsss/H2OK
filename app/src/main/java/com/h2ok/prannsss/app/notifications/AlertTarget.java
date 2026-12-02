@@ -10,5 +10,11 @@ public enum AlertTarget {
     BUYER_SCHEDULES,
 
     /** The owner's Orders tab. */
-    OWNER_ORDERS
+    OWNER_ORDERS,
+
+    /** The owner's Inventory screen (a low-stock alert). */
+    OWNER_INVENTORY,
+
+    /** The owner's Maintenance screen (a maintenance reminder). */
+    OWNER_MAINTENANCE
 }

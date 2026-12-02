@@ -15,8 +15,9 @@ import java.util.Objects;
 import javax.inject.Inject;
 
 /**
- * State of the owner shell: the low-stock badge, and the background job that gives counter sales
- * made offline their real order numbers as soon as the app is online.
+ * State of the owner shell: the low-stock badge, and the background jobs that give counter sales
+ * made offline their real order numbers as soon as the app is online, and (once) give older
+ * completed orders their completion time for reports.
  */
 @HiltViewModel
 public class OwnerShellViewModel extends ViewModel {
@@ -26,6 +27,8 @@ public class OwnerShellViewModel extends ViewModel {
     private final NetworkStatus network;
     private final NetworkStatus.OnlineListener onlineListener = this::onOnlineChanged;
     private boolean assigning;
+    private boolean backfillRunning;
+    private boolean backfilled;
 
     /**
      * Creates the view model and starts watching connectivity.
@@ -64,7 +67,26 @@ public class OwnerShellViewModel extends ViewModel {
             return;
         }
         assigning = true;
-        orders.assignPendingNumbers(result -> assigning = false);
+        orders.assignPendingNumbers(result -> {
+            assigning = false;
+            backfillCompletedAt();
+        });
+    }
+
+    /**
+     * Gives the completion time to older completed orders, once per app start: it runs after the
+     * order numbers are assigned, never twice at the same time, and not again once it succeeded. A
+     * failure (for example no connection) is not shown; the next trigger tries again.
+     */
+    private void backfillCompletedAt() {
+        if (backfilled || backfillRunning) {
+            return;
+        }
+        backfillRunning = true;
+        orders.backfillCompletedAt(result -> {
+            backfillRunning = false;
+            backfilled = result.isSuccess();
+        });
     }
 
     private void onOnlineChanged(boolean online) {

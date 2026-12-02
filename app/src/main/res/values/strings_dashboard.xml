@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dashboard tab -->
+    <string name="dashboard_sales_title">Today\'s sales</string>
+    <plurals name="dashboard_sales_refills">
+        <item quantity="one">%d refill</item>
+        <item quantity="other">%d refills</item>
+    </plurals>
+    <plurals name="dashboard_sales_deliveries">
+        <item quantity="one">%d delivery</item>
+        <item quantity="other">%d deliveries</item>
+    </plurals>
+    <string name="dashboard_counts_joined">%1$s · %2$s</string>
+    <string name="dashboard_chart_title">Sales by hour</string>
+    <string name="dashboard_chart_description">Sales by hour, busiest %1$s, %2$s</string>
+    <string name="dashboard_chart_description_none">Sales by hour, no sales yet</string>
+    <string name="dashboard_tile_new">New</string>
+    <string name="dashboard_tile_out">Out now</string>
+    <string name="dashboard_tile_unpaid">Unpaid</string>
+    <string name="dashboard_tile_description">%1$s, %2$s. Opens Orders.</string>
+    <string name="dashboard_banner_description">Low stock. Opens Inventory.</string>
+    <string name="dashboard_next_title">Next deliveries</string>
+    <string name="dashboard_next_empty">No deliveries coming up</string>
+    <string name="dashboard_next_window">%1$s to %2$s</string>
+    <string name="dashboard_next_customer_fallback">Customer</string>
+    <string name="dashboard_next_landmark">Near %1$s</string>
+    <string name="dashboard_next_description">%1$s, %2$s, %3$s. Opens the order.</string>
+    <string name="dashboard_links_title">Quick links</string>
+    <string name="dashboard_loading_description">Loading the dashboard</string>
+
+    <!-- Failed sources -->
+    <string name="dashboard_error_title">Some numbers could not load</string>
+    <string name="dashboard_error_sales">Today\'s sales could not load.</string>
+    <string name="dashboard_error_orders">Orders could not load.</string>
+    <string name="dashboard_error_stock">Stock levels could not load.</string>
+
+    <!-- Reports, Expenses and Maintenance: Dashboard quick links and Settings rows -->
+    <string name="dashboard_link_reports">Reports</string>
+    <string name="dashboard_link_reports_summary">Sales, expenses and net by day, week or month</string>
+    <string name="dashboard_link_expenses">Expenses</string>
+    <string name="dashboard_link_expenses_summary">Record what the station spends</string>
+    <string name="dashboard_link_maintenance">Maintenance</string>
+    <string name="dashboard_link_maintenance_summary">Filter changes, sanitation and checks</string>
+</resources>

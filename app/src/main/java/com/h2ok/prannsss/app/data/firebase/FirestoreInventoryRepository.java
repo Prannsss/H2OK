@@ -17,9 +17,11 @@ import com.h2ok.prannsss.app.domain.model.InventoryItem;
 import com.h2ok.prannsss.app.domain.model.StockMovement;
 import com.h2ok.prannsss.app.domain.model.StockMovementType;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import javax.inject.Inject;
 
@@ -52,6 +54,21 @@ public final class FirestoreInventoryRepository implements InventoryRepository {
                 .whereEqualTo(FirestorePaths.ITEM_ID, itemId)
                 .orderBy(FirestorePaths.AT, Query.Direction.DESCENDING)
                 .limit(limit);
+        return QueryLiveData.of(query, StockMovementMapper::fromMap);
+    }
+
+    @NonNull
+    @Override
+    public LiveData<Result<List<StockMovement>>> observeStockInsBetween(@NonNull Instant start,
+            @NonNull Instant end) {
+        Objects.requireNonNull(start, "start");
+        Objects.requireNonNull(end, "end");
+        // type == in plus an at range uses the (type, at desc) index.
+        Query query = db.collection(FirestorePaths.STOCK_MOVEMENTS)
+                .whereEqualTo(FirestorePaths.TYPE, FieldCodec.write(StockMovementType.IN))
+                .whereGreaterThanOrEqualTo(FirestorePaths.AT, FieldCodec.timestamp(start))
+                .whereLessThan(FirestorePaths.AT, FieldCodec.timestamp(end))
+                .orderBy(FirestorePaths.AT, Query.Direction.DESCENDING);
         return QueryLiveData.of(query, StockMovementMapper::fromMap);
     }
 

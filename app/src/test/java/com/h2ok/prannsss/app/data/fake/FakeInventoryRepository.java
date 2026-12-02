@@ -15,6 +15,7 @@ import com.h2ok.prannsss.app.domain.model.Quantity;
 import com.h2ok.prannsss.app.domain.model.StockMovement;
 import com.h2ok.prannsss.app.domain.model.StockMovementType;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -31,6 +32,7 @@ public class FakeInventoryRepository implements InventoryRepository {
     private final Map<String, MutableLiveData<Result<List<StockMovement>>>> movementLive =
             new HashMap<>();
     private final MutableLiveData<Result<List<InventoryItem>>> itemsLive = new MutableLiveData<>();
+    private final List<StockInRange> stockInLive = new ArrayList<>();
     private AppError failure;
     private int idCounter;
 
@@ -137,7 +139,44 @@ public class FakeInventoryRepository implements InventoryRepository {
         publishMovements(movement.getItemId());
     }
 
+    /** A live list of stock-ins for a time range. */
+    private static final class StockInRange {
+        private final Instant start;
+        private final Instant end;
+        private final MutableLiveData<Result<List<StockMovement>>> live = new MutableLiveData<>();
+
+        StockInRange(Instant start, Instant end) {
+            this.start = start;
+            this.end = end;
+        }
+    }
+
+    @NonNull
+    @Override
+    public LiveData<Result<List<StockMovement>>> observeStockInsBetween(@NonNull Instant start,
+            @NonNull Instant end) {
+        StockInRange range = new StockInRange(start, end);
+        stockInLive.add(range);
+        publishStockIns();
+        return range.live;
+    }
+
+    private void publishStockIns() {
+        for (StockInRange r : stockInLive) {
+            List<StockMovement> list = new ArrayList<>();
+            for (StockMovement m : movements) {
+                if (m.getType() == StockMovementType.IN && !m.getAt().isBefore(r.start)
+                        && m.getAt().isBefore(r.end)) {
+                    list.add(m);
+                }
+            }
+            list.sort(Comparator.comparing(StockMovement::getAt).reversed());
+            r.live.setValue(Result.success(List.copyOf(list)));
+        }
+    }
+
     private void publishItems() {
+        publishStockIns();
         List<InventoryItem> list = new ArrayList<>(items.values());
         list.sort(Comparator.comparing(i -> i.getName().toLowerCase()));
         itemsLive.setValue(Result.success(List.copyOf(list)));

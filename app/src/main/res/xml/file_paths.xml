@@ -4,4 +4,8 @@
     <cache-path
         name="receipts"
         path="receipts/" />
+    <!-- Report CSV files made for sharing; see CacheCsvExporter. -->
+    <cache-path
+        name="reports"
+        path="reports/" />
 </paths>

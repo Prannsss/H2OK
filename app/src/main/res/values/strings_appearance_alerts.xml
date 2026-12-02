@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Appearance: Theme section -->
+    <string name="appearance_section_theme">Theme</string>
+    <string name="appearance_theme_system">System</string>
+    <string name="appearance_theme_light">Light</string>
+    <string name="appearance_theme_dark">Dark</string>
+    <string name="appearance_theme_group_description">Light or dark colors</string>
+    <string name="appearance_dynamic_color">Dynamic color</string>
+    <string name="appearance_dynamic_color_summary">Use colors from your wallpaper (Android 12 and later)</string>
+
+    <!-- Low-stock alert channel -->
+    <string name="channel_stock_alerts_name">Stock alerts</string>
+    <string name="channel_stock_alerts_description">Tells the owner when an item drops under its reorder level.</string>
+
+    <!-- Low-stock alert text: "Low stock: Caps" / "12 pcs left, reorder at 50 pcs" -->
+    <string name="alert_low_stock_title_one">Low stock: %1$s</string>
+    <plurals name="alert_low_stock_title_many">
+        <item quantity="one">Low stock: %d item</item>
+        <item quantity="other">Low stock: %d items</item>
+    </plurals>
+    <string name="alert_low_stock_body_one">%1$s left, reorder at %2$s</string>
+    <string name="alert_low_stock_line">%1$s — %2$s left, reorder at %3$s</string>
+</resources>
