@@ -14,6 +14,17 @@
 
     <include app:graph="@navigation/nav_buyer_credit" />
 
+    <!-- Opened from several tabs, so it sits at the top level: a screen inside a sibling
+         nested graph can't be reached from another tab (NavigationGraphTest). -->
+    <fragment
+        android:id="@+id/orderTrackingFragment"
+        android:name="com.h2ok.prannsss.app.ui.buyer.orders.OrderTrackingFragment"
+        android:label="@string/buyer_tracking_title">
+        <argument
+            android:name="orderId"
+            app:argType="string" />
+    </fragment>
+
     <action
         android:id="@+id/actionGlobalCreditHistory"
         app:destination="@id/navBuyerCredit" />

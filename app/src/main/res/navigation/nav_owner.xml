@@ -47,6 +47,30 @@
 
     <include app:graph="@navigation/nav_owner_customers" />
 
+    <!-- Opened from several tabs, so these sit at the top level: a screen inside a sibling
+         nested graph can't be reached from another tab (NavigationGraphTest). -->
+    <fragment
+        android:id="@+id/ownerOrderDetailFragment"
+        android:name="com.h2ok.prannsss.app.ui.owner.orders.OwnerOrderDetailFragment"
+        android:label="@string/owner_order_detail_title">
+        <argument
+            android:name="orderId"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/saleReceiptFragment"
+        android:name="com.h2ok.prannsss.app.ui.owner.sales.SaleReceiptFragment"
+        android:label="@string/sales_receipt_title">
+        <argument
+            android:name="orderId"
+            app:argType="string" />
+        <argument
+            android:name="fromCounter"
+            android:defaultValue="false"
+            app:argType="boolean" />
+    </fragment>
+
     <action
         android:id="@+id/actionGlobalOwnerOrderDetail"
         app:destination="@id/ownerOrderDetailFragment" />
