@@ -87,5 +87,5 @@ ui/components/  HourlyBarsView grows bars; PillNavigationBar springs; SegmentedG
 ---
 
 ## 7. What I need from you
-- Approve this plan (and D1–D6), or tell me what to change.
+- **Approved 2026-12-02:** D1–D6 as recommended.
 - No Firestore rules change in this stage.
