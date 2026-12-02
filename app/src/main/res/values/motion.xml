@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Motion tokens for Stage 8b. Springs and short durations come from the theme (MDC motion attrs). -->
+
+    <!-- Durations in ms. -->
+    <integer name="motion_count_up_duration">400</integer>
+    <integer name="motion_chart_grow_duration">400</integer>
+    <integer name="motion_meter_fill_duration">500</integer>
+    <integer name="motion_list_entrance_duration">250</integer>
+    <integer name="motion_list_stagger_step">30</integer>
+    <integer name="motion_list_stagger_cap">6</integer>
+    <integer name="motion_screen_transition_duration">250</integer>
+
+    <!-- How far a list row rises while fading in. -->
+    <dimen name="motion_list_rise_distance">8dp</dimen>
+    <!-- Shared axis slide distance for detail screens (MDC default is 30dp; kept small). -->
+    <dimen name="motion_shared_axis_distance">24dp</dimen>
+
+    <!-- MDC waveSpeed is a dimension: distance per second. Wavelength is 40dp, so 20dp = one wavelength per ~2 s. -->
+    <dimen name="motion_wave_speed">20dp</dimen>
+    <!-- Wave amplitude is 0 below Min and above Max of the progress (0..1) and eases in/out between. -->
+    <item name="motion_wave_ramp_min" format="float" type="dimen">0.04</item>
+    <item name="motion_wave_ramp_max" format="float" type="dimen">0.99</item>
+
+    <item name="meter_animator_state" type="id" />
+    <item name="count_up_state" type="id" />
+</resources>

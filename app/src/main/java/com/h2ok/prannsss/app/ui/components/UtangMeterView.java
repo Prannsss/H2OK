@@ -15,6 +15,7 @@ import com.h2ok.prannsss.app.core.PesoFormatter;
 import com.h2ok.prannsss.app.databinding.ViewUtangMeterBinding;
 import com.h2ok.prannsss.app.domain.customer.CreditStatus;
 import com.h2ok.prannsss.app.domain.model.Customer;
+import com.h2ok.prannsss.app.ui.motion.MeterAnimator;
 
 import java.util.Objects;
 
@@ -63,7 +64,7 @@ public class UtangMeterView extends LinearLayout {
             colorAttr = R.attr.colorWarning;
         }
         binding.utangMeterBar.setIndicatorColor(MaterialColors.getColor(this, colorAttr));
-        binding.utangMeterBar.setProgressCompat(Math.min(percent, 100), false);
+        MeterAnimator.animateTo(binding.utangMeterBar, Math.min(percent, 100));
         String balance = PesoFormatter.format(customer.getBalanceCentavos());
         String limit = PesoFormatter.format(customer.getCreditLimitCentavos());
         binding.utangMeterCaption.setText(getContext().getString(R.string.customers_meter_caption,
