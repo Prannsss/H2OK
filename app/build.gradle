@@ -94,5 +94,6 @@ dependencies {
     testImplementation libs.arch.core.testing
     testImplementation libs.hilt.android.testing
     testImplementation libs.work.testing
+    testImplementation libs.navigation.testing
     testAnnotationProcessor libs.hilt.compiler
 }

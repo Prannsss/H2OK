@@ -12,13 +12,4 @@
             android:id="@+id/actionBuyerOrdersToTracking"
             app:destination="@id/orderTrackingFragment" />
     </fragment>
-
-    <fragment
-        android:id="@+id/orderTrackingFragment"
-        android:name="com.h2ok.prannsss.app.ui.buyer.orders.OrderTrackingFragment"
-        android:label="@string/buyer_tracking_title">
-        <argument
-            android:name="orderId"
-            app:argType="string" />
-    </fragment>
 </navigation>
