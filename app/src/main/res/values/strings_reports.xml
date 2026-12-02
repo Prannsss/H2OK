@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Reports screen -->
+    <string name="reports_title">Reports</string>
+    <string name="reports_range_day">Day</string>
+    <string name="reports_range_week">Week</string>
+    <string name="reports_range_month">Month</string>
+    <string name="reports_range_custom">Custom</string>
+    <string name="reports_range_group_description">Report period</string>
+    <string name="reports_previous_description">Previous period</string>
+    <string name="reports_next_description">Next period</string>
+    <string name="reports_picker_title">Choose the days</string>
+    <string name="reports_problem_too_long">Choose at most 366 days.</string>
+    <string name="reports_problem_order">The first day must not be after the last day.</string>
+    <string name="reports_problem_future">Choose days up to today.</string>
+    <string name="reports_loading_description">Loading the report</string>
+
+    <!-- Failures -->
+    <string name="reports_error_sales">Sales and voids could not be loaded.</string>
+    <string name="reports_error_expenses">Expenses could not be loaded.</string>
+    <string name="reports_error_utang">Utang payments could not be loaded.</string>
+
+    <!-- Summary cards -->
+    <string name="reports_sales_title">Sales</string>
+    <plurals name="reports_sales_orders">
+        <item quantity="one">%d order</item>
+        <item quantity="other">%d orders</item>
+    </plurals>
+    <plurals name="reports_sales_refills">
+        <item quantity="one">%d refill</item>
+        <item quantity="other">%d refills</item>
+    </plurals>
+    <plurals name="reports_sales_deliveries">
+        <item quantity="one">%d delivery</item>
+        <item quantity="other">%d deliveries</item>
+    </plurals>
+    <string name="reports_counts_joined">%1$s · %2$s · %3$s</string>
+    <string name="reports_expenses_title">Expenses</string>
+    <string name="reports_net_title">Net</string>
+    <string name="reports_net_profit_note">Sales minus expenses</string>
+    <string name="reports_net_loss_note">Loss: expenses are higher than sales</string>
+    <string name="reports_utang_title">Utang collected</string>
+    <plurals name="reports_utang_payments">
+        <item quantity="one">%d payment</item>
+        <item quantity="other">%d payments</item>
+    </plurals>
+    <string name="reports_deposits_note">Container deposits collected: %1$s. Deposits are not counted as sales.</string>
+
+    <!-- Breakdowns -->
+    <string name="reports_products_title">Sales by product</string>
+    <string name="reports_product_quantity">Quantity: %1$d</string>
+    <string name="reports_methods_title">Sales by payment method</string>
+    <string name="reports_tag_demo">Demo</string>
+    <string name="reports_categories_title">Expenses by category</string>
+    <string name="reports_tag_automatic">Automatic</string>
+    <plurals name="reports_category_entries">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
+    <string name="reports_expenses_none">No expenses in this period</string>
+    <string name="reports_voided_title">Voided</string>
+    <plurals name="reports_voided_summary">
+        <item quantity="one">%1$d voided order, %2$s. Not counted in sales.</item>
+        <item quantity="other">%1$d voided orders, %2$s. Not counted in sales.</item>
+    </plurals>
+    <string name="reports_voided_row_title">Order %1$s</string>
+    <string name="reports_voided_row_description">%1$s, %2$s. Opens the order.</string>
+
+    <!-- Empty state -->
+    <string name="reports_empty_title">No sales in this period</string>
+    <string name="reports_empty_body">Sales, expenses and utang payments will show here once there are some.</string>
+
+    <!-- Export -->
+    <string name="reports_export">Export CSV</string>
+    <string name="reports_export_chooser">Export report</string>
+    <string name="reports_export_subject">H2OK sales report (%1$s)</string>
+    <string name="reports_export_error">The report file could not be created. Please try again.</string>
+    <string name="reports_export_no_app">No app can open this file.</string>
+
+    <!-- Words in the exported file -->
+    <string name="reports_channel_walk_in">Walk-in</string>
+    <string name="reports_channel_app">App</string>
+    <string name="reports_channel_scheduled">Scheduled</string>
+    <string name="reports_fulfilment_pickup">Pickup</string>
+    <string name="reports_fulfilment_delivery">Delivery</string>
+    <string name="reports_fulfilment_fetch">Fetch &amp; refill</string>
+    <string name="reports_category_stock_purchases">Stock purchases</string>
+    <string name="reports_category_electricity">Electricity</string>
+    <string name="reports_category_water_source">Water source</string>
+    <string name="reports_category_rent">Rent</string>
+    <string name="reports_category_salaries">Salaries</string>
+    <string name="reports_category_fuel_delivery">Fuel &amp; delivery</string>
+    <string name="reports_category_repairs">Repairs &amp; maintenance</string>
+    <string name="reports_category_supplies">Supplies</string>
+    <string name="reports_category_other">Other</string>
+</resources>

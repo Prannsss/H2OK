@@ -68,6 +68,11 @@ public class CsvWriterTest {
     }
 
     @Test
+    public void aNullVarargsFieldIsWrittenEmpty() {
+        assertEquals("﻿a,,c\r\n", new CsvWriter().row("a", null, "c").toString());
+    }
+
+    @Test
     public void aRowWithSpecialCharactersKeepsColumnsAligned() {
         String text = new CsvWriter().row("x,y", "q\"r", "line1\nline2", "₱").toString();
         assertEquals("\uFEFF\"x,y\",\"q\"\"r\",\"line1\nline2\",₱\r\n", text);

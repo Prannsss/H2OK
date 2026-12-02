@@ -2,6 +2,7 @@ package com.h2ok.prannsss.app.domain.report;
 
 import androidx.annotation.NonNull;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -30,7 +31,7 @@ public final class CsvWriter {
      */
     @NonNull
     public CsvWriter row(@NonNull String... fields) {
-        return row(List.of(fields));
+        return row(Arrays.asList(fields));
     }
 
     /**
