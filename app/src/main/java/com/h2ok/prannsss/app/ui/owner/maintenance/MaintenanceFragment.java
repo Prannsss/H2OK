@@ -13,6 +13,7 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerMaintenanceBinding;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import com.h2ok.prannsss.app.ui.motion.Haptics;
 
@@ -28,6 +29,12 @@ public class MaintenanceFragment extends Fragment implements MaintenanceScreen.H
     Haptics haptics;
 
     private FragmentOwnerMaintenanceBinding binding;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forDetail(this);
+    }
 
     @NonNull
     @Override

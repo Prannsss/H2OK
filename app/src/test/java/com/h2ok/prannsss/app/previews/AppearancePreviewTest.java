@@ -31,6 +31,8 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
 
+import java.util.concurrent.TimeUnit;
+
 /** Previews of the navigation styles in both shells and of the Appearance screen. */
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner.class)
@@ -50,6 +52,7 @@ public class AppearancePreviewTest {
 
 
     private static final int GESTURE_INSET_DP = 16;
+    private static final long SETTLE_MS = 2000L;
 
     private static final NavigationAppearance COMPACT_LABELS =
             new NavigationAppearance(NavigationStyle.COMPACT, true);
@@ -168,6 +171,8 @@ public class AppearancePreviewTest {
         bar.setBottomSystemInset(Math.round(GESTURE_INSET_DP * density));
         bar.setAppearance(appearance, false);
         layOut(root);
+        // The navigation indicator springs to a new selection; let it settle for the preview.
+        ShadowLooper.idleMainLooper(SETTLE_MS, TimeUnit.MILLISECONDS);
         assertTrue(PreviewRenderer.render(root, root.getWidth(), root.getHeight(),
                 surface(activity), name).exists());
     }

@@ -14,6 +14,7 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerProfileBinding;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -22,6 +23,12 @@ import dagger.hilt.android.AndroidEntryPoint;
 public class OwnerProfileFragment extends Fragment implements OwnerProfileScreen.Host {
 
     private FragmentOwnerProfileBinding binding;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forDetail(this);
+    }
 
     @NonNull
     @Override

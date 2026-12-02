@@ -14,6 +14,7 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 import com.h2ok.prannsss.app.work.ScheduleJobs;
 import com.h2ok.prannsss.app.databinding.FragmentBuyerSchedulesBinding;
 
@@ -31,6 +32,12 @@ public class SchedulesFragment extends Fragment implements SchedulesScreen.Host 
     Clock clock;
 
     private FragmentBuyerSchedulesBinding binding;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forTab(this);
+    }
 
     @NonNull
     @Override

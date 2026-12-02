@@ -20,6 +20,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentCustomerProfileBinding;
 import com.h2ok.prannsss.app.domain.model.PhoneNumber;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -34,6 +35,12 @@ public class CustomerProfileFragment extends Fragment implements CustomerProfile
     private static final String ARG_FROM_COUNTER = "fromCounter";
 
     private FragmentCustomerProfileBinding binding;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forDetail(this);
+    }
 
     @NonNull
     @Override

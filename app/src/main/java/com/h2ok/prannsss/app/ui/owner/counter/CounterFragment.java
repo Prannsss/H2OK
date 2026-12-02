@@ -16,6 +16,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentCounterBinding;
 import com.h2ok.prannsss.app.domain.model.Order;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -28,6 +29,12 @@ public class CounterFragment extends Fragment implements CounterScreen.Host, Pay
 
     private FragmentCounterBinding binding;
     private CounterViewModel viewModel;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forTab(this);
+    }
 
     @NonNull
     @Override

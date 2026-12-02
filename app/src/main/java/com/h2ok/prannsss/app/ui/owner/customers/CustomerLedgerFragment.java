@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.h2ok.prannsss.app.databinding.FragmentCustomerLedgerBinding;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -20,6 +21,12 @@ import dagger.hilt.android.AndroidEntryPoint;
 public class CustomerLedgerFragment extends Fragment {
 
     private FragmentCustomerLedgerBinding binding;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forDetail(this);
+    }
 
     @NonNull
     @Override

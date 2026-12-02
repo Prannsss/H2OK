@@ -19,6 +19,7 @@ import com.h2ok.prannsss.app.notifications.NotificationPermissionPrompter;
 import com.h2ok.prannsss.app.ui.buyer.inbox.UnreadCountViewModel;
 import com.h2ok.prannsss.app.ui.buyer.BuyerNavigator;
 import com.h2ok.prannsss.app.databinding.FragmentBuyerHomeBinding;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -55,6 +56,7 @@ public class BuyerHomeFragment extends Fragment implements BuyerHomeScreen.Host 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ScreenTransitions.forTab(this);
         permissionPrompter = NotificationPermissionPrompter.create(this, permissionPrefs);
     }
 

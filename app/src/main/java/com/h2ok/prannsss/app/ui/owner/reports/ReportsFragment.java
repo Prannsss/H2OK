@@ -22,6 +22,7 @@ import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerReportsBinding;
 import com.h2ok.prannsss.app.domain.report.ReportCsv;
 import com.h2ok.prannsss.app.domain.report.ReportRange;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 import com.h2ok.prannsss.app.ui.owner.sales.SaleReceiptViewModel;
 import com.h2ok.prannsss.app.ui.owner.orders.OwnerOrderDetailViewModel;
 
@@ -43,6 +44,12 @@ public class ReportsFragment extends Fragment implements ReportsScreen.Host {
 
     private FragmentOwnerReportsBinding binding;
     private ReportsViewModel viewModel;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forDetail(this);
+    }
 
     @NonNull
     @Override

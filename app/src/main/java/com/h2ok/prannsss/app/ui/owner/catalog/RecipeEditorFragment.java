@@ -15,6 +15,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.databinding.FragmentCatalogRecipeEditorBinding;
 import com.h2ok.prannsss.app.ui.components.ScreenDiscardGuard;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -45,6 +46,12 @@ public class RecipeEditorFragment extends Fragment implements RecipeEditorScreen
             args.putString(RecipeEditorViewModel.ARG_SECONDARY_ID, secondaryId);
         }
         return args;
+    }
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forDetail(this);
     }
 
     @NonNull

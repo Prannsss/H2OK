@@ -27,6 +27,7 @@ import com.h2ok.prannsss.app.ui.common.settings.VibrationRow;
 import com.h2ok.prannsss.app.ui.common.settings.VibrationViewModel;
 import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
 import com.h2ok.prannsss.app.ui.components.ScreenDiscardGuard;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -39,6 +40,12 @@ public class ProfileFragment extends Fragment {
     private AddressAdapter addressAdapter;
     private boolean busy;
     private boolean profileLoading;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forTab(this);
+    }
 
     @NonNull
     @Override

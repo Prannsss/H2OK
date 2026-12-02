@@ -13,6 +13,7 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.h2ok.prannsss.app.databinding.FragmentBuyerInboxBinding;
 import com.h2ok.prannsss.app.ui.buyer.BuyerNavigator;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -21,6 +22,12 @@ import dagger.hilt.android.AndroidEntryPoint;
 public class InboxFragment extends Fragment implements InboxScreen.Host {
 
     private FragmentBuyerInboxBinding binding;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forDetail(this);
+    }
 
     @NonNull
     @Override
