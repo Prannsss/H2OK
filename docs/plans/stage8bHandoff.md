@@ -1,3 +1,5 @@
+> **Resolved 2026-12-02:** all four WIP branches were finished, audited and integrated into feat/motion; the WIP branches were deleted.
+
 # Stage 8b handoff (paused 2026-12-02)
 
 **State of `main`:** Stages 0–8 merged (last: #12 Stage 8, #11 nav crash fix). Rules v8 + indexes deployed OK.
