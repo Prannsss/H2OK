@@ -12,17 +12,4 @@
             android:id="@+id/actionTodaySalesToReceipt"
             app:destination="@id/saleReceiptFragment" />
     </fragment>
-
-    <fragment
-        android:id="@+id/saleReceiptFragment"
-        android:name="com.h2ok.prannsss.app.ui.owner.sales.SaleReceiptFragment"
-        android:label="@string/sales_receipt_title">
-        <argument
-            android:name="orderId"
-            app:argType="string" />
-        <argument
-            android:name="fromCounter"
-            android:defaultValue="false"
-            app:argType="boolean" />
-    </fragment>
 </navigation>
