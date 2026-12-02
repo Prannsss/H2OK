@@ -54,6 +54,7 @@ ui/components/  HourlyBarsView grows bars; PillNavigationBar springs; SegmentedG
 | 2 | Wavy meters everywhere + HourlyBarsView + count-ups on Dashboard, Reports, utang | Sonnet | 1 |
 | 3 | Screen transitions on every fragment, tab fade-through, nav bar springs | Sonnet | 1 |
 | 4 | Connected segmented groups, button press audit, list entrances, chip cross-fades, Mark done check | Sonnet | 1 |
+| 5 | Vibration and Notifications switches in Settings (D7, D8) | Sonnet | 1 |
 | — | Review, test audit, integrate, build, tests, lint, previews, APK, pull request | Me | all |
 
 ---
@@ -85,6 +86,15 @@ ui/components/  HourlyBarsView grows bars; PillNavigationBar springs; SegmentedG
 | D6 | Order of work: | **This before Stage 9**, as you asked. |
 
 ---
+
+## 6b. Added by you (2026-12-02)
+
+| # | What | How |
+|---|---|---|
+| D7 | **Vibration switch** | Settings (owner) and Profile settings (buyer): **Vibration** on/off, **on by default**. Off means the app never vibrates, whatever the phone's touch-feedback setting. |
+| D8 | **Notifications switches** | Settings: **Notifications** on/off for the whole app, and one switch per type for the role — owner: **New orders**, **Low stock**, **Maintenance**; buyer: **Order updates**, **Delivery reminders**. Off stops posting and stops scheduling the background checks for that type. A row opens Android's own notification settings for the app. |
+
+Work: Task 5 (Sonnet) — Settings rows, preferences, and the checks in the notification and work code; tests for each switch.
 
 ## 7. What I need from you
 - **Approved 2026-12-02:** D1–D6 as recommended.
