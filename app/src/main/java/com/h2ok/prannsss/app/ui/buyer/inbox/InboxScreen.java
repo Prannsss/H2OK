@@ -10,6 +10,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.core.AppError;
 import com.h2ok.prannsss.app.databinding.FragmentBuyerInboxBinding;
+import com.h2ok.prannsss.app.ui.motion.ListMotion;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
@@ -33,6 +34,8 @@ public final class InboxScreen {
     private final InboxViewModel viewModel;
     private final Host host;
     private final InboxAdapter adapter;
+
+    private ListMotion listMotion;
 
     private InboxScreen(FragmentBuyerInboxBinding binding, InboxViewModel viewModel, Host host) {
         this.binding = binding;
@@ -59,6 +62,7 @@ public final class InboxScreen {
     private void setUp(LifecycleOwner owner) {
         binding.inboxList.setLayoutManager(new LinearLayoutManager(binding.getRoot().getContext()));
         binding.inboxList.setAdapter(adapter);
+        listMotion = ListMotion.attach(binding.inboxList, owner);
         binding.inboxRetry.setOnClickListener(v -> viewModel.retry());
         binding.inboxMarkAllRead.setOnClickListener(v -> viewModel.markAllRead());
         viewModel.getState().observe(owner, this::render);
@@ -86,6 +90,7 @@ public final class InboxScreen {
         binding.inboxMarkAllRead.setVisibility(loaded && list.getUnreadCount() > 0 ? View.VISIBLE : View.GONE);
         if (loaded) {
             adapter.submit(list);
+            listMotion.onSubmitted();
         }
     }
 

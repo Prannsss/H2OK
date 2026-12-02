@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerOrdersBinding;
+import com.h2ok.prannsss.app.ui.motion.ListMotion;
 import com.h2ok.prannsss.app.domain.order.OrderQueue;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
@@ -49,6 +50,8 @@ public final class OwnerOrdersScreen {
     private final OrdersAdapter adapter;
     private boolean rendering;
 
+    private ListMotion listMotion;
+
     private OwnerOrdersScreen(FragmentOwnerOrdersBinding binding, OwnerOrdersViewModel viewModel,
             Host host) {
         this.binding = binding;
@@ -77,7 +80,7 @@ public final class OwnerOrdersScreen {
     private void setUp(LifecycleOwner owner) {
         binding.ownerOrdersList.setLayoutManager(new LinearLayoutManager(context));
         binding.ownerOrdersList.setAdapter(adapter);
-        binding.ownerOrdersList.setItemAnimator(null);
+        listMotion = ListMotion.attach(binding.ownerOrdersList, owner);
         for (com.google.android.material.button.MaterialButton segment : new com.google.android.material.button.MaterialButton[] {
                 binding.ownerOrdersSegmentNew, binding.ownerOrdersSegmentActive,
                 binding.ownerOrdersSegmentDone}) {
@@ -139,6 +142,7 @@ public final class OwnerOrdersScreen {
             rendering = false;
         }
         adapter.submitList(content.getCards());
+        listMotion.onSubmitted();
         showEmptyTexts(content.getSegment());
     }
 

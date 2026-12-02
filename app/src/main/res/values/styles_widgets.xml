@@ -22,6 +22,9 @@
         <item name="android:textAppearance">@style/TextAppearance.H2OK.LabelLarge.Emphasized</item>
     </style>
 
+    <!-- Segmented choices: Expressive connected group, the checked button morphs to a pill. -->
+    <style name="Widget.H2OK.SegmentedGroup" parent="Widget.Material3Expressive.MaterialButtonToggleGroup" />
+
     <!-- Single-select choices in a MaterialButtonToggleGroup (water type, payment method). -->
     <style name="Widget.H2OK.Button.Toggle" parent="Widget.H2OK.Button.Outlined">
         <item name="backgroundTint">@color/toggle_button_bg</item>

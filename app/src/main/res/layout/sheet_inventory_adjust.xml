@@ -24,9 +24,9 @@
             android:textAppearance="@style/TextAppearance.H2OK.HeadlineSmall.Emphasized"
             android:textColor="?attr/colorOnSurface" />
 
-        <com.google.android.material.button.MaterialButtonToggleGroup
+        <com.h2ok.prannsss.app.ui.components.SegmentedGroupView
             android:id="@+id/inventoryAdjustDirection"
-            style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+            style="@style/Widget.H2OK.SegmentedGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="@dimen/space_md"
@@ -53,7 +53,7 @@
                 android:text="@string/inventory_adjust_remove"
                 app:icon="@drawable/ic_remove"
                 app:iconTint="@color/toggle_button_text" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
+        </com.h2ok.prannsss.app.ui.components.SegmentedGroupView>
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/inventoryAdjustQtyLayout"

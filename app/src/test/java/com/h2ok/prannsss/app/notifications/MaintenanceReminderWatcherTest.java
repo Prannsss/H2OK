@@ -49,7 +49,7 @@ public class MaintenanceReminderWatcherTest {
         users.setProfile(profile(BUYER, Role.BUYER));
         maintenance = new FakeMaintenanceRepository(Clock.fixed(NOW, ZoneOffset.UTC));
         scheduler = new RecordingScheduler();
-        watcher = new MaintenanceReminderWatcher(auth, users, maintenance, scheduler);
+        watcher = new MaintenanceReminderWatcher(auth, users, maintenance, scheduler, new FakeNotificationPrefs());
     }
 
     private static UserProfile profile(String uid, Role role) {

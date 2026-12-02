@@ -11,6 +11,7 @@ import androidx.lifecycle.LifecycleOwner;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.core.PesoFormatter;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerCustomersBinding;
+import com.h2ok.prannsss.app.ui.motion.ListMotion;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
@@ -44,6 +45,8 @@ public final class CustomersScreen {
     private final Context context;
     private final CustomerRowAdapter adapter;
 
+    private ListMotion listMotion;
+
     private CustomersScreen(FragmentOwnerCustomersBinding binding, CustomersViewModel viewModel,
             Host host) {
         this.binding = binding;
@@ -69,6 +72,7 @@ public final class CustomersScreen {
 
     private void setUp(LifecycleOwner owner, Host host) {
         binding.customersList.setAdapter(adapter);
+        listMotion = ListMotion.attach(binding.customersList, owner);
         binding.customersAddFab.setOnClickListener(v -> host.openAddCustomer());
         binding.customersUtangCard.setOnClickListener(v -> host.openUtangLedger());
         binding.customersRetry.setOnClickListener(v -> viewModel.retry());
@@ -114,6 +118,7 @@ public final class CustomersScreen {
         binding.customersEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
         if (data == null) {
             adapter.submitList(List.of());
+            listMotion.onSubmitted();
             return;
         }
         renderUtangCard(data);
@@ -124,6 +129,7 @@ public final class CustomersScreen {
         binding.customersEmptyBody.setText(narrowed ? R.string.customers_no_match_body
                 : R.string.customers_empty_body);
         adapter.submitList(data.getRows());
+        listMotion.onSubmitted();
     }
 
     private void renderUtangCard(CustomersContent data) {

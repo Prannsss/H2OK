@@ -16,16 +16,25 @@ import com.h2ok.prannsss.app.domain.model.Customer;
 import com.h2ok.prannsss.app.domain.model.PaymentMethod;
 import com.h2ok.prannsss.app.ui.common.DirtyTracker;
 import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
+import com.h2ok.prannsss.app.ui.motion.Haptics;
 import com.h2ok.prannsss.app.ui.owner.orders.OwnerOrderTexts;
+
+import javax.inject.Inject;
+
+import dagger.hilt.android.AndroidEntryPoint;
 
 /**
  * Bottom sheet to record a payment of utang: an amount of at most what is owed, a "Pay full" chip
  * and the way it is paid (cash, or the GCash and Maya demos). It asks "Are you sure?" before saving.
  */
+@AndroidEntryPoint
 public class CustomerPaymentSheet extends BaseCustomerSheet {
 
     /** Fragment tag used when showing the sheet. */
     public static final String TAG = "CustomerPaymentSheet";
+
+    @Inject
+    Haptics haptics;
 
     private SheetCustomerPaymentBinding binding;
     private CustomerProfileViewModel viewModel;
@@ -125,6 +134,7 @@ public class CustomerPaymentSheet extends BaseCustomerSheet {
         });
         viewModel.getSaved().observe(getViewLifecycleOwner(), event -> {
             if (event.consume() != null) {
+                haptics.confirm(binding.getRoot());
                 dismiss();
             }
         });

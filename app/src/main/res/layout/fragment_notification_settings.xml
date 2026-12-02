@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/notificationSettingsRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/notificationSettingsToolbar"
+        style="@style/Widget.H2OK.Toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="?attr/actionBarSize"
+        app:navigationContentDescription="@string/notifications_back"
+        app:navigationIcon="?attr/homeAsUpIndicator"
+        app:title="@string/notifications_title" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/screen_margin"
+            android:paddingTop="@dimen/space_sm"
+            android:paddingEnd="@dimen/screen_margin"
+            android:paddingBottom="@dimen/space_xxl">
+
+            <com.h2ok.prannsss.app.ui.components.SwitchRowView
+                android:id="@+id/notificationMasterRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:rowIcon="@drawable/ic_notifications"
+                app:rowSummary="@string/notifications_master_summary"
+                app:rowTitle="@string/notifications_master_title" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xl"
+                android:layout_marginBottom="@dimen/space_md"
+                android:text="@string/notifications_section_types"
+                android:textAppearance="@style/TextAppearance.H2OK.TitleMedium.Emphasized"
+                android:textColor="?attr/colorPrimary" />
+
+            <com.h2ok.prannsss.app.ui.components.SwitchRowView
+                android:id="@+id/notificationNewOrdersRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/space_md"
+                app:rowSummary="@string/notifications_new_orders_summary"
+                app:rowTitle="@string/notifications_new_orders_title" />
+
+            <com.h2ok.prannsss.app.ui.components.SwitchRowView
+                android:id="@+id/notificationLowStockRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/space_md"
+                app:rowSummary="@string/notifications_low_stock_summary"
+                app:rowTitle="@string/notifications_low_stock_title" />
+
+            <com.h2ok.prannsss.app.ui.components.SwitchRowView
+                android:id="@+id/notificationMaintenanceRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/space_md"
+                app:rowSummary="@string/notifications_maintenance_summary"
+                app:rowTitle="@string/notifications_maintenance_title" />
+
+            <com.h2ok.prannsss.app.ui.components.SwitchRowView
+                android:id="@+id/notificationOrderUpdatesRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/space_md"
+                android:visibility="gone"
+                app:rowSummary="@string/notifications_order_updates_summary"
+                app:rowTitle="@string/notifications_order_updates_title" />
+
+            <com.h2ok.prannsss.app.ui.components.SwitchRowView
+                android:id="@+id/notificationDeliveryRemindersRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/space_md"
+                android:visibility="gone"
+                app:rowSummary="@string/notifications_delivery_reminders_summary"
+                app:rowTitle="@string/notifications_delivery_reminders_title" />
+
+            <com.h2ok.prannsss.app.ui.components.SettingsRowView
+                android:id="@+id/notificationSystemRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                app:rowIcon="@drawable/ic_settings"
+                app:rowSummary="@string/notifications_system_summary"
+                app:rowTitle="@string/notifications_system_title" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

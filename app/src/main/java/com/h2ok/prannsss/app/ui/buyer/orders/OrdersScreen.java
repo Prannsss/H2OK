@@ -7,6 +7,7 @@ import androidx.lifecycle.LifecycleOwner;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.h2ok.prannsss.app.databinding.FragmentBuyerOrdersBinding;
+import com.h2ok.prannsss.app.ui.motion.ListMotion;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
@@ -36,6 +37,8 @@ public final class OrdersScreen {
     private final OrdersViewModel viewModel;
     private final OrdersAdapter adapter;
 
+    private ListMotion listMotion;
+
     private OrdersScreen(FragmentBuyerOrdersBinding binding, OrdersViewModel viewModel, Host host) {
         this.binding = binding;
         this.viewModel = viewModel;
@@ -61,6 +64,7 @@ public final class OrdersScreen {
     private void setUp(LifecycleOwner owner) {
         binding.buyerOrdersList.setLayoutManager(new LinearLayoutManager(binding.getRoot().getContext()));
         binding.buyerOrdersList.setAdapter(adapter);
+        listMotion = ListMotion.attach(binding.buyerOrdersList, owner);
         binding.buyerOrdersRetry.setOnClickListener(v -> viewModel.retry());
         viewModel.getState().observe(owner, this::render);
     }
@@ -78,6 +82,7 @@ public final class OrdersScreen {
         }
         if (loaded) {
             adapter.submit(state.getData());
+            listMotion.onSubmitted();
         }
     }
 }

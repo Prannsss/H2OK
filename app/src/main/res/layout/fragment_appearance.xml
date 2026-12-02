@@ -39,9 +39,9 @@
                 android:textAppearance="@style/TextAppearance.H2OK.TitleMedium.Emphasized"
                 android:textColor="?attr/colorPrimary" />
 
-            <com.google.android.material.button.MaterialButtonToggleGroup
+            <com.h2ok.prannsss.app.ui.components.SegmentedGroupView
                 android:id="@+id/appearanceThemeGroup"
-                style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+                style="@style/Widget.H2OK.SegmentedGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:contentDescription="@string/appearance_theme_group_description"
@@ -74,7 +74,7 @@
                     android:layout_weight="1"
                     android:minHeight="@dimen/touch_target_primary"
                     android:text="@string/appearance_theme_dark" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
+            </com.h2ok.prannsss.app.ui.components.SegmentedGroupView>
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/appearanceDynamicRow"
@@ -145,9 +145,9 @@
                     android:layout_margin="@dimen/space_lg" />
             </com.google.android.material.card.MaterialCardView>
 
-            <com.google.android.material.button.MaterialButtonToggleGroup
+            <com.h2ok.prannsss.app.ui.components.SegmentedGroupView
                 android:id="@+id/appearanceStyleGroup"
-                style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+                style="@style/Widget.H2OK.SegmentedGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_lg"
@@ -174,7 +174,7 @@
                     android:minHeight="@dimen/touch_target_primary"
                     android:text="@string/appearance_style_float"
                     app:icon="@drawable/ic_nav_style_float" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
+            </com.h2ok.prannsss.app.ui.components.SegmentedGroupView>
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/appearanceLabelsRow"

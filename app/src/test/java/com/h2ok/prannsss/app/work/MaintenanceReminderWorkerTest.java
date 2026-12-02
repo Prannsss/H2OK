@@ -24,6 +24,7 @@ import com.h2ok.prannsss.app.data.fake.FakeMaintenanceRepository;
 import com.h2ok.prannsss.app.domain.maintenance.MaintenanceTask;
 import com.h2ok.prannsss.app.notifications.AlertMessage;
 import com.h2ok.prannsss.app.notifications.AlertTarget;
+import com.h2ok.prannsss.app.notifications.FakeNotificationPrefs;
 import com.h2ok.prannsss.app.notifications.MaintenanceReminderAlerter;
 import com.h2ok.prannsss.app.notifications.MaintenanceReminderTexts;
 import com.h2ok.prannsss.app.notifications.NotificationChannelId;
@@ -87,7 +88,7 @@ public class MaintenanceReminderWorkerTest {
             }
         };
         MaintenanceReminderAlerter alerter = new MaintenanceReminderAlerter(shown::add, () -> canPost, texts);
-        job = new MaintenanceReminderJob(f.auth, f.users, maintenance, f.snapshots, alerter, scheduler, clock);
+        job = new MaintenanceReminderJob(f.auth, f.users, maintenance, f.snapshots, alerter, scheduler, clock, new FakeNotificationPrefs());
     }
 
     private static MaintenanceTask task(String id, String name, LocalDate nextDue) {

@@ -35,10 +35,13 @@ public final class MaintenanceReminderWatcher {
     private final UserRepository users;
     private final MaintenanceRepository maintenance;
     private final MaintenanceReminderScheduler scheduler;
+    private final NotificationPrefs prefs;
 
     @Nullable
     private String activeUid;
+    private boolean owner;
     private boolean watching;
+    private boolean cancelledForSwitch;
     private boolean cancelledWhileSignedOut;
     @Nullable
     private LiveData<Result<UserProfile>> profileSource;
@@ -55,14 +58,17 @@ public final class MaintenanceReminderWatcher {
      * @param users supplies the role
      * @param maintenance the maintenance tasks
      * @param scheduler queues and cancels the reminder
+     * @param prefs the notification switches; Maintenance off means no watching and no reminder
      */
     @Inject
     public MaintenanceReminderWatcher(@NonNull AuthRepository auth, @NonNull UserRepository users,
-            @NonNull MaintenanceRepository maintenance, @NonNull MaintenanceReminderScheduler scheduler) {
+            @NonNull MaintenanceRepository maintenance, @NonNull MaintenanceReminderScheduler scheduler,
+            @NonNull NotificationPrefs prefs) {
         this.auth = Objects.requireNonNull(auth, "auth");
         this.users = Objects.requireNonNull(users, "users");
         this.maintenance = Objects.requireNonNull(maintenance, "maintenance");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
+        this.prefs = Objects.requireNonNull(prefs, "prefs");
     }
 
     /** Starts, keeps or stops watching to match who is signed in. Safe to call often. */
@@ -92,9 +98,20 @@ public final class MaintenanceReminderWatcher {
     }
 
     /**
+     * Call when a notification switch changed: starts watching and queues the reminder when
+     * Maintenance is on again, stops and cancels it when it is off.
+     */
+    @MainThread
+    public void onPreferencesChanged() {
+        if (activeUid != null) {
+            apply();
+        }
+    }
+
+    /**
      * Tells whether the tasks are being watched.
      *
-     * @return true while the signed-in user is the owner
+     * @return true while the signed-in user is the owner and Maintenance notifications are on
      */
     @MainThread
     public boolean isWatching() {
@@ -108,6 +125,8 @@ public final class MaintenanceReminderWatcher {
         }
         detachTasks();
         activeUid = null;
+        owner = false;
+        cancelledForSwitch = false;
     }
 
     private void detachTasks() {
@@ -122,17 +141,29 @@ public final class MaintenanceReminderWatcher {
         if (activeUid == null || !result.isSuccess() || result.getValue() == null) {
             return;
         }
-        boolean owner = result.getValue().getRole() == Role.OWNER;
-        if (owner == watching) {
+        owner = result.getValue().getRole() == Role.OWNER;
+        apply();
+    }
+
+    private void apply() {
+        boolean want = owner && prefs.isAllowed(NotificationType.MAINTENANCE);
+        if (want == watching) {
+            if (!want && owner && !cancelledForSwitch) {
+                // An owner who switched Maintenance off earlier: the reminder queued back then must go.
+                scheduler.cancel();
+                cancelledForSwitch = true;
+            }
             return;
         }
-        if (owner) {
+        if (want) {
+            cancelledForSwitch = false;
             watching = true;
             tasksSource = maintenance.observeTasks();
             tasksSource.observeForever(tasksObserver);
         } else {
             detachTasks();
             scheduler.cancel();
+            cancelledForSwitch = owner;
         }
     }
 

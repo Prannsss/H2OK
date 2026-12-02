@@ -23,6 +23,8 @@ import com.h2ok.prannsss.app.ui.LauncherActivity;
 import com.h2ok.prannsss.app.ui.buyer.credit.BuyerCreditViewModel;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.ui.common.settings.VibrationRow;
+import com.h2ok.prannsss.app.ui.common.settings.VibrationViewModel;
 import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
 import com.h2ok.prannsss.app.ui.components.ScreenDiscardGuard;
 
@@ -85,6 +87,11 @@ public class ProfileFragment extends Fragment {
         binding.profileAppearanceRow.setOnClickListener(v ->
                 NavHostFragment.findNavController(this)
                         .navigate(R.id.actionBuyerProfileToAppearance));
+        binding.profileNotificationsRow.setOnClickListener(v ->
+                NavHostFragment.findNavController(this)
+                        .navigate(R.id.actionBuyerProfileToNotifications));
+        VibrationRow.bind(binding.profileVibrationRow,
+                new ViewModelProvider(this).get(VibrationViewModel.class), getViewLifecycleOwner());
         binding.profileSignOut.setOnClickListener(v -> confirmSignOut());
         binding.profileDeleteAccount.setOnClickListener(v -> confirmDeleteAccount());
         binding.profileRetry.setOnClickListener(v -> viewModel.retry());

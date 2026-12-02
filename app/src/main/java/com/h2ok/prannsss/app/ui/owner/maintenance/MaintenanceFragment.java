@@ -14,11 +14,18 @@ import androidx.navigation.fragment.NavHostFragment;
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerMaintenanceBinding;
 
+import com.h2ok.prannsss.app.ui.motion.Haptics;
+
+import javax.inject.Inject;
+
 import dagger.hilt.android.AndroidEntryPoint;
 
 /** The Maintenance screen: tasks by next due date with status chips, Mark done and Add task. */
 @AndroidEntryPoint
 public class MaintenanceFragment extends Fragment implements MaintenanceScreen.Host {
+
+    @Inject
+    Haptics haptics;
 
     private FragmentOwnerMaintenanceBinding binding;
 
@@ -60,6 +67,13 @@ public class MaintenanceFragment extends Fragment implements MaintenanceScreen.H
         if (binding != null) {
             Snackbar.make(binding.getRoot(), text, Snackbar.LENGTH_SHORT)
                     .setAnchorView(binding.maintenanceAddFab).show();
+        }
+    }
+
+    @Override
+    public void onMarkedDone() {
+        if (binding != null) {
+            haptics.confirm(binding.getRoot());
         }
     }
 

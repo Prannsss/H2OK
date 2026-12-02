@@ -97,6 +97,9 @@
                 android:id="@+id/actionOwnerSettingsToAppearance"
                 app:destination="@id/ownerAppearanceFragment" />
             <action
+                android:id="@+id/actionOwnerSettingsToNotifications"
+                app:destination="@id/ownerNotificationsFragment" />
+            <action
                 android:id="@+id/actionOwnerSettingsToCatalog"
                 app:destination="@id/navOwnerCatalog" />
             <action
@@ -113,6 +116,16 @@
             android:id="@+id/ownerAppearanceFragment"
             android:name="com.h2ok.prannsss.app.ui.common.appearance.AppearanceFragment"
             android:label="@string/appearance_title" />
+
+        <fragment
+            android:id="@+id/ownerNotificationsFragment"
+            android:name="com.h2ok.prannsss.app.ui.common.settings.NotificationSettingsFragment"
+            android:label="@string/notifications_title">
+            <argument
+                android:name="audience"
+                android:defaultValue="owner"
+                app:argType="string" />
+        </fragment>
 
         <fragment
             android:id="@+id/ownerProfileFragment"

@@ -8,6 +8,7 @@ import androidx.lifecycle.LifecycleOwner;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerMaintenanceBinding;
+import com.h2ok.prannsss.app.ui.motion.ListMotion;
 import com.h2ok.prannsss.app.domain.maintenance.MaintenanceTask;
 import com.h2ok.prannsss.app.domain.maintenance.NextDue;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
@@ -37,6 +38,9 @@ public final class MaintenanceScreen {
          * @param text the words
          */
         void showMessage(@NonNull String text);
+
+        /** A task was marked done (after the owner confirmed). Used for feedback such as a haptic. */
+        default void onMarkedDone() { }
     }
 
     private final FragmentOwnerMaintenanceBinding binding;
@@ -44,6 +48,8 @@ public final class MaintenanceScreen {
     private final Host host;
     private final Context context;
     private final MaintenanceRowAdapter adapter;
+
+    private ListMotion listMotion;
 
     private MaintenanceScreen(FragmentOwnerMaintenanceBinding binding, MaintenanceViewModel viewModel, Host host) {
         this.binding = binding;
@@ -71,7 +77,7 @@ public final class MaintenanceScreen {
 
     private void setUp(LifecycleOwner owner) {
         binding.maintenanceList.setAdapter(adapter);
-        binding.maintenanceList.setItemAnimator(null);
+        listMotion = ListMotion.attach(binding.maintenanceList, owner);
         binding.maintenanceRetry.setOnClickListener(v -> viewModel.retry());
         binding.maintenanceSeedRetry.setOnClickListener(v -> viewModel.retrySeed());
         binding.maintenanceAddFab.setOnClickListener(v -> host.openAddTask());
@@ -81,6 +87,9 @@ public final class MaintenanceScreen {
         viewModel.getResults().observe(owner, event -> {
             MaintenanceResult result = event == null ? null : event.consume();
             if (result != null) {
+                if (result.getMessage() == MaintenanceMessage.MARKED_DONE) {
+                    host.onMarkedDone();
+                }
                 host.showMessage(MaintenanceTexts.text(context, result, viewModel.today()));
             }
         });
@@ -111,9 +120,11 @@ public final class MaintenanceScreen {
         binding.maintenanceEmpty.setVisibility(show && data.isEmpty() ? View.VISIBLE : View.GONE);
         if (!show) {
             adapter.submitList(null);
+            listMotion.onSubmitted();
             return;
         }
         adapter.setToday(data.getToday());
         adapter.submitList(data.getRows());
+        listMotion.onSubmitted();
     }
 }

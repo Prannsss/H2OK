@@ -14,6 +14,10 @@ import com.h2ok.prannsss.app.databinding.SheetPaymentBinding;
 import com.h2ok.prannsss.app.domain.model.Customer;
 import com.h2ok.prannsss.app.domain.model.Order;
 
+import com.h2ok.prannsss.app.ui.motion.Haptics;
+
+import javax.inject.Inject;
+
 import dagger.hilt.android.AndroidEntryPoint;
 
 /**
@@ -37,6 +41,9 @@ public class PaymentSheet extends CounterSheet implements PaymentScreen.Host,
          */
         void onSaleCompleted(@NonNull Order order);
     }
+
+    @Inject
+    Haptics haptics;
 
     private SheetPaymentBinding binding;
     private PaymentViewModel viewModel;
@@ -81,6 +88,9 @@ public class PaymentSheet extends CounterSheet implements PaymentScreen.Host,
 
     @Override
     public void onSaleCompleted(@NonNull Order order) {
+        if (binding != null) {
+            haptics.confirm(binding.getRoot());
+        }
         Fragment parent = getParentFragment();
         if (parent instanceof Listener) {
             ((Listener) parent).onSaleCompleted(order);

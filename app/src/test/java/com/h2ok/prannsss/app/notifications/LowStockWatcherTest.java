@@ -44,7 +44,7 @@ public class LowStockWatcherTest {
         prefs = new LowStockFixtures.MemoryPrefs();
         scheduler = new RecordingScheduler();
         LowStockAlerter alerter = new LowStockAlerter(prefs, sink, () -> true, new LowStockFixtures.PlainTexts());
-        watcher = new LowStockWatcher(auth, users, inventory, alerter, scheduler);
+        watcher = new LowStockWatcher(auth, users, inventory, alerter, scheduler, new FakeNotificationPrefs());
     }
 
     private static UserProfile profile(String uid, Role role) {
