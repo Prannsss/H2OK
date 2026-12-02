@@ -10,12 +10,12 @@ import java.lang.reflect.Method;
  * Test helper: sets the system animator duration scale in both places Android reads it, the
  * Settings value and the static scale inside {@link ValueAnimator} (a hidden API).
  */
-final class AnimatorScale {
+public final class AnimatorScale {
 
     private AnimatorScale() {
     }
 
-    static void set(Context context, float scale) {
+    public static void set(Context context, float scale) {
         Settings.Global.putFloat(context.getContentResolver(),
                 Settings.Global.ANIMATOR_DURATION_SCALE, scale);
         setStatic(scale);
@@ -26,7 +26,7 @@ final class AnimatorScale {
      * @After. The handler is a thread-local that would otherwise keep a stale "frame already
      * scheduled" flag into the next test.
      */
-    static void reset() {
+    public static void reset() {
         setStatic(1f);
         try {
             java.lang.reflect.Field field = Class.forName(

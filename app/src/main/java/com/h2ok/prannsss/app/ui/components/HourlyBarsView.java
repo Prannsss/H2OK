@@ -1,5 +1,8 @@
 package com.h2ok.prannsss.app.ui.components;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
@@ -12,14 +15,17 @@ import android.view.View;
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import com.google.android.material.color.MaterialColors;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.core.PesoFormatter;
 import com.h2ok.prannsss.app.ui.common.MaterialAttrs;
+import com.h2ok.prannsss.app.ui.motion.Motion;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -30,6 +36,10 @@ import java.util.Objects;
  * hour, highlights one hour (the current hour) and thins out the hour labels so they never overlap,
  * also with a large font. It describes itself for screen readers, for example "Sales by hour,
  * busiest 9 AM, ₱1,250.00". Colors come from the theme.
+ *
+ * <p>The bars grow from the baseline the first time data arrives and glide to their new heights
+ * when the data changes later. An identical refresh does not move anything. With "Remove
+ * animations" the bars are set at once, and a running animation is ended when the view detaches.
  */
 public class HourlyBarsView extends View {
 
@@ -60,6 +70,15 @@ public class HourlyBarsView extends View {
     private int firstHour = DEFAULT_FIRST_HOUR;
     private int lastHour = DEFAULT_LAST_HOUR;
     private int highlightHour = -1;
+
+    /** Bar heights as a share of the chart height, per hour: what is drawn, where it comes from and goes to. */
+    private final float[] shownShare = new float[HOURS_PER_DAY];
+    private final float[] fromShare = new float[HOURS_PER_DAY];
+    private float[] targetShare = new float[HOURS_PER_DAY];
+    private boolean hasData;
+    private boolean growPending;
+    @Nullable
+    private ValueAnimator animator;
 
     /**
      * Creates the chart in code.
@@ -122,9 +141,127 @@ public class HourlyBarsView extends View {
         this.firstHour = first;
         this.lastHour = last;
         this.highlightHour = currentHour;
+        moveBarsToTotals();
         describe();
         requestLayout();
         invalidate();
+    }
+
+    private void moveBarsToTotals() {
+        float[] next = shares();
+        boolean unchanged = hasData && Arrays.equals(next, targetShare);
+        boolean first = !hasData;
+        hasData = true;
+        if (unchanged) {
+            return;
+        }
+        // A running animation is left where it is, so a newer value glides on from the current height.
+        ValueAnimator running = animator;
+        animator = null;
+        growPending = false;
+        if (running != null) {
+            running.cancel();
+        }
+        targetShare = next;
+        if (!Motion.animationsEnabled(getContext()) || (!first && !isAttachedToWindow())) {
+            System.arraycopy(targetShare, 0, shownShare, 0, HOURS_PER_DAY);
+        } else if (isAttachedToWindow()) {
+            startAnimation();
+        } else {
+            // The first data arrived before the chart is on screen: grow when it attaches.
+            growPending = true;
+        }
+    }
+
+    private float[] shares() {
+        long max = 1L;
+        for (int hour = firstHour; hour <= lastHour; hour++) {
+            max = Math.max(max, totals.get(hour));
+        }
+        float[] result = new float[HOURS_PER_DAY];
+        for (int hour = firstHour; hour <= lastHour; hour++) {
+            long total = totals.get(hour);
+            result[hour] = total <= 0L ? 0f : (float) total / max;
+        }
+        return result;
+    }
+
+    private void startAnimation() {
+        growPending = false;
+        System.arraycopy(shownShare, 0, fromShare, 0, HOURS_PER_DAY);
+        if (Arrays.equals(fromShare, targetShare)) {
+            return;
+        }
+        ValueAnimator running = ValueAnimator.ofFloat(0f, 1f);
+        running.setDuration(getResources().getInteger(R.integer.motion_chart_grow_duration));
+        running.setInterpolator(Motion.interpolator(getContext(),
+                com.google.android.material.R.attr.motionEasingEmphasizedInterpolator));
+        running.addUpdateListener(a -> {
+            float fraction = (float) a.getAnimatedValue();
+            for (int hour = 0; hour < HOURS_PER_DAY; hour++) {
+                shownShare[hour] = fromShare[hour] + (targetShare[hour] - fromShare[hour]) * fraction;
+            }
+            invalidate();
+        });
+        running.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (animator == running) {
+                    animator = null;
+                    System.arraycopy(targetShare, 0, shownShare, 0, HOURS_PER_DAY);
+                    invalidate();
+                }
+            }
+        });
+        animator = running;
+        running.start();
+    }
+
+    /** Stops a running animation and shows the end state. */
+    private void endAnimation() {
+        ValueAnimator running = animator;
+        animator = null;
+        growPending = false;
+        if (running != null) {
+            running.cancel();
+        }
+        System.arraycopy(targetShare, 0, shownShare, 0, HOURS_PER_DAY);
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (growPending) {
+            if (Motion.animationsEnabled(getContext())) {
+                startAnimation();
+            } else {
+                endAnimation();
+                invalidate();
+            }
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        boolean wasRunning = animator != null;
+        endAnimation();
+        if (wasRunning) {
+            invalidate();
+        }
+        super.onDetachedFromWindow();
+    }
+
+    /** The height of an hour's bar as a share of the chart height, as drawn right now. */
+    @VisibleForTesting
+    float drawnShare(int hour) {
+        return shownShare[hour];
+    }
+
+    /** The running grow or glide, or null when the bars are at rest. */
+    @Nullable
+    @VisibleForTesting
+    ValueAnimator runningAnimator() {
+        return animator;
     }
 
     /**
@@ -184,7 +321,8 @@ public class HourlyBarsView extends View {
         for (int hour = firstHour; hour <= lastHour; hour++) {
             float centerX = left + slot * (hour - firstHour + 0.5f);
             long total = totals.get(hour);
-            float height = total <= 0L ? minBar : Math.max(minBar, chartHeight * total / max);
+            float height = total <= 0L ? minBar : Math.max(minBar, animator != null
+                    ? chartHeight * shownShare[hour] : chartHeight * total / max);
             if (total <= 0L) {
                 barPaint.setColor(empty);
             } else {

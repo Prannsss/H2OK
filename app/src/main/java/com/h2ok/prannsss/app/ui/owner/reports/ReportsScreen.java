@@ -32,6 +32,7 @@ import com.h2ok.prannsss.app.domain.report.UtangCollected;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.MaterialAttrs;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.ui.motion.CountUpAnimator;
 
 import java.io.File;
 import java.time.LocalDate;
@@ -242,7 +243,7 @@ public final class ReportsScreen {
         int orders = sales.getOrderCount();
         int refills = (int) sales.getRefillCount();
         int deliveries = sales.getDeliveryCount();
-        binding.reportsSalesTotal.setText(PesoFormatter.format(sales.getTotalCentavos()));
+        CountUpAnimator.animateMoney(binding.reportsSalesTotal, sales.getTotalCentavos(), true);
         binding.reportsSalesCounts.setText(context.getString(R.string.reports_counts_joined,
                 context.getResources().getQuantityString(R.plurals.reports_sales_orders, orders, orders),
                 context.getResources().getQuantityString(R.plurals.reports_sales_refills, refills, refills),
@@ -268,7 +269,7 @@ public final class ReportsScreen {
         boolean show = expenses != null && !data.isEmpty();
         binding.reportsExpensesCard.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show) {
-            binding.reportsExpensesTotal.setText(PesoFormatter.format(expenses.getTotalCentavos()));
+            CountUpAnimator.animateMoney(binding.reportsExpensesTotal, expenses.getTotalCentavos(), true);
         }
     }
 
@@ -280,7 +281,7 @@ public final class ReportsScreen {
             return;
         }
         boolean loss = net.isLoss();
-        binding.reportsNetTotal.setText(PesoFormatter.format(net.getNetCentavos()));
+        CountUpAnimator.animateMoney(binding.reportsNetTotal, net.getNetCentavos(), true);
         binding.reportsNetNote.setText(loss ? R.string.reports_net_loss_note : R.string.reports_net_profit_note);
         binding.reportsNetCard.setCardBackgroundColor(color(loss ? MaterialAttrs.ERROR_CONTAINER
                 : com.google.android.material.R.attr.colorSurfaceContainerLow));
@@ -296,7 +297,7 @@ public final class ReportsScreen {
         boolean show = utang != null && !data.isEmpty();
         binding.reportsUtangCard.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show) {
-            binding.reportsUtangTotal.setText(PesoFormatter.format(utang.getTotalCentavos()));
+            CountUpAnimator.animateMoney(binding.reportsUtangTotal, utang.getTotalCentavos(), true);
             int count = utang.getCount();
             binding.reportsUtangCount.setText(
                     context.getResources().getQuantityString(R.plurals.reports_utang_payments, count, count));

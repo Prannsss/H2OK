@@ -15,6 +15,7 @@ import com.h2ok.prannsss.app.core.PesoFormatter;
 import com.h2ok.prannsss.app.ui.components.MoneyTextView;
 
 import java.util.Objects;
+import java.util.function.LongFunction;
 
 /**
  * Counts a number in a {@link TextView} from the value it shows now to a new one. Money is
@@ -64,23 +65,35 @@ public final class CountUpAnimator {
         run(view, count, animate, Long::toString, Long::toString);
     }
 
-    /** Turns a number into the text and the spoken form. */
-    @FunctionalInterface
-    private interface Format {
-        String of(long value);
+    /**
+     * Counts a number that sits inside a longer text, for example "{amount} owed of {limit}
+     * limit". Every frame is made by {@code text}, so the surrounding words never change.
+     *
+     * @param view the text view
+     * @param value the final amount in centavos
+     * @param animate true to count, false to set the value at once
+     * @param text turns an amount in centavos (final or in between) into the shown text
+     * @param spoken turns the final amount into the content description
+     */
+    public static void animateMoneyIn(@NonNull TextView view, long value, boolean animate,
+            @NonNull LongFunction<String> text, @NonNull LongFunction<String> spoken) {
+        Objects.requireNonNull(view, "view");
+        Objects.requireNonNull(text, "text");
+        Objects.requireNonNull(spoken, "spoken");
+        run(view, value, animate, text, spoken);
     }
 
     private static void run(@NonNull TextView view, long target, boolean animate,
-            @NonNull Format text, @NonNull Format spoken) {
+            @NonNull LongFunction<String> text, @NonNull LongFunction<String> spoken) {
         State state = stateOf(view);
         state.cancel();
         long from = state.displayed;
         state.displayed = target;
-        state.finalText = text.of(target);
-        view.setContentDescription(spoken.of(target));
+        state.finalText = text.apply(target);
+        view.setContentDescription(spoken.apply(target));
         if (!animate || from == target || !view.isAttachedToWindow()
                 || !Motion.animationsEnabled(view.getContext())) {
-            view.setText(text.of(target));
+            view.setText(text.apply(target));
             return;
         }
         ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
@@ -90,18 +103,18 @@ public final class CountUpAnimator {
         animator.addUpdateListener(a -> {
             long frame = from + Math.round((target - from) * (double) a.getAnimatedFraction());
             state.displayed = frame;
-            view.setText(text.of(frame));
+            view.setText(text.apply(frame));
         });
         animator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
                 if (state.animator == animator) {
                     state.displayed = target;
-                    view.setText(text.of(target));
+                    view.setText(text.apply(target));
                 }
             }
         });
-        view.setText(text.of(from));
+        view.setText(text.apply(from));
         state.animator = animator;
         animator.start();
     }

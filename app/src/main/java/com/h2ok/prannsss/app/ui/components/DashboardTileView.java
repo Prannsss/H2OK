@@ -9,7 +9,9 @@ import androidx.annotation.Nullable;
 
 import com.google.android.material.card.MaterialCardView;
 import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.core.PesoFormatter;
 import com.h2ok.prannsss.app.databinding.ViewDashboardTileBinding;
+import com.h2ok.prannsss.app.ui.motion.CountUpAnimator;
 
 import java.util.Objects;
 
@@ -51,6 +53,40 @@ public class DashboardTileView extends MaterialCardView {
         Objects.requireNonNull(value, "value");
         binding.dashboardTileLabel.setText(label);
         binding.dashboardTileValue.setText(value);
+        describe(label, value.toString());
+    }
+
+    /**
+     * Sets the label and a whole-number value that counts up when it changes while the tile is
+     * shown. The tile is described with the final value.
+     *
+     * @param label the small text on top, required
+     * @param count the number to show
+     * @param animate true to count from the value shown now, false to set it at once
+     */
+    public void setCount(@NonNull CharSequence label, long count, boolean animate) {
+        Objects.requireNonNull(label, "label");
+        binding.dashboardTileLabel.setText(label);
+        CountUpAnimator.animateCount(binding.dashboardTileValue, count, animate);
+        describe(label, Long.toString(count));
+    }
+
+    /**
+     * Sets the label and an amount that counts up when it changes while the tile is shown. The
+     * tile is described with the final amount.
+     *
+     * @param label the small text on top, required
+     * @param centavos the amount in centavos
+     * @param animate true to count from the value shown now, false to set it at once
+     */
+    public void setMoney(@NonNull CharSequence label, long centavos, boolean animate) {
+        Objects.requireNonNull(label, "label");
+        binding.dashboardTileLabel.setText(label);
+        CountUpAnimator.animateMoney(binding.dashboardTileValue, centavos, animate);
+        describe(label, PesoFormatter.format(centavos));
+    }
+
+    private void describe(CharSequence label, String value) {
         setContentDescription(getContext().getString(R.string.dashboard_tile_description, label, value));
     }
 }

@@ -74,6 +74,9 @@ import java.time.ZoneOffset;
 public class OwnerPreviewTest {
 
     @Rule
+    public final NoMotionRule noMotion = new NoMotionRule();
+
+    @Rule
     public HiltAndroidRule hiltRule = new HiltAndroidRule(this);
 
     @Inject

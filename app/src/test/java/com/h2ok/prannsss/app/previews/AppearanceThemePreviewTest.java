@@ -13,6 +13,7 @@ import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentAppearanceBinding;
 import com.h2ok.prannsss.app.ui.common.appearance.NavigationAppearance;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -23,6 +24,9 @@ import org.robolectric.annotation.Config;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w360dp-h780dp-xxhdpi")
 public class AppearanceThemePreviewTest {
+
+    @Rule
+    public final NoMotionRule noMotion = new NoMotionRule();
 
     @Test
     public void themeLight() throws Exception {

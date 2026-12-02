@@ -20,6 +20,7 @@ import com.h2ok.prannsss.app.domain.model.QuantityUnit;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
 import com.h2ok.prannsss.app.ui.components.StatusChip;
+import com.h2ok.prannsss.app.ui.motion.MeterAnimator;
 
 import java.util.List;
 import java.util.Objects;
@@ -129,7 +130,7 @@ public final class InventoryItemScreen {
         binding.inventoryItemChip.setTone(low ? StatusChip.Tone.WARNING : StatusChip.Tone.SUCCESS);
         binding.inventoryItemBar.setIndicatorColor(MaterialColors.getColor(binding.getRoot(),
                 low ? R.attr.colorWarning : androidx.appcompat.R.attr.colorPrimary));
-        binding.inventoryItemBar.setProgressCompat(StockLevel.fillPercent(item), false);
+        MeterAnimator.animateTo(binding.inventoryItemBar, StockLevel.fillPercent(item));
         binding.inventoryReorderField.setLabel(context.getString(
                 R.string.inventory_reorder_field_label, item.getUnit().getSymbol()));
         binding.inventoryReorderField.setInputType(item.getUnit() == QuantityUnit.LITERS

@@ -35,6 +35,7 @@ import com.h2ok.prannsss.app.ui.owner.sales.SalesFixtures;
 import com.h2ok.prannsss.app.ui.owner.sales.TodaySalesScreen;
 import com.h2ok.prannsss.app.ui.owner.sales.TodaySalesViewModel;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -53,6 +54,9 @@ import java.util.Map;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w360dp-h800dp-xxhdpi")
 public class SalesPreviewTest {
+
+    @Rule
+    public final NoMotionRule noMotion = new NoMotionRule();
 
     private static final Instant NOW = SalesFixtures.SALE_TIME;
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
