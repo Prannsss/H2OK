@@ -84,13 +84,13 @@
     <string name="reports_fulfilment_pickup">Pickup</string>
     <string name="reports_fulfilment_delivery">Delivery</string>
     <string name="reports_fulfilment_fetch">Fetch &amp; refill</string>
-    <string name="reports_category_stock_purchases">Stock purchases</string>
-    <string name="reports_category_electricity">Electricity</string>
-    <string name="reports_category_water_source">Water source</string>
-    <string name="reports_category_rent">Rent</string>
-    <string name="reports_category_salaries">Salaries</string>
-    <string name="reports_category_fuel_delivery">Fuel &amp; delivery</string>
-    <string name="reports_category_repairs">Repairs &amp; maintenance</string>
-    <string name="reports_category_supplies">Supplies</string>
-    <string name="reports_category_other">Other</string>
+    <string name="reports_category_stock_purchases">@string/expense_category_stock_purchases</string>
+    <string name="reports_category_electricity">@string/expense_category_electricity</string>
+    <string name="reports_category_water_source">@string/expense_category_water_source</string>
+    <string name="reports_category_rent">@string/expense_category_rent</string>
+    <string name="reports_category_salaries">@string/expense_category_salaries</string>
+    <string name="reports_category_fuel_delivery">@string/expense_category_fuel_delivery</string>
+    <string name="reports_category_repairs">@string/expense_category_repairs_maintenance</string>
+    <string name="reports_category_supplies">@string/expense_category_supplies</string>
+    <string name="reports_category_other">@string/expense_category_other</string>
 </resources>

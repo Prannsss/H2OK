@@ -27,13 +27,17 @@
                 android:id="@+id/inventoryBannerTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="start"
+                android:textAlignment="viewStart"
                 android:textAppearance="@style/TextAppearance.H2OK.TitleMedium.Emphasized"
                 android:textColor="?attr/colorOnWarningContainer" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="start"
                 android:text="@string/inventory_banner_hint"
+                android:textAlignment="viewStart"
                 android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
                 android:textColor="?attr/colorOnWarningContainer" />
         </LinearLayout>

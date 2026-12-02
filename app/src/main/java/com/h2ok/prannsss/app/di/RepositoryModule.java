@@ -7,6 +7,8 @@ import com.h2ok.prannsss.app.data.firebase.FirestoreCustomerRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreExpenseRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreInventoryRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreMaintenanceRepository;
+import com.h2ok.prannsss.app.data.firebase.PresetSeedMarker;
+import com.h2ok.prannsss.app.data.firebase.SharedPreferencesPresetSeedMarker;
 import com.h2ok.prannsss.app.data.firebase.FirestoreNotificationRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreOrderRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreScheduleRepository;
@@ -96,4 +98,9 @@ public abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract MaintenanceRepository bindMaintenance(FirestoreMaintenanceRepository impl);
+
+    /** Remembers that the starting maintenance tasks were added on this phone. */
+    @Binds
+    @Singleton
+    abstract PresetSeedMarker bindPresetSeedMarker(SharedPreferencesPresetSeedMarker impl);
 }

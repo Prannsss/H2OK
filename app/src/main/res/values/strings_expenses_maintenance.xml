@@ -18,8 +18,8 @@
     <string name="expense_category_water_source">Water source</string>
     <string name="expense_category_rent">Rent</string>
     <string name="expense_category_salaries">Salaries</string>
-    <string name="expense_category_fuel_delivery">Fuel and delivery</string>
-    <string name="expense_category_repairs_maintenance">Repairs and maintenance</string>
+    <string name="expense_category_fuel_delivery">Fuel &amp; delivery</string>
+    <string name="expense_category_repairs_maintenance">Repairs &amp; maintenance</string>
     <string name="expense_category_supplies">Supplies</string>
     <string name="expense_category_other">Other</string>
 

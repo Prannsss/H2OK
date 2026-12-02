@@ -47,6 +47,9 @@
 
     <include app:graph="@navigation/nav_owner_customers" />
 
+    <!-- Opened from Settings, the Dashboard low-stock banner and the stock notification. -->
+    <include app:graph="@navigation/nav_owner_inventory" />
+
     <!-- Opened from several tabs, so these sit at the top level: a screen inside a sibling
          nested graph can't be reached from another tab (NavigationGraphTest). -->
     <fragment
@@ -105,8 +108,6 @@
         </fragment>
 
         <include app:graph="@navigation/nav_owner_catalog" />
-
-        <include app:graph="@navigation/nav_owner_inventory" />
 
         <fragment
             android:id="@+id/ownerAppearanceFragment"

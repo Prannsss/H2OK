@@ -56,6 +56,7 @@ public final class FirestoreMaintenanceRepository implements MaintenanceReposito
     private final FirebaseFirestore db;
     private final NetworkStatus network;
     private final Clock clock;
+    private final PresetSeedMarker seedMarker;
     private final LocalWriteAck writeAck = new LocalWriteAck(new Handler(Looper.getMainLooper()));
 
     /**
@@ -64,13 +65,15 @@ public final class FirestoreMaintenanceRepository implements MaintenanceReposito
      * @param db the Firestore instance
      * @param network tells whether the device is online
      * @param clock gives the saved times and today for the starting tasks
+     * @param seedMarker remembers that the starting tasks were added, so deleted ones stay deleted
      */
     @Inject
     public FirestoreMaintenanceRepository(@NonNull FirebaseFirestore db, @NonNull NetworkStatus network,
-            @NonNull Clock clock) {
+            @NonNull Clock clock, @NonNull PresetSeedMarker seedMarker) {
         this.db = Objects.requireNonNull(db, "db");
         this.network = Objects.requireNonNull(network, "network");
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.seedMarker = Objects.requireNonNull(seedMarker, "seedMarker");
     }
 
     @NonNull
@@ -157,6 +160,11 @@ public final class FirestoreMaintenanceRepository implements MaintenanceReposito
     @Override
     public void seedPresetsIfEmpty(@NonNull Callback<Void> callback) {
         Objects.requireNonNull(callback, "callback");
+        if (seedMarker.isSeeded()) {
+            // Added or found once already: an empty list now means the owner deleted them.
+            callback.onResult(Result.success(null));
+            return;
+        }
         if (!network.isOnline()) {
             // The cache can be empty on a phone that never listened; only the server can say.
             callback.onResult(Result.failure(
@@ -168,6 +176,7 @@ public final class FirestoreMaintenanceRepository implements MaintenanceReposito
             if (!t.isSuccessful()) {
                 TaskResults.fail(callback, t.getException());
             } else if (!t.getResult().isEmpty()) {
+                seedMarker.markSeeded();
                 callback.onResult(Result.success(null));
             } else {
                 writePresets(callback);
@@ -186,6 +195,11 @@ public final class FirestoreMaintenanceRepository implements MaintenanceReposito
             batch.set(db.collection(FirestorePaths.MAINTENANCE).document(ids[i]),
                     MaintenanceTaskMapper.toMap(preset));
         }
-        writeAck.deliver(batch.commit(), true, null, callback);
+        writeAck.<Void>deliver(batch.commit(), true, null, result -> {
+            if (result.isSuccess()) {
+                seedMarker.markSeeded();
+            }
+            callback.onResult(result);
+        });
     }
 }
