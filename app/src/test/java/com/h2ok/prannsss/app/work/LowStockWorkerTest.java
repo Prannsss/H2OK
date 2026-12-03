@@ -25,6 +25,7 @@ import com.h2ok.prannsss.app.domain.model.InventoryItem;
 import com.h2ok.prannsss.app.domain.model.Quantity;
 import com.h2ok.prannsss.app.domain.model.QuantityUnit;
 import com.h2ok.prannsss.app.notifications.AlertMessage;
+import com.h2ok.prannsss.app.notifications.FakeNotificationPrefs;
 import com.h2ok.prannsss.app.notifications.LowStockAlerter;
 import com.h2ok.prannsss.app.notifications.LowStockPrefs;
 import com.h2ok.prannsss.app.notifications.LowStockTexts;
@@ -90,7 +91,7 @@ public class LowStockWorkerTest {
             }
         };
         LowStockAlerter alerter = new LowStockAlerter(prefs, shown::add, () -> canPost, texts);
-        job = new LowStockJob(f.auth, f.users, inventory, f.snapshots, alerter);
+        job = new LowStockJob(f.auth, f.users, inventory, f.snapshots, alerter, new FakeNotificationPrefs());
     }
 
     private static InventoryItem item(String id, long onHand, long level) {

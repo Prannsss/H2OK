@@ -19,6 +19,7 @@ import com.h2ok.prannsss.app.ui.buyer.BuyerNavigator;
 import com.h2ok.prannsss.app.databinding.FragmentNewOrderBinding;
 import com.h2ok.prannsss.app.domain.model.Order;
 import com.h2ok.prannsss.app.ui.components.ScreenDiscardGuard;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -37,6 +38,12 @@ public class NewOrderFragment extends Fragment implements NewOrderScreen.Host, D
     private NewOrderViewModel viewModel;
     private ScreenDiscardGuard discardGuard;
     @Nullable
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forDetail(this);
+    }
 
     @NonNull
     @Override

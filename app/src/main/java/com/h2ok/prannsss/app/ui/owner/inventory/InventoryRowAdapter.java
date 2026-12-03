@@ -16,6 +16,7 @@ import com.h2ok.prannsss.app.databinding.ItemInventoryRowBinding;
 import com.h2ok.prannsss.app.domain.StockLevel;
 import com.h2ok.prannsss.app.domain.model.InventoryItem;
 import com.h2ok.prannsss.app.ui.components.StatusChip;
+import com.h2ok.prannsss.app.ui.motion.MeterAnimator;
 
 /** Shows inventory items as cards with on-hand amount, an OK/Low chip and a level bar. */
 public class InventoryRowAdapter
@@ -70,12 +71,21 @@ public class InventoryRowAdapter
         holder.bind(getItem(position));
     }
 
+    @Override
+    public void onViewRecycled(@NonNull RowViewHolder holder) {
+        holder.release();
+        super.onViewRecycled(holder);
+    }
+
     /** Holds the views of one item card. */
     static final class RowViewHolder extends RecyclerView.ViewHolder {
 
         private final ItemInventoryRowBinding binding;
         @Nullable
         private final OnItemClickListener listener;
+        /** The item this row showed last, so a refresh of the same item does not grow the bar again. */
+        @Nullable
+        private String boundItemId;
 
         RowViewHolder(@NonNull ItemInventoryRowBinding binding,
                 @Nullable OnItemClickListener listener) {
@@ -96,7 +106,7 @@ public class InventoryRowAdapter
             binding.inventoryRowChip.setTone(low ? StatusChip.Tone.WARNING : StatusChip.Tone.SUCCESS);
             binding.inventoryRowBar.setIndicatorColor(MaterialColors.getColor(itemView,
                     low ? R.attr.colorWarning : androidx.appcompat.R.attr.colorPrimary));
-            binding.inventoryRowBar.setProgressCompat(StockLevel.fillPercent(item), false);
+            bindLevelBar(item);
             binding.inventoryRowReorder.setText(context.getString(R.string.inventory_row_reorder,
                     QuantityFormat.withUnit(item.getReorderLevel(), item.getUnit())));
             binding.inventoryRowCard.setContentDescription(context.getString(
@@ -106,6 +116,22 @@ public class InventoryRowAdapter
                     listener.onItemClick(item);
                 }
             });
+        }
+
+        private void bindLevelBar(@NonNull InventoryItem item) {
+            int percent = StockLevel.fillPercent(item);
+            if (item.getId().equals(boundItemId)) {
+                MeterAnimator.setInstant(binding.inventoryRowBar, percent);
+            } else {
+                MeterAnimator.animateFromZero(binding.inventoryRowBar, percent);
+            }
+            boundItemId = item.getId();
+        }
+
+        /** Stops any fill in progress when the row goes back to the pool. */
+        void release() {
+            boundItemId = null;
+            MeterAnimator.setInstant(binding.inventoryRowBar, 0);
         }
     }
 }

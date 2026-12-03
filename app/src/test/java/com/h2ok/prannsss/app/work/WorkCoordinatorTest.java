@@ -3,6 +3,7 @@ package com.h2ok.prannsss.app.work;
 import static org.junit.Assert.assertEquals;
 
 import com.h2ok.prannsss.app.data.fake.FakeAuthRepository;
+import com.h2ok.prannsss.app.notifications.FakeNotificationPrefs;
 
 import org.junit.Test;
 
@@ -16,7 +17,7 @@ public class WorkCoordinatorTest {
     private final FakeAuthRepository auth = new FakeAuthRepository();
     private final CountingScheduler scheduler = new CountingScheduler();
     private final MutableClock clock = new MutableClock(Instant.parse("2026-11-30T01:00:00Z"));
-    private final WorkCoordinator coordinator = new WorkCoordinator(auth, scheduler, clock);
+    private final WorkCoordinator coordinator = new WorkCoordinator(auth, scheduler, clock, new FakeNotificationPrefs());
 
     @Test
     public void signingInQueuesTheDailyRunAndRunsOnceNow() {
@@ -103,6 +104,16 @@ public class WorkCoordinatorTest {
         @Override
         public void runNow() {
             now++;
+        }
+
+        @Override
+        public void planReminders() {
+            // Not counted by these tests.
+        }
+
+        @Override
+        public void cancelReminders() {
+            // Not counted by these tests.
         }
 
         @Override

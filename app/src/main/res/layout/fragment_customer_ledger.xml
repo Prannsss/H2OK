@@ -16,9 +16,9 @@
         app:navigationIcon="?attr/homeAsUpIndicator"
         app:title="@string/customer_ledger_title" />
 
-    <com.google.android.material.button.MaterialButtonToggleGroup
+    <com.h2ok.prannsss.app.ui.components.SegmentedGroupView
         android:id="@+id/customerLedgerTabs"
-        style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+        style="@style/Widget.H2OK.SegmentedGroup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="@dimen/screen_margin"
@@ -51,7 +51,7 @@
             android:minWidth="0dp"
             android:minHeight="@dimen/touch_target_primary"
             android:text="@string/customer_ledger_tab_gallons" />
-    </com.google.android.material.button.MaterialButtonToggleGroup>
+    </com.h2ok.prannsss.app.ui.components.SegmentedGroupView>
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"

@@ -21,6 +21,7 @@ import com.h2ok.prannsss.app.databinding.FragmentOwnerStationDetailsBinding;
 import com.h2ok.prannsss.app.domain.model.DeliverySlot;
 import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
 import com.h2ok.prannsss.app.ui.components.ScreenDiscardGuard;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -45,6 +46,12 @@ public class StationDetailsFragment extends Fragment implements StationDetailsSc
             ticker.postDelayed(this, viewModel.millisUntilNextMinute());
         }
     };
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forDetail(this);
+    }
 
     @NonNull
     @Override

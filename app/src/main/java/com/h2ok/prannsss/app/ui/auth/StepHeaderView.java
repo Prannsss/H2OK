@@ -10,9 +10,12 @@ import androidx.annotation.Nullable;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.AuthStepHeaderBinding;
+import com.h2ok.prannsss.app.ui.motion.MeterAnimator;
 
 /** Header for multi-step forms: "Step 1 of 2", the step title and a wavy progress bar. */
 public class StepHeaderView extends LinearLayout {
+
+    private static final int PERCENT_FULL = 100;
 
     private final AuthStepHeaderBinding binding;
 
@@ -39,7 +42,8 @@ public class StepHeaderView extends LinearLayout {
         binding.stepLabel.setText(getContext().getString(R.string.auth_step_progress,
                 current, total));
         binding.stepTitle.setText(title);
-        binding.stepProgress.setMax(total);
-        binding.stepProgress.setProgressCompat(current, false);
+        binding.stepProgress.setMax(PERCENT_FULL);
+        MeterAnimator.animateTo(binding.stepProgress,
+                current * PERCENT_FULL / Math.max(total, 1));
     }
 }

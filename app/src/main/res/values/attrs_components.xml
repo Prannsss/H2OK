@@ -45,6 +45,12 @@
         <attr name="pillMenu" format="reference" />
     </declare-styleable>
 
+    <declare-styleable name="SwitchRowView">
+        <attr name="rowIcon" />
+        <attr name="rowTitle" />
+        <attr name="rowSummary" />
+    </declare-styleable>
+
     <declare-styleable name="SettingsRowView">
         <attr name="rowIcon" format="reference" />
         <attr name="rowTitle" format="string" />

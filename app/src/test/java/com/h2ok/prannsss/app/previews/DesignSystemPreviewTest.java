@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.ui.gallery.ComponentGalleryActivity;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -27,6 +28,9 @@ import java.io.File;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w411dp-h891dp-xxhdpi")
 public class DesignSystemPreviewTest {
+
+    @Rule
+    public final NoMotionRule noMotion = new NoMotionRule();
 
     @Test
     public void galleryLight() throws Exception {

@@ -1,5 +1,9 @@
 package com.h2ok.prannsss.app.ui.components;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ArgbEvaluator;
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.TypedArray;
@@ -13,6 +17,7 @@ import androidx.annotation.Nullable;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.color.MaterialColors;
 import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.ui.motion.Motion;
 
 import java.util.Objects;
 
@@ -49,8 +54,15 @@ public class StatusChip extends Chip {
     }
 
     private static final int DEFAULT_TONE_INDEX = 0;
+    private static final int FADE_FALLBACK_MS = 200;
 
     private Tone tone = Tone.NEUTRAL;
+    private int shownContainer;
+    private int shownOnContainer;
+    @Nullable
+    private ValueAnimator fade;
+    private int fadeContainerTarget;
+    private int fadeOnContainerTarget;
 
     /**
      * Creates a chip with the neutral tone.
@@ -113,16 +125,85 @@ public class StatusChip extends Chip {
     }
 
     /**
-     * Sets the tone and recolors the chip.
+     * Sets the tone and recolors the chip. When the tone changes on a chip that is on screen (the
+     * same bound item changed status) the colors cross-fade for a short time; a chip that is not
+     * attached yet (first bind, or a recycled row bound to another item) changes at once, and so
+     * does everything when system animations are off.
      *
      * @param tone the new tone
      */
     public void setTone(@NonNull Tone tone) {
         Objects.requireNonNull(tone, "tone");
+        boolean animate = tone != this.tone && isAttachedToWindow() && getWidth() > 0
+                && getVisibility() == VISIBLE && Motion.animationsEnabled(getContext());
+        finishFade();
         this.tone = tone;
         int container = MaterialColors.getColor(this, tone.containerAttr);
         int onContainer = MaterialColors.getColor(this, tone.onContainerAttr);
+        if (animate) {
+            startFade(container, onContainer);
+        } else {
+            show(container, onContainer);
+        }
+    }
+
+    /**
+     * Tells whether a color cross-fade is running.
+     *
+     * @return true while fading
+     */
+    public boolean isFading() {
+        return fade != null;
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        finishFade();
+        super.onDetachedFromWindow();
+    }
+
+    private void show(int container, int onContainer) {
+        shownContainer = container;
+        shownOnContainer = onContainer;
         setChipBackgroundColor(ColorStateList.valueOf(container));
         setTextColor(onContainer);
+    }
+
+    private void startFade(int container, int onContainer) {
+        int fromContainer = shownContainer;
+        int fromOn = shownOnContainer;
+        fadeContainerTarget = container;
+        fadeOnContainerTarget = onContainer;
+        ArgbEvaluator evaluator = new ArgbEvaluator();
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        animator.setDuration(Motion.duration(getContext(),
+                com.google.android.material.R.attr.motionDurationShort4, FADE_FALLBACK_MS));
+        animator.setInterpolator(Motion.interpolator(getContext(),
+                com.google.android.material.R.attr.motionEasingStandardInterpolator));
+        animator.addUpdateListener(a -> {
+            float fraction = a.getAnimatedFraction();
+            show((int) evaluator.evaluate(fraction, fromContainer, container),
+                    (int) evaluator.evaluate(fraction, fromOn, onContainer));
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (fade == animation) {
+                    fade = null;
+                }
+            }
+        });
+        fade = animator;
+        animator.start();
+    }
+
+    /** Stops a running fade and shows its end colors. */
+    private void finishFade() {
+        ValueAnimator running = fade;
+        if (running != null) {
+            fade = null;
+            running.cancel();
+            show(fadeContainerTarget, fadeOnContainerTarget);
+        }
     }
 }

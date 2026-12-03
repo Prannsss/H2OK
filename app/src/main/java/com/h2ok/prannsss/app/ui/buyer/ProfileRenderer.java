@@ -16,6 +16,8 @@ import com.h2ok.prannsss.app.domain.model.PhoneNumber;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
 import com.h2ok.prannsss.app.ui.buyer.credit.BuyerCreditSummary;
 import com.h2ok.prannsss.app.ui.components.StatusChip;
+import com.h2ok.prannsss.app.ui.motion.CountUpAnimator;
+import com.h2ok.prannsss.app.ui.motion.MeterAnimator;
 
 import java.util.List;
 import java.util.Objects;
@@ -79,23 +81,30 @@ public final class ProfileRenderer {
 
     private static void renderUtang(FragmentBuyerProfileBinding binding, Context context,
             BuyerCreditSummary summary) {
-        String owed = PesoFormatter.format(summary.getOwedCentavos());
-        String line = summary.isCreditEnabled()
-                ? context.getString(R.string.buyer_credit_utang_summary, owed,
-                        PesoFormatter.format(summary.getLimitCentavos()))
-                : context.getString(R.string.buyer_credit_utang_owed_only, owed);
-        binding.profileUtangSummary.setText(line);
+        String line = utangLine(context, summary, summary.getOwedCentavos());
+        // The owed amount counts up inside the sentence; the card is read with the final line.
+        CountUpAnimator.animateMoneyIn(binding.profileUtangSummary, summary.getOwedCentavos(), true,
+                amount -> utangLine(context, summary, amount), amount -> line);
         binding.profileUtangCard.setContentDescription(
                 context.getString(R.string.buyer_credit_utang_card_description, line));
         boolean showBar = summary.isCreditEnabled();
         binding.profileUtangProgress.setVisibility(showBar ? View.VISIBLE : View.GONE);
-        binding.profileUtangProgress.setProgressCompat(Math.min(summary.getPercentUsed(), PERCENT_FULL), false);
+        MeterAnimator.animateTo(binding.profileUtangProgress,
+                Math.min(summary.getPercentUsed(), PERCENT_FULL));
         binding.profileUtangProgress.setContentDescription(context.getString(
                 R.string.buyer_credit_utang_percent, summary.getPercentUsed()));
         boolean hot = summary.getStatus() == CreditStatus.LIMIT;
         binding.profileUtangProgress.setIndicatorColor(MaterialColors.getColor(binding.getRoot(),
                 hot ? androidx.appcompat.R.attr.colorError : androidx.appcompat.R.attr.colorPrimary));
         renderChip(binding.profileUtangChip, summary.getStatus());
+    }
+
+    private static String utangLine(Context context, BuyerCreditSummary summary, long owedCentavos) {
+        String owed = PesoFormatter.format(owedCentavos);
+        return summary.isCreditEnabled()
+                ? context.getString(R.string.buyer_credit_utang_summary, owed,
+                        PesoFormatter.format(summary.getLimitCentavos()))
+                : context.getString(R.string.buyer_credit_utang_owed_only, owed);
     }
 
     private static void renderChip(StatusChip chip, CreditStatus status) {

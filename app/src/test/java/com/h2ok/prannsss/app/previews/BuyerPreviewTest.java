@@ -46,6 +46,9 @@ import java.util.List;
 public class BuyerPreviewTest {
 
     @Rule
+    public final NoMotionRule noMotion = new NoMotionRule();
+
+    @Rule
     public HiltAndroidRule hiltRule = new HiltAndroidRule(this);
 
     @Before

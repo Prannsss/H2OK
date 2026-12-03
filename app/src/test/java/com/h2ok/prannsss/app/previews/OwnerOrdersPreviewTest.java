@@ -50,6 +50,7 @@ import com.h2ok.prannsss.app.ui.owner.orders.OwnerOrderDetailViewModel;
 import com.h2ok.prannsss.app.ui.owner.orders.OwnerOrdersScreen;
 import com.h2ok.prannsss.app.ui.owner.orders.OwnerOrdersViewModel;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -68,6 +69,9 @@ import java.util.Map;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w360dp-h800dp-xxhdpi")
 public class OwnerOrdersPreviewTest {
+
+    @Rule
+    public final NoMotionRule noMotion = new NoMotionRule();
 
     private static final Instant NOW = OrderScreenFixtures.NOW;
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);

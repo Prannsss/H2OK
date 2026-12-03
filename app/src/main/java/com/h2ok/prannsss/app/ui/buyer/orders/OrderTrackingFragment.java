@@ -21,6 +21,7 @@ import com.h2ok.prannsss.app.databinding.FragmentOrderTrackingBinding;
 import com.h2ok.prannsss.app.domain.model.Order;
 import com.h2ok.prannsss.app.domain.model.PhoneNumber;
 import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -38,6 +39,12 @@ public class OrderTrackingFragment extends Fragment implements OrderTrackingScre
     Clock clock;
 
     private FragmentOrderTrackingBinding binding;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forDetail(this);
+    }
 
     @NonNull
     @Override

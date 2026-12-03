@@ -37,6 +37,7 @@ import com.h2ok.prannsss.app.ui.owner.catalog.RecipeEditorScreen;
 import com.h2ok.prannsss.app.ui.owner.catalog.RecipeEditorViewModel;
 import com.h2ok.prannsss.app.ui.owner.catalog.RecipeTargetKind;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -51,6 +52,9 @@ import java.util.Map;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w360dp-h800dp-xxhdpi")
 public class CatalogPreviewTest {
+
+    @Rule
+    public final NoMotionRule noMotion = new NoMotionRule();
 
     private static final int SCREEN_HEIGHT_PX = 2400;
     private static final int LAYOUT_PASSES = 3;

@@ -37,6 +37,7 @@ import com.h2ok.prannsss.app.ui.owner.inventory.InventoryItemViewModel;
 import com.h2ok.prannsss.app.ui.owner.inventory.InventoryListScreen;
 import com.h2ok.prannsss.app.ui.owner.inventory.InventoryListViewModel;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -54,6 +55,9 @@ import java.util.Map;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w360dp-h800dp-xxhdpi")
 public class InventoryPreviewTest {
+
+    @Rule
+    public final NoMotionRule noMotion = new NoMotionRule();
 
     private static final Instant NOW = Instant.parse("2026-11-29T09:41:00Z");
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);

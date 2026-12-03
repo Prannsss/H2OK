@@ -38,6 +38,7 @@ import com.h2ok.prannsss.app.ui.owner.expenses.ExpensesViewModel;
 import com.h2ok.prannsss.app.ui.owner.maintenance.MaintenanceScreen;
 import com.h2ok.prannsss.app.ui.owner.maintenance.MaintenanceViewModel;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -52,6 +53,9 @@ import java.time.LocalDate;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w360dp-h800dp-xxhdpi")
 public class ExpensesMaintenancePreviewTest {
+
+    @Rule
+    public final NoMotionRule noMotion = new NoMotionRule();
 
     /** 2026-12-02 09:00 in Manila. */
     private static final Instant NOW = Instant.parse("2026-12-02T01:00:00Z");

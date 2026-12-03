@@ -49,7 +49,7 @@
 
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/inventoryRowBar"
-            style="@style/Widget.H2OK.LinearProgress.Wavy"
+            style="@style/Widget.H2OK.LinearProgress.Wavy.Still"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_md"

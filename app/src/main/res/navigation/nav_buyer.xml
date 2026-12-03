@@ -60,6 +60,19 @@
             <action
                 android:id="@+id/actionBuyerProfileToAppearance"
                 app:destination="@id/buyerAppearanceFragment" />
+            <action
+                android:id="@+id/actionBuyerProfileToNotifications"
+                app:destination="@id/buyerNotificationsFragment" />
+        </fragment>
+
+        <fragment
+            android:id="@+id/buyerNotificationsFragment"
+            android:name="com.h2ok.prannsss.app.ui.common.settings.NotificationSettingsFragment"
+            android:label="@string/notifications_title">
+            <argument
+                android:name="audience"
+                android:defaultValue="buyer"
+                app:argType="string" />
         </fragment>
 
         <fragment

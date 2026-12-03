@@ -52,8 +52,20 @@ public final class WorkManagerJobScheduler implements JobScheduler {
         WorkManager manager = WorkManager.getInstance(context);
         manager.enqueueUniqueWork(WorkNames.ORDERS_NOW, ExistingWorkPolicy.REPLACE,
                 new OneTimeWorkRequest.Builder(ScheduleOrderWorker.class).setConstraints(online()).build());
-        manager.enqueueUniqueWork(WorkNames.REMINDER_PLAN, ExistingWorkPolicy.REPLACE,
+        planReminders();
+    }
+
+    @Override
+    public void planReminders() {
+        WorkManager.getInstance(context).enqueueUniqueWork(WorkNames.REMINDER_PLAN, ExistingWorkPolicy.REPLACE,
                 new OneTimeWorkRequest.Builder(ReminderWorker.class).build());
+    }
+
+    @Override
+    public void cancelReminders() {
+        WorkManager manager = WorkManager.getInstance(context);
+        manager.cancelUniqueWork(WorkNames.REMINDER_PLAN);
+        manager.cancelUniqueWork(WorkNames.REMINDER_FIRE);
     }
 
     @Override

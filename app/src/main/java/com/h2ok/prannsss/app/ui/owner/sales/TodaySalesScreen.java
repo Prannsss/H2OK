@@ -7,6 +7,7 @@ import androidx.lifecycle.LifecycleOwner;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.h2ok.prannsss.app.databinding.FragmentTodaySalesBinding;
+import com.h2ok.prannsss.app.ui.motion.ListMotion;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
 import java.util.Objects;
@@ -30,6 +31,8 @@ public final class TodaySalesScreen {
     private final FragmentTodaySalesBinding binding;
     private final TodaySalesViewModel viewModel;
     private final TodaySalesAdapter adapter;
+
+    private ListMotion listMotion;
 
     private TodaySalesScreen(FragmentTodaySalesBinding binding, TodaySalesViewModel viewModel,
             Host host) {
@@ -61,6 +64,7 @@ public final class TodaySalesScreen {
         binding.todaySalesList.setLayoutManager(
                 new LinearLayoutManager(binding.getRoot().getContext()));
         binding.todaySalesList.setAdapter(adapter);
+        listMotion = ListMotion.attach(binding.todaySalesList, owner);
         binding.todaySalesRetry.setOnClickListener(v -> viewModel.retry());
         viewModel.getState().observe(owner, this::render);
     }
@@ -75,6 +79,7 @@ public final class TodaySalesScreen {
         binding.todaySalesList.setVisibility(success ? View.VISIBLE : View.GONE);
         if (success) {
             adapter.submit(state.getData());
+            listMotion.onSubmitted();
         }
     }
 }

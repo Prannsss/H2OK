@@ -17,6 +17,7 @@ import com.google.android.material.datepicker.DateValidatorPointForward;
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 import com.h2ok.prannsss.app.work.ScheduleJobs;
 import com.h2ok.prannsss.app.databinding.FragmentScheduleEditorBinding;
 import com.h2ok.prannsss.app.domain.schedule.Schedule;
@@ -42,6 +43,12 @@ public class ScheduleEditorFragment extends Fragment implements ScheduleEditorSc
     private FragmentScheduleEditorBinding binding;
     private ScheduleEditorViewModel viewModel;
     private ScreenDiscardGuard discardGuard;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forDetail(this);
+    }
 
     @NonNull
     @Override

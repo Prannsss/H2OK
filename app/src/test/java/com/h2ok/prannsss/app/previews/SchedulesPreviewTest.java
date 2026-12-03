@@ -65,6 +65,7 @@ import com.h2ok.prannsss.app.ui.owner.orders.OwnerOrderDetailScreen;
 import com.h2ok.prannsss.app.ui.owner.orders.OwnerOrderDetailViewModel;
 import com.h2ok.prannsss.app.ui.owner.orders.ScheduledTagTest;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -90,6 +91,9 @@ import java.util.Set;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w360dp-h800dp-xxhdpi")
 public class SchedulesPreviewTest {
+
+    @Rule
+    public final NoMotionRule noMotion = new NoMotionRule();
 
     private static final Instant NOW = ScheduleFixtures.NOW;
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);

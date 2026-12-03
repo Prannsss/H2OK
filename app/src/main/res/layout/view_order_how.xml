@@ -13,7 +13,7 @@
 
     <com.h2ok.prannsss.app.ui.components.ChoiceGroupView
         android:id="@+id/howFulfilmentGroup"
-        style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+        style="@style/Widget.H2OK.SegmentedGroup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/space_sm" />

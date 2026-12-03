@@ -25,6 +25,7 @@ import com.h2ok.prannsss.app.ui.owner.reports.ReportsFixtures;
 import com.h2ok.prannsss.app.ui.owner.reports.ReportsScreen;
 import com.h2ok.prannsss.app.ui.owner.reports.ReportsViewModel;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -39,6 +40,9 @@ import java.time.LocalDate;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w360dp-h800dp-xxhdpi")
 public class ReportsPreviewTest {
+
+    @Rule
+    public final NoMotionRule noMotion = new NoMotionRule();
 
     private static final float BIG_FONT_SCALE = 2.0f;
 

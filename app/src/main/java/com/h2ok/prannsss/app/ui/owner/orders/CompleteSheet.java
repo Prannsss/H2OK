@@ -11,6 +11,10 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.h2ok.prannsss.app.databinding.SheetCompleteOrderBinding;
 
+import com.h2ok.prannsss.app.ui.motion.Haptics;
+
+import javax.inject.Inject;
+
 import dagger.hilt.android.AndroidEntryPoint;
 
 /**
@@ -20,6 +24,9 @@ import dagger.hilt.android.AndroidEntryPoint;
  */
 @AndroidEntryPoint
 public class CompleteSheet extends OrderBottomSheet implements CompleteScreen.Host {
+
+    @Inject
+    Haptics haptics;
 
     private SheetCompleteOrderBinding binding;
     private CompleteViewModel viewModel;
@@ -49,6 +56,9 @@ public class CompleteSheet extends OrderBottomSheet implements CompleteScreen.Ho
     @Override
     public void onOutcome(@NonNull OrderNotice notice) {
         if (binding != null) {
+            if (notice.getKind() == OrderNotice.Kind.COMPLETED) {
+                haptics.confirm(binding.getRoot());
+            }
             deliver(notice, binding.getRoot());
         }
     }

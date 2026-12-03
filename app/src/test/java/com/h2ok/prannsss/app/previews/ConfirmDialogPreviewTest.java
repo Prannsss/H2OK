@@ -14,6 +14,7 @@ import androidx.appcompat.app.AlertDialog;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -25,6 +26,9 @@ import org.robolectric.annotation.Config;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w360dp-h800dp-xxhdpi")
 public class ConfirmDialogPreviewTest {
+
+    @Rule
+    public final NoMotionRule noMotion = new NoMotionRule();
 
     @Test
     public void signOutLight() throws Exception {

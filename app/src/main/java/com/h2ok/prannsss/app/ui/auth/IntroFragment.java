@@ -15,6 +15,7 @@ import androidx.viewpager2.widget.ViewPager2;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentAuthIntroBinding;
 import com.h2ok.prannsss.app.ui.components.BounceTouchHelper;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -24,6 +25,12 @@ public class IntroFragment extends Fragment {
 
     private FragmentAuthIntroBinding binding;
     private IntroViewModel viewModel;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forDetail(this);
+    }
 
     @Nullable
     @Override

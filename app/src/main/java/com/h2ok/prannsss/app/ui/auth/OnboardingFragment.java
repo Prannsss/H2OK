@@ -24,6 +24,7 @@ import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
 import com.h2ok.prannsss.app.ui.components.BounceTouchHelper;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -36,6 +37,12 @@ public class OnboardingFragment extends Fragment {
     private boolean nameTouched;
     @Nullable
     private Snackbar errorSnackbar;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forDetail(this);
+    }
 
     @Nullable
     @Override

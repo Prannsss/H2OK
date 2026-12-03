@@ -11,7 +11,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.h2ok.prannsss.app.R;
 
 import java.util.ArrayList;
@@ -22,7 +21,7 @@ import java.util.Objects;
  * A connected, single-select group of buttons filled from a list of {@link Choice}s. It stacks the
  * buttons vertically when the font is scaled up so labels never get squeezed.
  */
-public class ChoiceGroupView extends MaterialButtonToggleGroup {
+public class ChoiceGroupView extends SegmentedGroupView {
 
     /** Font scale from which the buttons stack vertically. */
     private static final float STACK_FONT_SCALE = 1.3f;

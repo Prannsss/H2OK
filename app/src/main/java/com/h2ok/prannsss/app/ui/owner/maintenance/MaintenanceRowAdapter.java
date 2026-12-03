@@ -15,6 +15,7 @@ import com.h2ok.prannsss.app.databinding.ItemMaintenanceTaskBinding;
 import com.h2ok.prannsss.app.domain.maintenance.DueStatus;
 import com.h2ok.prannsss.app.domain.maintenance.MaintenanceTask;
 import com.h2ok.prannsss.app.ui.components.StatusChip;
+import com.h2ok.prannsss.app.ui.motion.CheckPulse;
 
 import java.time.LocalDate;
 
@@ -84,18 +85,37 @@ public class MaintenanceRowAdapter extends ListAdapter<MaintenanceRow, Maintenan
         holder.bind(getItem(position));
     }
 
+    @Override
+    public void onViewRecycled(@NonNull RowHolder holder) {
+        holder.stopPulse();
+        super.onViewRecycled(holder);
+    }
+
     /** Holds one task card. */
     final class RowHolder extends RecyclerView.ViewHolder {
         private final ItemMaintenanceTaskBinding binding;
+        @Nullable
+        private String boundTaskId;
+        @Nullable
+        private LocalDate boundLastDone;
 
         RowHolder(ItemMaintenanceTaskBinding binding) {
             super(binding.getRoot());
             this.binding = binding;
         }
 
+        void stopPulse() {
+            CheckPulse.cancel(binding.maintenanceRowDone);
+        }
+
         void bind(MaintenanceRow row) {
             Context context = binding.getRoot().getContext();
             MaintenanceTask task = row.getTask();
+            boolean sameTaskDoneNow = task.getId().equals(boundTaskId)
+                    && task.getLastDone() != null && !task.getLastDone().equals(boundLastDone)
+                    && binding.getRoot().isAttachedToWindow();
+            boundTaskId = task.getId();
+            boundLastDone = task.getLastDone();
             binding.maintenanceRowName.setText(task.getName());
             binding.maintenanceRowInterval.setText(context.getResources().getQuantityString(
                     R.plurals.maintenance_every_days, task.getIntervalDays(), task.getIntervalDays()));
@@ -107,6 +127,9 @@ public class MaintenanceRowAdapter extends ListAdapter<MaintenanceRow, Maintenan
                     MaintenanceTexts.date(task.getNextDue(), today)));
             binding.maintenanceRowChip.setText(MaintenanceTexts.status(row.getStatus()));
             binding.maintenanceRowChip.setTone(tone(row.getStatus()));
+            if (sameTaskDoneNow) {
+                CheckPulse.play(binding.maintenanceRowDone);
+            }
             binding.maintenanceRowDone.setContentDescription(
                     context.getString(R.string.maintenance_mark_done_description, task.getName()));
             binding.maintenanceRowCard.setOnClickListener(v -> {

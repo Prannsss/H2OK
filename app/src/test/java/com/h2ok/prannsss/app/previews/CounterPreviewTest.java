@@ -41,6 +41,7 @@ import com.h2ok.prannsss.app.ui.owner.counter.CustomerPickerViewModel;
 import com.h2ok.prannsss.app.ui.owner.counter.PaymentScreen;
 import com.h2ok.prannsss.app.ui.owner.counter.PaymentViewModel;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -58,6 +59,9 @@ import java.util.Random;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w360dp-h800dp-xxhdpi")
 public class CounterPreviewTest {
+
+    @Rule
+    public final NoMotionRule noMotion = new NoMotionRule();
 
     private static final Instant NOW = Instant.parse("2026-11-30T09:30:00Z");
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);

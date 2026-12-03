@@ -17,6 +17,7 @@ import com.h2ok.prannsss.app.databinding.FragmentAuthSignInBinding;
 import com.h2ok.prannsss.app.ui.auth.IntroSlide;
 import com.h2ok.prannsss.app.ui.auth.IntroViewModel;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -29,6 +30,9 @@ import java.io.File;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w360dp-h800dp-xxhdpi")
 public class AuthPreviewTest {
+
+    @Rule
+    public final NoMotionRule noMotion = new NoMotionRule();
 
     @Test
     public void introLight() throws Exception {

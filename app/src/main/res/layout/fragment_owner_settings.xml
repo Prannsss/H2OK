@@ -107,6 +107,24 @@
                 app:rowTitle="@string/appearance_title" />
 
             <com.h2ok.prannsss.app.ui.components.SettingsRowView
+                android:id="@+id/ownerSettingsNotificationsRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                app:rowIcon="@drawable/ic_notifications"
+                app:rowSummary="@string/notifications_row_summary"
+                app:rowTitle="@string/notifications_title" />
+
+            <com.h2ok.prannsss.app.ui.components.SwitchRowView
+                android:id="@+id/ownerSettingsVibrationRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                app:rowIcon="@drawable/ic_vibration"
+                app:rowSummary="@string/vibration_summary"
+                app:rowTitle="@string/vibration_title" />
+
+            <com.h2ok.prannsss.app.ui.components.SettingsRowView
                 android:id="@+id/ownerSettingsSignOutRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

@@ -20,6 +20,7 @@ import com.h2ok.prannsss.app.databinding.FragmentOwnerOrdersBinding;
 import com.h2ok.prannsss.app.domain.order.OrderQueue;
 import com.h2ok.prannsss.app.notifications.NotificationPermissionPrefs;
 import com.h2ok.prannsss.app.notifications.NotificationPermissionPrompter;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -62,6 +63,7 @@ public class OwnerOrdersFragment extends Fragment implements OwnerOrdersScreen.H
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ScreenTransitions.forTab(this);
         permissionPrompter = NotificationPermissionPrompter.create(this, permissionPrefs);
     }
 

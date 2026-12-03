@@ -17,6 +17,7 @@ import androidx.work.testing.TestListenableWorkerBuilder;
 import com.h2ok.prannsss.app.domain.schedule.ReminderPlanner;
 import com.h2ok.prannsss.app.domain.schedule.ScheduleFixtures;
 import com.h2ok.prannsss.app.notifications.AlertMessage;
+import com.h2ok.prannsss.app.notifications.FakeNotificationPrefs;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -124,7 +125,7 @@ public class WorkersTest {
                 new ReminderPlanner(), f.snapshots, queue, r -> new AlertMessage(
                         com.h2ok.prannsss.app.notifications.NotificationChannelId.REMINDERS,
                         com.h2ok.prannsss.app.notifications.AlertTarget.BUYER_SCHEDULES, null, "t", "b", 1),
-                shown::add, () -> true, Clock.fixed(now, ZoneOffset.UTC));
+                shown::add, () -> true, Clock.fixed(now, ZoneOffset.UTC), new FakeNotificationPrefs());
         TestListenableWorkerBuilder<ReminderWorker> builder = TestListenableWorkerBuilder.from(context,
                 ReminderWorker.class).setWorkerFactory(new WorkerFactory() {
                     @Override

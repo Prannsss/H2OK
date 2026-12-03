@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Vibration switch (owner Settings, buyer Profile) -->
+    <string name="vibration_title">Vibration</string>
+    <string name="vibration_summary">Light vibration on confirmations and choices</string>
+
+    <!-- Notifications row and screen -->
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_row_summary">Choose which alerts you get</string>
+    <string name="notifications_back">Back</string>
+    <string name="notifications_master_title">Notifications</string>
+    <string name="notifications_master_summary">Turn every alert from H2OK on or off</string>
+    <string name="notifications_section_types">Alert me about</string>
+    <string name="notifications_new_orders_title">New orders</string>
+    <string name="notifications_new_orders_summary">When a customer places an order</string>
+    <string name="notifications_low_stock_title">Low stock</string>
+    <string name="notifications_low_stock_summary">When an item drops under its reorder level</string>
+    <string name="notifications_maintenance_title">Maintenance</string>
+    <string name="notifications_maintenance_summary">When a maintenance task is due</string>
+    <string name="notifications_order_updates_title">Order updates</string>
+    <string name="notifications_order_updates_summary">When the station updates your order</string>
+    <string name="notifications_delivery_reminders_title">Delivery reminders</string>
+    <string name="notifications_delivery_reminders_summary">A reminder before a scheduled delivery</string>
+    <string name="notifications_system_title">System notification settings</string>
+    <string name="notifications_system_summary">Sound and channels in Android settings</string>
+    <string name="notifications_system_unavailable">Could not open the phone\'s notification settings</string>
+</resources>

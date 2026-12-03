@@ -45,6 +45,7 @@ import com.h2ok.prannsss.app.ui.buyer.order.DemoPayViewModel;
 import com.h2ok.prannsss.app.ui.buyer.order.NewOrderScreen;
 import com.h2ok.prannsss.app.ui.buyer.order.NewOrderViewModel;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -61,6 +62,9 @@ import java.util.Random;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w360dp-h800dp-xxhdpi")
 public class BuyerOrderPreviewTest {
+
+    @Rule
+    public final NoMotionRule noMotion = new NoMotionRule();
 
     private static final Clock CLOCK = Clock.fixed(AppOrderFixtures.NOW, ZoneOffset.UTC);
     private static final float BIG_FONT_SCALE = 2.0f;

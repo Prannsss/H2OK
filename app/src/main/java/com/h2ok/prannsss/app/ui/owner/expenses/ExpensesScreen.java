@@ -9,6 +9,7 @@ import androidx.lifecycle.LifecycleOwner;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.core.PesoFormatter;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerExpensesBinding;
+import com.h2ok.prannsss.app.ui.motion.ListMotion;
 import com.h2ok.prannsss.app.domain.report.ExpenseSummary;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
@@ -48,6 +49,8 @@ public final class ExpensesScreen {
     private final Host host;
     private final ExpenseRowAdapter adapter;
 
+    private ListMotion listMotion;
+
     private ExpensesScreen(FragmentOwnerExpensesBinding binding, ExpensesViewModel viewModel, Host host) {
         this.binding = binding;
         this.viewModel = viewModel;
@@ -72,7 +75,7 @@ public final class ExpensesScreen {
 
     private void setUp(LifecycleOwner owner) {
         binding.expensesList.setAdapter(adapter);
-        binding.expensesList.setItemAnimator(null);
+        listMotion = ListMotion.attach(binding.expensesList, owner);
         binding.expensesPrevious.setOnClickListener(v -> viewModel.previousMonth());
         binding.expensesNext.setOnClickListener(v -> viewModel.nextMonth());
         binding.expensesRetry.setOnClickListener(v -> viewModel.retry());
@@ -118,11 +121,13 @@ public final class ExpensesScreen {
         binding.expensesTotal.setVisibility(show ? View.VISIBLE : View.INVISIBLE);
         if (!show) {
             adapter.submitList(null);
+            listMotion.onSubmitted();
             return;
         }
         binding.expensesTotal.setText(PesoFormatter.format(data.getTotalCentavos()));
         binding.expensesTotal.setContentDescription(binding.getRoot().getContext().getString(
                 R.string.expenses_month_total_label, PesoFormatter.format(data.getTotalCentavos())));
         adapter.submitList(data.getItems());
+        listMotion.onSubmitted();
     }
 }

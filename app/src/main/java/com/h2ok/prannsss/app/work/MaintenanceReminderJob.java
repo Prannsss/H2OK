@@ -12,6 +12,8 @@ import com.h2ok.prannsss.app.domain.model.Role;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
 import com.h2ok.prannsss.app.domain.report.ReportRange;
 import com.h2ok.prannsss.app.notifications.MaintenanceReminderAlerter;
+import com.h2ok.prannsss.app.notifications.NotificationPrefs;
+import com.h2ok.prannsss.app.notifications.NotificationType;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -45,6 +47,7 @@ public final class MaintenanceReminderJob {
     private final MaintenanceReminderAlerter alerter;
     private final MaintenanceReminderScheduler scheduler;
     private final Clock clock;
+    private final NotificationPrefs prefs;
 
     /**
      * Creates the job.
@@ -56,12 +59,13 @@ public final class MaintenanceReminderJob {
      * @param alerter posts the notification
      * @param scheduler queues the next reminder
      * @param clock tells the current time
+     * @param prefs the notification switches; Maintenance off means no reminder and none queued
      */
     @Inject
     public MaintenanceReminderJob(@NonNull AuthRepository auth, @NonNull UserRepository users,
             @NonNull MaintenanceRepository maintenance, @NonNull Snapshots snapshots,
             @NonNull MaintenanceReminderAlerter alerter, @NonNull MaintenanceReminderScheduler scheduler,
-            @NonNull Clock clock) {
+            @NonNull Clock clock, @NonNull NotificationPrefs prefs) {
         this.auth = Objects.requireNonNull(auth, "auth");
         this.users = Objects.requireNonNull(users, "users");
         this.maintenance = Objects.requireNonNull(maintenance, "maintenance");
@@ -69,6 +73,7 @@ public final class MaintenanceReminderJob {
         this.alerter = Objects.requireNonNull(alerter, "alerter");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.prefs = Objects.requireNonNull(prefs, "prefs");
     }
 
     /**
@@ -79,7 +84,7 @@ public final class MaintenanceReminderJob {
     @NonNull
     public Outcome run() {
         String uid = auth.currentUid();
-        if (uid == null) {
+        if (uid == null || !prefs.isAllowed(NotificationType.MAINTENANCE)) {
             scheduler.cancel();
             return Outcome.SUCCESS;
         }

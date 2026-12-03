@@ -60,6 +60,7 @@ import com.h2ok.prannsss.app.ui.owner.customers.UtangLedgerScreen;
 import com.h2ok.prannsss.app.ui.owner.customers.UtangLedgerViewModel;
 import com.h2ok.prannsss.app.ui.owner.sales.SalesFixtures;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -79,6 +80,9 @@ import java.util.Random;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w360dp-h800dp-xxhdpi")
 public class CustomersPreviewTest {
+
+    @Rule
+    public final NoMotionRule noMotion = new NoMotionRule();
 
     private static final Instant NOW = Instant.parse("2026-12-01T09:30:00Z");
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);

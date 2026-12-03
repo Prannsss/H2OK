@@ -277,9 +277,9 @@
             android:layout_height="wrap_content"
             android:scrollbars="none">
 
-            <com.google.android.material.button.MaterialButtonToggleGroup
+            <com.h2ok.prannsss.app.ui.components.SegmentedGroupView
                 android:id="@+id/waterTypeGroup"
-                style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+                style="@style/Widget.H2OK.SegmentedGroup"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 app:checkedButton="@id/waterTypeGroup_purified"
@@ -307,7 +307,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/gallery_option_alkaline" />
 
-            </com.google.android.material.button.MaterialButtonToggleGroup>
+            </com.h2ok.prannsss.app.ui.components.SegmentedGroupView>
         </HorizontalScrollView>
 
         <TextView
@@ -324,9 +324,9 @@
             android:layout_height="wrap_content"
             android:scrollbars="none">
 
-            <com.google.android.material.button.MaterialButtonToggleGroup
+            <com.h2ok.prannsss.app.ui.components.SegmentedGroupView
                 android:id="@+id/paymentGroup"
-                style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+                style="@style/Widget.H2OK.SegmentedGroup"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 app:checkedButton="@id/paymentGroup_cash"
@@ -361,7 +361,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/gallery_option_utang" />
 
-            </com.google.android.material.button.MaterialButtonToggleGroup>
+            </com.h2ok.prannsss.app.ui.components.SegmentedGroupView>
         </HorizontalScrollView>
 
         <TextView

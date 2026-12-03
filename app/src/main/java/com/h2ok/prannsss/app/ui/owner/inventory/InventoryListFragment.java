@@ -16,6 +16,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentInventoryListBinding;
 import com.h2ok.prannsss.app.domain.model.InventoryItem;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -24,6 +25,12 @@ import dagger.hilt.android.AndroidEntryPoint;
 public class InventoryListFragment extends Fragment implements InventoryListScreen.Host {
 
     private FragmentInventoryListBinding binding;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forDetail(this);
+    }
 
     @NonNull
     @Override

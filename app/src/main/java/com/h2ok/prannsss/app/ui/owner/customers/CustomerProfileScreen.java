@@ -18,6 +18,7 @@ import com.h2ok.prannsss.app.domain.model.PhoneNumber;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
 import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
+import com.h2ok.prannsss.app.ui.motion.CountUpAnimator;
 
 import java.util.Locale;
 import java.util.Objects;
@@ -237,7 +238,7 @@ public final class CustomerProfileScreen {
             binding.customerUtangStatus.setText(label);
             binding.customerUtangStatus.setTone(CustomerTexts.statusTone(status));
         }
-        binding.customerUtangBalance.setText(PesoFormatter.format(balance));
+        CountUpAnimator.animateMoney(binding.customerUtangBalance, balance, true);
         binding.customerUtangMeter.setVisibility(customer.isCreditEnabled() ? View.VISIBLE : View.GONE);
         if (customer.isCreditEnabled()) {
             binding.customerUtangMeter.setCustomer(customer);

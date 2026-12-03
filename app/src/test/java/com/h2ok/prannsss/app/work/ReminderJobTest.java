@@ -14,6 +14,7 @@ import com.h2ok.prannsss.app.domain.schedule.ScheduleFixtures;
 import com.h2ok.prannsss.app.notifications.AlertMessage;
 import com.h2ok.prannsss.app.notifications.AlertSink;
 import com.h2ok.prannsss.app.notifications.AlertTarget;
+import com.h2ok.prannsss.app.notifications.FakeNotificationPrefs;
 import com.h2ok.prannsss.app.notifications.NotificationChannelId;
 
 import org.junit.Before;
@@ -53,7 +54,7 @@ public class ReminderJobTest {
         AlertSink sink = posted::add;
         return new ReminderJob(f.auth, f.users, f.schedules, f.orders, f.catalog, f.station, new ReminderPlanner(),
                 f.snapshots, queue, ReminderJobTest::messageFor, sink, () -> canPost,
-                Clock.fixed(now, ZoneOffset.UTC));
+                Clock.fixed(now, ZoneOffset.UTC), new FakeNotificationPrefs());
     }
 
     private static AlertMessage messageFor(Reminder reminder) {

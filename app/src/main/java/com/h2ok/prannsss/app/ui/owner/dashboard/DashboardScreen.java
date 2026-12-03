@@ -11,7 +11,6 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.LifecycleOwner;
 
 import com.h2ok.prannsss.app.R;
-import com.h2ok.prannsss.app.core.PesoFormatter;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerDashboardBinding;
 import com.h2ok.prannsss.app.databinding.ItemDashboardDeliveryBinding;
 import com.h2ok.prannsss.app.domain.order.Greeting;
@@ -20,6 +19,7 @@ import com.h2ok.prannsss.app.domain.report.DashboardSummary;
 import com.h2ok.prannsss.app.domain.report.ReportRange;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.ui.motion.CountUpAnimator;
 import com.h2ok.prannsss.app.ui.owner.TimeFormats;
 
 import java.time.Instant;
@@ -193,7 +193,8 @@ public final class DashboardScreen {
             return;
         }
         DashboardSummary summary = data.getSummary();
-        binding.dashboardSalesTotal.setText(PesoFormatter.format(summary.getTodayTotalCentavos()));
+        // Counts up on the first show and when the total changes; an identical refresh does nothing.
+        CountUpAnimator.animateMoney(binding.dashboardSalesTotal, summary.getTodayTotalCentavos(), true);
         int refills = (int) summary.getTodayRefillCount();
         int deliveries = summary.getTodayDeliveryCount();
         binding.dashboardSalesCounts.setText(context.getString(R.string.dashboard_counts_joined,
@@ -211,12 +212,12 @@ public final class DashboardScreen {
             return;
         }
         DashboardSummary summary = data.getSummary();
-        binding.dashboardTileNew.setContent(context.getString(R.string.dashboard_tile_new),
-                String.valueOf(summary.getNewCount()));
-        binding.dashboardTileOut.setContent(context.getString(R.string.dashboard_tile_out),
-                String.valueOf(summary.getOutNowCount()));
-        binding.dashboardTileUnpaid.setContent(context.getString(R.string.dashboard_tile_unpaid),
-                PesoFormatter.format(summary.getUnpaidCentavos()));
+        binding.dashboardTileNew.setCount(context.getString(R.string.dashboard_tile_new),
+                summary.getNewCount(), true);
+        binding.dashboardTileOut.setCount(context.getString(R.string.dashboard_tile_out),
+                summary.getOutNowCount(), true);
+        binding.dashboardTileUnpaid.setMoney(context.getString(R.string.dashboard_tile_unpaid),
+                summary.getUnpaidCentavos(), true);
     }
 
     private void renderLowStock(DashboardContent data) {

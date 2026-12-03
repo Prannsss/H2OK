@@ -7,6 +7,15 @@
         <item name="indicatorTrackGapSize">4dp</item>
         <item name="indicatorColor">?attr/colorPrimary</item>
         <item name="trackColor">?attr/colorSurfaceContainerLowest</item>
+        <!-- Flat when near empty, wave grows in as it fills and travels slowly; flat again at 100 %. -->
+        <item name="waveSpeed">@dimen/motion_wave_speed</item>
+        <item name="waveAmplitudeRampProgressMin">@dimen/motion_wave_ramp_min</item>
+        <item name="waveAmplitudeRampProgressMax">@dimen/motion_wave_ramp_max</item>
+    </style>
+
+    <!-- Same meter with a standing wave, for list rows (D1). -->
+    <style name="Widget.H2OK.LinearProgress.Wavy.Still">
+        <item name="waveSpeed">0dp</item>
     </style>
 
     <!-- Expressive morphing-shape loading indicator, MDC 1.14. Page: whole screen or list loading. -->

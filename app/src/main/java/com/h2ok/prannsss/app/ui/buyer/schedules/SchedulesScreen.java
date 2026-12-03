@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentBuyerSchedulesBinding;
+import com.h2ok.prannsss.app.ui.motion.ListMotion;
 import com.h2ok.prannsss.app.domain.order.SlotRules;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
@@ -51,6 +52,8 @@ public final class SchedulesScreen {
     private final Host host;
     private final Context context;
     private final SchedulesAdapter adapter;
+
+    private ListMotion listMotion;
 
     private SchedulesScreen(FragmentBuyerSchedulesBinding binding, SchedulesViewModel viewModel, Host host,
             Clock clock) {
@@ -104,6 +107,7 @@ public final class SchedulesScreen {
     private void setUp(LifecycleOwner owner) {
         binding.buyerSchedulesList.setLayoutManager(new LinearLayoutManager(context));
         binding.buyerSchedulesList.setAdapter(adapter);
+        listMotion = ListMotion.attach(binding.buyerSchedulesList, owner);
         binding.buyerSchedulesRetry.setOnClickListener(v -> viewModel.retry());
         binding.buyerSchedulesAdd.setOnClickListener(v -> host.openEditor(null));
         binding.buyerSchedulesEmptyAction.setOnClickListener(v -> host.openEditor(null));
@@ -144,8 +148,10 @@ public final class SchedulesScreen {
             binding.buyerSchedulesSummary.setText(context.getString(R.string.schedules_summary,
                     content.getActiveCount(), content.getPausedCount()));
             adapter.submitList(content.getCards());
+            listMotion.onSubmitted();
         } else if (loaded) {
             adapter.submitList(java.util.List.of());
+            listMotion.onSubmitted();
         }
     }
 

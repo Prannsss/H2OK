@@ -9,6 +9,7 @@ import androidx.lifecycle.LifecycleOwner;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.core.PesoFormatter;
 import com.h2ok.prannsss.app.databinding.FragmentUtangLedgerBinding;
+import com.h2ok.prannsss.app.ui.motion.ListMotion;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
@@ -32,6 +33,8 @@ public final class UtangLedgerScreen {
     private final FragmentUtangLedgerBinding binding;
     private final Context context;
     private final UtangRowAdapter adapter;
+
+    private ListMotion listMotion;
 
     private UtangLedgerScreen(FragmentUtangLedgerBinding binding, UtangLedgerViewModel viewModel,
             Host host) {
@@ -57,6 +60,7 @@ public final class UtangLedgerScreen {
 
     private void setUp(UtangLedgerViewModel viewModel, LifecycleOwner owner) {
         binding.utangLedgerList.setAdapter(adapter);
+        listMotion = ListMotion.attach(binding.utangLedgerList, owner);
         binding.utangLedgerRetry.setOnClickListener(v -> viewModel.retry());
         viewModel.getContent().observe(owner, this::render);
     }
@@ -75,6 +79,7 @@ public final class UtangLedgerScreen {
                 ? View.VISIBLE : View.GONE);
         if (data == null) {
             adapter.submitList(List.of());
+            listMotion.onSubmitted();
             return;
         }
         String total = PesoFormatter.format(data.getTotalUtangCentavos());
@@ -85,5 +90,6 @@ public final class UtangLedgerScreen {
         binding.utangLedgerSummary.setContentDescription(context.getString(
                 R.string.customers_total_description, total, from));
         adapter.submitList(data.getRows());
+        listMotion.onSubmitted();
     }
 }

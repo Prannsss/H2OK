@@ -15,7 +15,10 @@ import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.core.PesoFormatter;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerSettingsBinding;
 import com.h2ok.prannsss.app.ui.LauncherActivity;
+import com.h2ok.prannsss.app.ui.common.settings.VibrationRow;
+import com.h2ok.prannsss.app.ui.common.settings.VibrationViewModel;
 import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 import com.h2ok.prannsss.app.ui.owner.customers.DefaultCreditLimitSheet;
 import com.h2ok.prannsss.app.ui.owner.customers.DefaultCreditLimitViewModel;
 
@@ -27,6 +30,12 @@ public class SettingsFragment extends Fragment {
 
     private FragmentOwnerSettingsBinding binding;
     private SettingsViewModel viewModel;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forTab(this);
+    }
 
     @NonNull
     @Override
@@ -58,6 +67,10 @@ public class SettingsFragment extends Fragment {
                 .navigate(R.id.actionGlobalMaintenance));
         binding.ownerSettingsAppearanceRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
                 .navigate(R.id.actionOwnerSettingsToAppearance));
+        binding.ownerSettingsNotificationsRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
+                .navigate(R.id.actionOwnerSettingsToNotifications));
+        VibrationRow.bind(binding.ownerSettingsVibrationRow,
+                new ViewModelProvider(this).get(VibrationViewModel.class), getViewLifecycleOwner());
         viewModel.getLowStockCount().observe(getViewLifecycleOwner(), this::renderLowStock);
         DefaultCreditLimitViewModel creditLimit =
                 new ViewModelProvider(this).get(DefaultCreditLimitViewModel.class);

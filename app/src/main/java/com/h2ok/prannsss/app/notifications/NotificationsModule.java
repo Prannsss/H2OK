@@ -12,10 +12,15 @@ import javax.inject.Singleton;
 @InstallIn(SingletonComponent.class)
 public abstract class NotificationsModule {
 
-    /** Binds the system notification poster. */
+    /** Binds the poster every alerter uses: the system poster behind the notification switches. */
     @Binds
     @Singleton
-    abstract AlertSink bindAlertSink(SystemAlertSink impl);
+    abstract AlertSink bindAlertSink(FilteringAlertSink impl);
+
+    /** Binds the notification switches. */
+    @Binds
+    @Singleton
+    abstract NotificationPrefs bindNotificationPrefs(SharedPreferencesNotificationPrefs impl);
 
     /** Binds the system permission check. */
     @Binds

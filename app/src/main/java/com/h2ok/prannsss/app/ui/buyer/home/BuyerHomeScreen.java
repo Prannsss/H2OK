@@ -25,6 +25,7 @@ import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.MaterialAttrs;
 import com.h2ok.prannsss.app.ui.common.UiState;
 import com.h2ok.prannsss.app.ui.components.StatusChip;
+import com.h2ok.prannsss.app.ui.motion.MeterAnimator;
 import com.h2ok.prannsss.app.ui.owner.StationStatusTexts;
 import com.h2ok.prannsss.app.ui.owner.StationStatusUi;
 import com.h2ok.prannsss.app.ui.owner.sales.SaleItemSummary;
@@ -195,7 +196,7 @@ public final class BuyerHomeScreen {
         String slot = BuyerOrderLabels.slotWindow(context, order, clock.instant());
         binding.buyerHomeActiveSlot.setText(slot);
         binding.buyerHomeActiveSlot.setVisibility(slot == null ? View.GONE : View.VISIBLE);
-        binding.buyerHomeActiveProgress.setProgressCompat(OrderProgress.percent(order), false);
+        MeterAnimator.animateTo(binding.buyerHomeActiveProgress, OrderProgress.percent(order));
         binding.buyerHomeActiveProgress.setContentDescription(context.getString(
                 R.string.buyer_home_active_progress, context.getString(BuyerOrderLabels.statusLabel(order))));
         binding.buyerHomeActiveCard.setOnClickListener(v -> host.openTracking(order.getId()));

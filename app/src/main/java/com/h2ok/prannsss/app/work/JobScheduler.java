@@ -9,6 +9,12 @@ public interface JobScheduler {
     /** Queues a one-time order run and a fresh reminder plan, replacing any that are waiting. */
     void runNow();
 
+    /** Queues a fresh reminder plan only (no order run), replacing any that is waiting. */
+    void planReminders();
+
+    /** Cancels the reminder plan and the waiting reminder run; the order jobs keep going. */
+    void cancelReminders();
+
     /** Cancels every job of the schedules feature (sign-out). */
     void cancelAll();
 }

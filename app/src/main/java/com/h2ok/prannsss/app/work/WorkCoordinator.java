@@ -5,6 +5,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.h2ok.prannsss.app.data.repo.AuthRepository;
+import com.h2ok.prannsss.app.notifications.NotificationPrefs;
+import com.h2ok.prannsss.app.notifications.NotificationType;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -32,6 +34,7 @@ public final class WorkCoordinator {
     private final AuthRepository auth;
     private final JobScheduler scheduler;
     private final Clock clock;
+    private final NotificationPrefs prefs;
 
     @Nullable
     private String queuedFor;
@@ -45,12 +48,15 @@ public final class WorkCoordinator {
      * @param auth tells who is signed in
      * @param scheduler queues and cancels the jobs
      * @param clock the current time
+     * @param prefs the notification switches, for the delivery reminders
      */
     @Inject
-    public WorkCoordinator(@NonNull AuthRepository auth, @NonNull JobScheduler scheduler, @NonNull Clock clock) {
+    public WorkCoordinator(@NonNull AuthRepository auth, @NonNull JobScheduler scheduler, @NonNull Clock clock,
+            @NonNull NotificationPrefs prefs) {
         this.auth = Objects.requireNonNull(auth, "auth");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.prefs = Objects.requireNonNull(prefs, "prefs");
     }
 
     /** Call when an app screen starts. Cheap; safe to call often. */
@@ -74,6 +80,22 @@ public final class WorkCoordinator {
             runNow(now);
         } else if (lastRun == null || Duration.between(lastRun, now).compareTo(APP_OPEN_PAUSE) >= 0) {
             runNow(now);
+        }
+    }
+
+    /**
+     * Call when a notification switch changed: cancels the delivery-reminder work when Delivery
+     * reminders are off, plans it again when they are on. The order-creation jobs are never touched.
+     */
+    @MainThread
+    public void onNotificationPrefsChanged() {
+        if (auth.currentUid() == null) {
+            return;
+        }
+        if (prefs.isAllowed(NotificationType.DELIVERY_REMINDERS)) {
+            scheduler.planReminders();
+        } else {
+            scheduler.cancelReminders();
         }
     }
 

@@ -9,6 +9,7 @@ import androidx.lifecycle.LifecycleOwner;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentInventoryListBinding;
+import com.h2ok.prannsss.app.ui.motion.ListMotion;
 import com.h2ok.prannsss.app.domain.model.InventoryItem;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
 import com.h2ok.prannsss.app.ui.common.UiState;
@@ -48,6 +49,8 @@ public final class InventoryListScreen {
     private final Context context;
     private final InventoryRowAdapter adapter;
 
+    private ListMotion listMotion;
+
     private InventoryListScreen(FragmentInventoryListBinding binding,
             InventoryListViewModel viewModel, Host host) {
         this.binding = binding;
@@ -77,6 +80,7 @@ public final class InventoryListScreen {
 
     private void setUp(LifecycleOwner owner) {
         binding.inventoryList.setAdapter(adapter);
+        listMotion = ListMotion.attach(binding.inventoryList, owner);
         binding.inventoryAddFab.setOnClickListener(v -> host.openAddItem());
         binding.inventoryListRetry.setOnClickListener(v -> viewModel.retry());
         viewModel.getItems().observe(owner, this::renderItems);
@@ -107,5 +111,6 @@ public final class InventoryListScreen {
             binding.inventoryListErrorText.setText(ErrorMessages.messageFor(state.getError()));
         }
         adapter.submitList(data == null ? List.of() : data);
+        listMotion.onSubmitted();
     }
 }

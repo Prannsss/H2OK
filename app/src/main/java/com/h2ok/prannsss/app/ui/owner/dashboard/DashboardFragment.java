@@ -19,6 +19,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerDashboardBinding;
 import com.h2ok.prannsss.app.domain.order.OrderQueue;
+import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 import com.h2ok.prannsss.app.ui.owner.orders.OwnerOrderDetailViewModel;
 import com.h2ok.prannsss.app.ui.owner.orders.OwnerOrdersFragment;
 
@@ -49,6 +50,12 @@ public class DashboardFragment extends Fragment implements DashboardScreen.Host 
             handler.postDelayed(this, REFRESH_MILLIS);
         }
     };
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ScreenTransitions.forTab(this);
+    }
 
     @NonNull
     @Override

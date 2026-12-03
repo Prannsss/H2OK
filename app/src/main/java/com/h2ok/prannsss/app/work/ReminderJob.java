@@ -20,6 +20,8 @@ import com.h2ok.prannsss.app.domain.schedule.Reminder;
 import com.h2ok.prannsss.app.domain.schedule.ReminderPlanner;
 import com.h2ok.prannsss.app.domain.schedule.Schedule;
 import com.h2ok.prannsss.app.notifications.AlertSink;
+import com.h2ok.prannsss.app.notifications.NotificationPrefs;
+import com.h2ok.prannsss.app.notifications.NotificationType;
 import com.h2ok.prannsss.app.notifications.PostingPermission;
 
 import java.time.Clock;
@@ -40,7 +42,7 @@ import javax.inject.Inject;
  *       are worked out again from the current data (so a schedule paused in between stays silent),
  *       shown if notifications are allowed, and the next one is planned.</li>
  * </ul>
- * Blocking; call from a background thread. Only the buyer's phone reminds; on an owner's phone or
+ * Blocking; call from a background thread. Nothing is planned or shown while Delivery reminders are off (the waiting run is removed). Only the buyer's phone reminds; on an owner's phone or
  * when nobody is signed in the waiting run is removed.
  */
 public final class ReminderJob {
@@ -66,6 +68,7 @@ public final class ReminderJob {
     private final AlertSink sink;
     private final PostingPermission permission;
     private final Clock clock;
+    private final NotificationPrefs prefs;
 
     /**
      * Creates the job.
@@ -83,6 +86,7 @@ public final class ReminderJob {
      * @param sink shows the notifications
      * @param permission tells whether showing is allowed
      * @param clock the current time
+     * @param prefs the notification switches; Delivery reminders off removes the waiting run
      */
     @Inject
     public ReminderJob(@NonNull AuthRepository auth, @NonNull UserRepository users,
@@ -90,7 +94,7 @@ public final class ReminderJob {
             @NonNull CatalogRepository catalog, @NonNull StationRepository station,
             @NonNull ReminderPlanner planner, @NonNull Snapshots snapshots, @NonNull ReminderQueue queue,
             @NonNull ReminderMessages messages, @NonNull AlertSink sink, @NonNull PostingPermission permission,
-            @NonNull Clock clock) {
+            @NonNull Clock clock, @NonNull NotificationPrefs prefs) {
         this.auth = Objects.requireNonNull(auth, "auth");
         this.users = Objects.requireNonNull(users, "users");
         this.schedules = Objects.requireNonNull(schedules, "schedules");
@@ -104,6 +108,7 @@ public final class ReminderJob {
         this.sink = Objects.requireNonNull(sink, "sink");
         this.permission = Objects.requireNonNull(permission, "permission");
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.prefs = Objects.requireNonNull(prefs, "prefs");
     }
 
     /**
@@ -115,7 +120,7 @@ public final class ReminderJob {
     @NonNull
     public Outcome run(@Nullable Instant fireAt) {
         String uid = auth.currentUid();
-        if (uid == null) {
+        if (uid == null || !prefs.isAllowed(NotificationType.DELIVERY_REMINDERS)) {
             queue.cancelFire();
             return Outcome.SUCCESS;
         }

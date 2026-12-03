@@ -32,9 +32,9 @@
             android:paddingEnd="@dimen/screen_margin"
             android:paddingBottom="@dimen/space_xl">
 
-            <com.google.android.material.button.MaterialButtonToggleGroup
+            <com.h2ok.prannsss.app.ui.components.SegmentedGroupView
                 android:id="@+id/reportsRangeGroup"
-                style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
+                style="@style/Widget.H2OK.SegmentedGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:contentDescription="@string/reports_range_group_description"
@@ -104,7 +104,7 @@
                     android:insetRight="0dp"
                     android:maxLines="1"
                     android:textAppearance="@style/TextAppearance.H2OK.LabelSmall" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
+            </com.h2ok.prannsss.app.ui.components.SegmentedGroupView>
 
             <LinearLayout
                 android:layout_width="match_parent"
