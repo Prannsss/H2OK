@@ -9,6 +9,10 @@ routes = [
 ]
 
 # Runs every minute (the free plan's smallest interval).
+# Workers Logs (free allowance): keeps console output searchable in the dashboard.
+[observability]
+enabled = true
+
 [triggers]
 crons = ["* * * * *"]
 

@@ -52,13 +52,29 @@ export function createProcessor(env, fetchFn, nowMs = () => Date.now(), log = co
   });
 }
 
+/** Most log lines kept with the last run's record. */
+const MAX_NOTES = 10;
+
+/** Saves the run's outcome for /health. Never fails the run; uses its own small request budget. */
+async function recordLastRun(env, { ok, summary, notes }) {
+  try {
+    const fetchFn = withBudget(fetch.bind(globalThis), 3);
+    const provider = tokenProviderFor(env, fetchFn);
+    const client = new FirestoreClient(provider.account.project_id, provider, fetchFn);
+    await client.setLastRun({ at: new Date().toISOString(), ok, summary, notes });
+  } catch (error) {
+    console.error(`could not record the run: ${error.message}`);
+  }
+}
+
 async function health(env) {
   try {
     const fetchFn = withBudget(fetch.bind(globalThis));
     const provider = tokenProviderFor(env, fetchFn);
     const client = new FirestoreClient(provider.account.project_id, provider, fetchFn);
     const cursor = await client.getCursor();
-    return Response.json({ ok: true, cursor: cursor ? cursor.eventAt : null });
+    const lastRun = await client.getLastRun();
+    return Response.json({ ok: true, cursor: cursor ? cursor.eventAt : null, lastRun });
   } catch (error) {
     return Response.json({ ok: false, error: error.message }, { status: 503 });
   }
@@ -75,12 +91,22 @@ export default {
 
   async scheduled(event, env) {
     const fetchFn = withBudget(fetch.bind(globalThis));
+    const notes = [];
+    const log = (line) => {
+      console.log(line);
+      if (notes.length < MAX_NOTES) notes.push(String(line).slice(0, 300));
+    };
+    let ok = true;
+    let summaryText = '';
     try {
-      const summary = await createProcessor(env, fetchFn).run();
-      console.log(JSON.stringify(summary));
+      const summary = await createProcessor(env, fetchFn, () => Date.now(), log).run();
+      summaryText = JSON.stringify(summary);
+      console.log(summaryText);
     } catch (error) {
       // Message only: the error text never contains secrets, tokens or addresses.
-      console.error(`push run failed: ${error.message}`);
+      ok = false;
+      log(`push run failed: ${error.message}`);
     }
+    await recordLastRun(env, { ok, summary: summaryText, notes });
   },
 };

@@ -5,6 +5,7 @@ import { decodeDocument, stringValue, timestampValue } from './values.js';
 export const ORDER_PAGE_SIZE = 100;
 const CURSOR_PATH = 'system/pushCursor';
 const SENT_COLLECTION = 'system/pushState/sent';
+const LAST_RUN_PATH = 'system/pushLastRun';
 
 /** A failed Firestore call. `status` is the HTTP status (never includes tokens). */
 export class FirestoreError extends Error {
@@ -136,6 +137,28 @@ export class FirestoreClient {
   }
 
   /** What was last notified for an order: { status, eventAt } or null. */
+  /** Saves what the latest run did (counts, order ids and HTTP statuses only; never tokens or emails). */
+  async setLastRun({ at, ok, summary, notes }) {
+    await this.patchDocument(LAST_RUN_PATH, {
+      at: timestampValue(at),
+      ok: { booleanValue: Boolean(ok) },
+      summary: stringValue(summary || ''),
+      notes: { arrayValue: { values: (notes || []).map((n) => stringValue(n)) } },
+    });
+  }
+
+  /** The latest run's record, or null. */
+  async getLastRun() {
+    const doc = await this.getDocument(LAST_RUN_PATH);
+    if (!doc) return null;
+    return {
+      at: doc.data.at || null,
+      ok: doc.data.ok === true,
+      summary: doc.data.summary || '',
+      notes: Array.isArray(doc.data.notes) ? doc.data.notes : [],
+    };
+  }
+
   async getSent(orderId) {
     const doc = await this.getDocument(`${SENT_COLLECTION}/${orderId}`);
     return doc ? { status: doc.data.status || '', eventAt: doc.data.eventAt || '' } : null;
