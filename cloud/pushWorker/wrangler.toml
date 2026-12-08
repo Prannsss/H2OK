@@ -1,0 +1,20 @@
+name = "h2ok-push"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# Runs every minute (the free plan's smallest interval).
+[triggers]
+crons = ["* * * * *"]
+
+# Serves public/email/track.png at /email/track.png. Other paths fall through to the Worker code.
+[assets]
+directory = "./public"
+
+[vars]
+BREVO_SENDER_NAME = "H2OK"
+BREVO_SENDER_EMAIL = ""
+# Base URL where this Worker is reachable, no trailing slash. The deploy workflow fills it in.
+PUBLIC_BASE_URL = ""
+
+# Secrets (set by the deploy workflow, never in this file): FIREBASE_SERVICE_ACCOUNT, BREVO_API_KEY

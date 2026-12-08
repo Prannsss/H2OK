@@ -1,0 +1,114 @@
+name: Deploy push Worker
+
+# Runs the Worker's tests, then deploys cloud/pushWorker to Cloudflare Workers and copies the Worker
+# secrets and settings over from GitHub. Triggered by merges to main that touch cloud/pushWorker, or by
+# hand from the Actions tab (also use that after changing a secret).
+#
+# GitHub secrets used:   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID (deploy),
+#                        FIREBASE_SERVICE_ACCOUNT (whole service-account JSON), BREVO_API_KEY.
+# Settings (repository variable or secret, either works): BREVO_SENDER_EMAIL, BREVO_SENDER_NAME.
+# Optional repository variable: PUBLIC_BASE_URL (otherwise worked out from the Cloudflare account).
+# Secret values are only passed through environment variables and stdin; they are never printed.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cloud/pushWorker/**'
+      - '.github/workflows/pushWorkerDeploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-worker-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: cloud/pushWorker
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WORKER_NAME: h2ok-push
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cloud/pushWorker/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Work out the public base URL
+        id: base
+        env:
+          PUBLIC_BASE_URL_SETTING: ${{ vars.PUBLIC_BASE_URL }}
+        run: |
+          url="${PUBLIC_BASE_URL_SETTING%/}"
+          if [ -z "$url" ]; then
+            subdomain="$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" \
+              | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(JSON.parse(s).result.subdomain||"")}catch(e){}})' || true)"
+            if [ -n "$subdomain" ]; then
+              url="https://$WORKER_NAME.$subdomain.workers.dev"
+            fi
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy Worker
+        id: deploy
+        env:
+          BREVO_SENDER_EMAIL_VAR: ${{ vars.BREVO_SENDER_EMAIL }}
+          BREVO_SENDER_EMAIL_SECRET: ${{ secrets.BREVO_SENDER_EMAIL }}
+          BREVO_SENDER_NAME_VAR: ${{ vars.BREVO_SENDER_NAME }}
+          BREVO_SENDER_NAME_SECRET: ${{ secrets.BREVO_SENDER_NAME }}
+          BASE_URL: ${{ steps.base.outputs.url }}
+        run: |
+          sender_email="${BREVO_SENDER_EMAIL_VAR:-$BREVO_SENDER_EMAIL_SECRET}"
+          sender_name="${BREVO_SENDER_NAME_VAR:-$BREVO_SENDER_NAME_SECRET}"
+          args=()
+          if [ -n "$sender_email" ]; then args+=(--var "BREVO_SENDER_EMAIL:$sender_email"); fi
+          if [ -n "$sender_name" ]; then args+=(--var "BREVO_SENDER_NAME:$sender_name"); fi
+          if [ -n "$BASE_URL" ]; then args+=(--var "PUBLIC_BASE_URL:$BASE_URL"); fi
+          npx wrangler deploy "${args[@]}" 2>&1 | tee deploy.log
+          # First deploy of a brand new account: the URL only exists now, so deploy once more with it.
+          if [ -z "$BASE_URL" ]; then
+            found="$(grep -Eo 'https://[A-Za-z0-9.-]+\.workers\.dev' deploy.log | head -n 1 || true)"
+            if [ -n "$found" ]; then
+              args+=(--var "PUBLIC_BASE_URL:$found")
+              npx wrangler deploy "${args[@]}"
+            else
+              echo "::warning::Could not work out the Worker URL. Set the PUBLIC_BASE_URL repository variable so emails can show their picture."
+            fi
+          fi
+
+      - name: Sync Worker secrets
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+        run: |
+          if [ -n "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            printf '%s' "$FIREBASE_SERVICE_ACCOUNT" | npx wrangler secret put FIREBASE_SERVICE_ACCOUNT > /dev/null
+            echo "FIREBASE_SERVICE_ACCOUNT synced"
+          else
+            echo "::warning::GitHub secret FIREBASE_SERVICE_ACCOUNT is empty; the Worker cannot read orders or send push notifications until it is set."
+          fi
+          if [ -n "$BREVO_API_KEY" ]; then
+            printf '%s' "$BREVO_API_KEY" | npx wrangler secret put BREVO_API_KEY > /dev/null
+            echo "BREVO_API_KEY synced"
+          else
+            echo "::warning::GitHub secret BREVO_API_KEY is empty; emails stay off until it is set."
+          fi
