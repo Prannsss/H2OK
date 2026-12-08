@@ -9,11 +9,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.ui.buyer.BuyerNavigator;
 import com.h2ok.prannsss.app.databinding.FragmentBuyerOrdersBinding;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -58,7 +58,7 @@ public class OrdersFragment extends Fragment implements OrdersScreen.Host {
     public void openTracking(@NonNull String orderId) {
         Bundle args = new Bundle();
         args.putString(OrderTrackingViewModel.ARG_ORDER_ID, orderId);
-        NavHostFragment.findNavController(this).navigate(R.id.actionBuyerOrdersToTracking, args);
+        SafeNavigation.navigate(this, R.id.actionBuyerOrdersToTracking, args);
     }
 
     /** Starts a new order pre-filled from a past order, at today's prices. */

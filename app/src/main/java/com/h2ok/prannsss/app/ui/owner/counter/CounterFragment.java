@@ -10,12 +10,12 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentCounterBinding;
 import com.h2ok.prannsss.app.domain.model.Order;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
 
@@ -77,7 +77,7 @@ public class CounterFragment extends Fragment implements CounterScreen.Host, Pay
     /** Opens Today's sales from the Today button. */
     @Override
     public void openTodaySales() {
-        NavHostFragment.findNavController(this).navigate(R.id.actionCounterToTodaySales);
+        SafeNavigation.navigate(this, R.id.actionCounterToTodaySales);
     }
 
     @Override
@@ -96,6 +96,6 @@ public class CounterFragment extends Fragment implements CounterScreen.Host, Pay
         Bundle args = new Bundle();
         args.putString("orderId", orderId);
         args.putBoolean("fromCounter", true);
-        NavHostFragment.findNavController(this).navigate(R.id.actionCounterToReceipt, args);
+        SafeNavigation.navigate(this, R.id.actionCounterToReceipt, args);
     }
 }

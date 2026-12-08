@@ -72,20 +72,13 @@
     <string name="schedule_editor_discard_title">Discard changes?</string>
     <string name="schedule_editor_discard_message">What you changed in this schedule will be lost.</string>
     <string name="schedule_editor_error_banner">Please check the parts marked below.</string>
-    <string name="schedule_editor_error_no_items">Add at least one item.</string>
-    <string name="schedule_editor_error_too_many">A schedule holds up to %1$d different products. Take one off.</string>
-    <string name="schedule_editor_error_water_type">Choose a water type.</string>
-    <string name="schedule_editor_error_not_offered">One of your items is no longer offered. Take it off.</string>
-    <string name="schedule_editor_error_pickup">A schedule is a delivery or Fetch &amp; Refill, not pickup.</string>
     <string name="schedule_editor_error_address">Choose an address, or add one.</string>
     <string name="schedule_editor_error_window">Choose a time window.</string>
     <string name="schedule_editor_error_window_gone">That time window is no longer offered. Choose another one.</string>
     <string name="schedule_editor_error_days">Choose at least one day.</string>
     <string name="schedule_editor_error_start_missing">Choose a start date.</string>
     <string name="schedule_editor_error_start_past">The start date can\'t be in the past.</string>
-    <string name="schedule_editor_message_saved">Schedule saved</string>
     <string name="schedule_editor_message_failed">We could not save your schedule. Please try again.</string>
-    <string name="schedule_editor_message_gone">That schedule is no longer there.</string>
 
     <!-- Owner -->
     <string name="owner_order_scheduled_tag">Scheduled</string>

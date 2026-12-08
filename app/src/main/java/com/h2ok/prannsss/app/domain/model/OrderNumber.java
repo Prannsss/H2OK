@@ -19,7 +19,7 @@ public final class OrderNumber {
     private static final int PAD_WIDTH = 4;
     private static final int PENDING_LENGTH = 6;
     private static final String PENDING_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    private static final Pattern ASSIGNED_FORMAT = Pattern.compile("WR-(\\d{4,9})");
+    private static final Pattern ASSIGNED_FORMAT = Pattern.compile("WR-([0-9]{4,9})");
     private static final Pattern PENDING_FORMAT = Pattern.compile("OFF-([A-Z0-9]{6})");
 
     private final String value;

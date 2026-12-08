@@ -105,7 +105,6 @@
     <string name="gallery_field_saved">Mobile number saved</string>
     <string name="gallery_field_error_empty">Enter a mobile number</string>
     <string name="gallery_money_caption">Total this month</string>
-    <string name="gallery_loading_caption">Loading indicator</string>
     <plurals name="money_pesos">
         <item quantity="one">%1$s peso</item>
         <item quantity="other">%1$s pesos</item>

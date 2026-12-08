@@ -17,7 +17,7 @@ public final class Quantity implements Comparable<Quantity> {
     /** Digits allowed after the decimal point. */
     private static final int DECIMAL_DIGITS = 3;
     /** Optional minus sign, whole part, optional fraction of 1 to 3 digits. */
-    private static final Pattern FORMAT = Pattern.compile("(-?)(\\d+)(?:\\.(\\d{1," + DECIMAL_DIGITS + "}))?");
+    private static final Pattern FORMAT = Pattern.compile("(-?)([0-9]+)(?:\\.([0-9]{1," + DECIMAL_DIGITS + "}))?");
 
     /** The zero quantity. */
     public static final Quantity ZERO = new Quantity(0L);

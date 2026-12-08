@@ -10,10 +10,10 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerExpensesBinding;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
 
@@ -45,7 +45,7 @@ public class ExpensesFragment extends Fragment implements ExpensesScreen.Host {
         ExpensesViewModel viewModel = new ViewModelProvider(this).get(ExpensesViewModel.class);
         ScreenVisibility.bind(getViewLifecycleOwner(), viewModel);
         binding.expensesToolbar.setNavigationOnClickListener(
-                v -> NavHostFragment.findNavController(this).navigateUp());
+                v -> SafeNavigation.navigateUp(this));
         ExpensesScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);
     }
 

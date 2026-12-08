@@ -10,13 +10,13 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.datepicker.CalendarConstraints;
 import com.google.android.material.datepicker.DateValidatorPointForward;
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 import com.h2ok.prannsss.app.work.ScheduleJobs;
 import com.h2ok.prannsss.app.databinding.FragmentScheduleEditorBinding;
@@ -115,7 +115,7 @@ public class ScheduleEditorFragment extends Fragment implements ScheduleEditorSc
     @Override
     public void onSaved(@NonNull Schedule schedule) {
         ScheduleJobs.runNow(requireContext());
-        NavHostFragment.findNavController(this).popBackStack();
+        SafeNavigation.popBackStack(this);
     }
 
     private static long toMillis(LocalDate date) {

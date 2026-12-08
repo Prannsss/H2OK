@@ -10,12 +10,12 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentInventoryListBinding;
 import com.h2ok.prannsss.app.domain.model.InventoryItem;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
 
@@ -48,7 +48,7 @@ public class InventoryListFragment extends Fragment implements InventoryListScre
                 new ViewModelProvider(this).get(InventoryListViewModel.class);
         ScreenVisibility.bind(getViewLifecycleOwner(), viewModel);
         binding.inventoryListToolbar.setNavigationOnClickListener(
-                v -> NavHostFragment.findNavController(this).navigateUp());
+                v -> SafeNavigation.navigateUp(this));
         InventoryListScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);
     }
 
@@ -70,7 +70,7 @@ public class InventoryListFragment extends Fragment implements InventoryListScre
     public void openItem(@NonNull InventoryItem item) {
         Bundle args = new Bundle();
         args.putString(InventoryItemViewModel.ARG_ITEM_ID, item.getId());
-        NavHostFragment.findNavController(this).navigate(R.id.actionInventoryListToItem, args);
+        SafeNavigation.navigate(this, R.id.actionInventoryListToItem, args);
     }
 
     @Override
