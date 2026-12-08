@@ -5,7 +5,7 @@ A small free Cloudflare Worker. Every minute it looks for new or changed orders 
 - sends **push notifications** through Firebase Cloud Messaging (FCM) to the owner's and buyers' phones;
 - sends **emails** through Brevo ("Your water is on the way" and a delivered receipt).
 
-It also serves the email picture at `/email/track.png` and a status page at `/health`.
+It lives at **https://h2ok.prannsss.dev**, where it serves the email picture at `/email/track.png` and a status page at `/health`.
 
 ## What it sends
 
@@ -24,7 +24,23 @@ Switches in `users/{uid}.notificationPrefs` are respected: `master` and the type
 
 ## One-time setup (about 15 minutes)
 
-You already added `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to GitHub secrets. What is left is the Firebase key and the Brevo account. Secrets are pasted only into GitHub (Settings, Secrets and variables, Actions). Never paste them into a chat or commit them.
+You already added `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to GitHub secrets. What is left: the subdomain permissions (0), the Firebase key (A) and Brevo (B). Secrets are pasted only into GitHub (Settings, Secrets and variables, Actions). Never paste them into a chat or commit them.
+
+### 0. Subdomain `h2ok.prannsss.dev`
+
+The Worker is attached to `h2ok.prannsss.dev` as a Cloudflare **Custom Domain** (see `routes` in `wrangler.toml`). On deploy, Cloudflare creates the DNS record and the HTTPS certificate itself; you do not add a DNS record by hand.
+
+1. **`prannsss.dev` must be a zone in the same Cloudflare account** as `CLOUDFLARE_ACCOUNT_ID` (Cloudflare dashboard, *Websites*, status **Active**).
+2. **No existing DNS record named `h2ok`.** In *prannsss.dev, DNS, Records*, delete any `A`, `AAAA` or `CNAME` record for `h2ok`, or the deploy fails with "a DNS record already exists". TXT and CNAME records that Brevo adds under it (step B) are fine, because they have other names or types.
+3. **Give the deploy token access to the zone.** In Cloudflare, *My Profile, API Tokens*, edit the token behind `CLOUDFLARE_API_TOKEN` and make sure it has:
+   - Account, **Workers Scripts**, Edit (already there);
+   - Zone, **Workers Routes**, Edit;
+   - Zone, **DNS**, Edit;
+   - Zone, **Zone**, Read;
+   - Zone resources: *Include, Specific zone, prannsss.dev*.
+
+   Editing a token keeps its value, so the GitHub secret does not change. If you make a new token instead, replace the `CLOUDFLARE_API_TOKEN` secret.
+4. Nothing to add in GitHub for the address: `PUBLIC_BASE_URL` is `https://h2ok.prannsss.dev` in `wrangler.toml`. Add a repository variable `PUBLIC_BASE_URL` only to override it.
 
 ### A. Firebase service account (lets the Worker read orders and send push)
 
@@ -50,23 +66,28 @@ If you cannot change the policy, the Worker as written cannot call Google, becau
 ### B. Brevo (sends the emails)
 
 1. Make a free account at [brevo.com](https://www.brevo.com).
-2. **Verify a sender.** In Brevo go to *Senders, Domains and dedicated IPs, Senders, Add a sender*. Use an address you can open (a Gmail works). Brevo emails a confirmation link; click it. Emails from a free Gmail address may land in spam until you own a domain.
-3. **API key.** *SMTP and API, API Keys, Generate a new API key*, name it `h2ok-worker`, copy it right away (it is shown once). In GitHub add the repository secret `BREVO_API_KEY`.
-4. **Sender settings.** In GitHub, *Secrets and variables, Actions*:
-   - `BREVO_SENDER_EMAIL`: the verified sender address (add as a repository variable or secret, either works).
+2. **Authenticate the domain `h2ok.prannsss.dev`.** In Brevo, *Senders, Domains and dedicated IPs, Domains, Add a domain*, enter `h2ok.prannsss.dev`.
+   - Brevo lists a few DNS records: a `brevo-code` TXT, a DKIM record, and a DMARC TXT at `_dmarc.h2ok.prannsss.dev`. If Brevo offers **Authenticate with Cloudflare**, use it; otherwise add each record in Cloudflare, *prannsss.dev, DNS, Records*, exactly as shown, with the proxy (orange cloud) **off**.
+   - Back in Brevo press **Authenticate**. It can take a few minutes.
+   - These records sit on the same name as the Worker without conflict: the Worker uses the address record, Brevo uses TXT and DKIM records.
+3. **Add the sender.** *Senders, Add a sender*: name `H2OK`, email for example `orders@h2ok.prannsss.dev`. The domain needs no mailbox: buyers can't reply to this address, which suits notifications.
+4. **API key.** *SMTP and API, API Keys, Generate a new API key*, name it `h2ok-worker`, copy it right away (it is shown once). In GitHub add the repository secret `BREVO_API_KEY`.
+5. **Sender settings in GitHub** (*Secrets and variables, Actions*, as repository variables or secrets, either works):
+   - `BREVO_SENDER_EMAIL`: the sender from step 3, for example `orders@h2ok.prannsss.dev`;
    - `BREVO_SENDER_NAME`: optional, defaults to `H2OK`.
-5. If Brevo asks you to turn on transactional email, or to add the Worker's IP, do not add IP limits: Cloudflare's addresses change. In Brevo's *Security, Authorized IPs* keep the restriction off.
+6. In Brevo's *Security, Authorized IPs* keep the IP restriction **off**: Cloudflare's addresses change.
 
 ### C. Deploy
 
 1. Merge to `main`, or open GitHub *Actions, Deploy push Worker, Run workflow* (use this again whenever you change a secret).
 2. The workflow runs the tests, deploys the Worker (name `h2ok-push`), and copies the secrets to Cloudflare. A yellow warning means a secret is still empty.
-3. The Worker's address is `https://h2ok-push.<your-subdomain>.workers.dev`. The workflow works the subdomain out by itself; if the log says it could not, add a repository variable `PUBLIC_BASE_URL` with that address (no trailing slash) and run it again.
+3. The Worker answers at `https://h2ok.prannsss.dev`. The first time, the certificate can take a few minutes. The fallback address `https://h2ok-push.<account-subdomain>.workers.dev` also works.
+4. If the deploy fails with an authentication or permission error on `prannsss.dev`, the token is missing a zone permission from step 0.
 
 ### D. Check it works
 
-1. Open `https://h2ok-push.<your-subdomain>.workers.dev/health`. You should see `{"ok":true,"cursor":null}` at first; after a minute the cursor shows a timestamp. If you see `"ok":false`, the message says what is wrong (usually the `FIREBASE_SERVICE_ACCOUNT` secret).
-2. Open `.../email/track.png`: the delivery picture should show.
+1. Open `https://h2ok.prannsss.dev/health`. You should see `{"ok":true,"cursor":null}` at first; after a minute the cursor shows a timestamp. If you see `"ok":false`, the message says what is wrong (usually the `FIREBASE_SERVICE_ACCOUNT` secret).
+2. Open `https://h2ok.prannsss.dev/email/track.png`: the delivery picture should show.
 3. In the app, place a test order. The owner phone should get "New order ..." within about a minute.
 
 The very first run only sets the starting point to "now", so old orders never produce notifications.

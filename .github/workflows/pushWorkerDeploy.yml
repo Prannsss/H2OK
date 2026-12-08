@@ -7,7 +7,8 @@ name: Deploy push Worker
 # GitHub secrets used:   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID (deploy),
 #                        FIREBASE_SERVICE_ACCOUNT (whole service-account JSON), BREVO_API_KEY.
 # Settings (repository variable or secret, either works): BREVO_SENDER_EMAIL, BREVO_SENDER_NAME.
-# Optional repository variable: PUBLIC_BASE_URL (otherwise worked out from the Cloudflare account).
+# The Worker is served on https://h2ok.prannsss.dev (wrangler.toml). Optional repository variable
+# PUBLIC_BASE_URL overrides the address used for email pictures.
 # Secret values are only passed through environment variables and stdin; they are never printed.
 
 on:
@@ -52,22 +53,6 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Work out the public base URL
-        id: base
-        env:
-          PUBLIC_BASE_URL_SETTING: ${{ vars.PUBLIC_BASE_URL }}
-        run: |
-          url="${PUBLIC_BASE_URL_SETTING%/}"
-          if [ -z "$url" ]; then
-            subdomain="$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" \
-              | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(JSON.parse(s).result.subdomain||"")}catch(e){}})' || true)"
-            if [ -n "$subdomain" ]; then
-              url="https://$WORKER_NAME.$subdomain.workers.dev"
-            fi
-          fi
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-
       - name: Deploy Worker
         id: deploy
         env:
@@ -75,25 +60,15 @@ jobs:
           BREVO_SENDER_EMAIL_SECRET: ${{ secrets.BREVO_SENDER_EMAIL }}
           BREVO_SENDER_NAME_VAR: ${{ vars.BREVO_SENDER_NAME }}
           BREVO_SENDER_NAME_SECRET: ${{ secrets.BREVO_SENDER_NAME }}
-          BASE_URL: ${{ steps.base.outputs.url }}
+          BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
         run: |
           sender_email="${BREVO_SENDER_EMAIL_VAR:-$BREVO_SENDER_EMAIL_SECRET}"
           sender_name="${BREVO_SENDER_NAME_VAR:-$BREVO_SENDER_NAME_SECRET}"
           args=()
           if [ -n "$sender_email" ]; then args+=(--var "BREVO_SENDER_EMAIL:$sender_email"); fi
           if [ -n "$sender_name" ]; then args+=(--var "BREVO_SENDER_NAME:$sender_name"); fi
-          if [ -n "$BASE_URL" ]; then args+=(--var "PUBLIC_BASE_URL:$BASE_URL"); fi
-          npx wrangler deploy "${args[@]}" 2>&1 | tee deploy.log
-          # First deploy of a brand new account: the URL only exists now, so deploy once more with it.
-          if [ -z "$BASE_URL" ]; then
-            found="$(grep -Eo 'https://[A-Za-z0-9.-]+\.workers\.dev' deploy.log | head -n 1 || true)"
-            if [ -n "$found" ]; then
-              args+=(--var "PUBLIC_BASE_URL:$found")
-              npx wrangler deploy "${args[@]}"
-            else
-              echo "::warning::Could not work out the Worker URL. Set the PUBLIC_BASE_URL repository variable so emails can show their picture."
-            fi
-          fi
+          if [ -n "$BASE_URL" ]; then args+=(--var "PUBLIC_BASE_URL:${BASE_URL%/}"); fi
+          npx wrangler deploy "${args[@]}"
 
       - name: Sync Worker secrets
         env:
