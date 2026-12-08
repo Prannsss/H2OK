@@ -13,13 +13,13 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentOrderTrackingBinding;
 import com.h2ok.prannsss.app.domain.model.Order;
 import com.h2ok.prannsss.app.domain.model.PhoneNumber;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
@@ -59,7 +59,7 @@ public class OrderTrackingFragment extends Fragment implements OrderTrackingScre
         super.onViewCreated(view, savedInstanceState);
         OrderTrackingViewModel viewModel = new ViewModelProvider(this).get(OrderTrackingViewModel.class);
         binding.trackingToolbar.setNavigationOnClickListener(
-                v -> NavHostFragment.findNavController(this).navigateUp());
+                v -> SafeNavigation.navigateUp(this));
         OrderTrackingScreen.bind(binding, viewModel, getViewLifecycleOwner(), this, clock);
     }
 

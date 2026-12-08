@@ -24,7 +24,7 @@ public final class Money {
      * comma thousands groups, and an optional one- or two-digit decimal part.
      */
     private static final Pattern INPUT_PATTERN =
-            Pattern.compile("^(\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.(\\d{1,2}))?$");
+            Pattern.compile("^([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\\.([0-9]{1,2}))?$");
 
     private Money() {
     }

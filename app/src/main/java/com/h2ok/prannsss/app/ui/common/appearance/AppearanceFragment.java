@@ -9,10 +9,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentAppearanceBinding;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -49,7 +49,7 @@ public class AppearanceFragment extends Fragment {
         viewModel = new ViewModelProvider(this).get(AppearanceViewModel.class);
         themeViewModel = new ViewModelProvider(this).get(ThemeViewModel.class);
         binding.appearanceToolbar.setNavigationOnClickListener(
-                v -> NavHostFragment.findNavController(this).navigateUp());
+                v -> SafeNavigation.navigateUp(this));
         binding.appearanceStyleGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (isChecked && !rendering) {
                 viewModel.selectStyle(checkedId == R.id.appearanceStyleFloat

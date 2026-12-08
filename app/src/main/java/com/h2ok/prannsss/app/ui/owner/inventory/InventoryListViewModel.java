@@ -3,7 +3,6 @@ package com.h2ok.prannsss.app.ui.owner.inventory;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModel;
 
 import com.h2ok.prannsss.app.core.AppError;
@@ -17,6 +16,8 @@ import com.h2ok.prannsss.app.domain.model.QuantityUnit;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
 import com.h2ok.prannsss.app.domain.text.TextNormalizer;
+import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
+import com.h2ok.prannsss.app.ui.common.PausableSource;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 
@@ -37,7 +38,7 @@ import javax.inject.Inject;
  * summary, and adding a new item.
  */
 @HiltViewModel
-public class InventoryListViewModel extends ViewModel {
+public class InventoryListViewModel extends ViewModel implements ScreenVisibility {
 
     /** Longest accepted item name. */
     public static final int MAX_NAME_LENGTH = 40;
@@ -46,7 +47,6 @@ public class InventoryListViewModel extends ViewModel {
     private final CatalogRepository catalog;
     private final Clock clock;
     private final NetworkStatus networkStatus;
-    private final LiveData<Result<List<InventoryItem>>> source;
     private final MutableLiveData<UiState<List<InventoryItem>>> items =
             new MutableLiveData<>(UiState.loading(null));
     private final MutableLiveData<Integer> lowCount = new MutableLiveData<>(0);
@@ -57,7 +57,8 @@ public class InventoryListViewModel extends ViewModel {
     private final MutableLiveData<ConsumableEvent<InventoryMessage>> formFailures =
             new MutableLiveData<>();
     private final MutableLiveData<ConsumableEvent<Boolean>> itemAdded = new MutableLiveData<>();
-    private final Observer<Result<List<InventoryItem>>> itemsObserver = this::onItems;
+    private final PausableSource<Result<List<InventoryItem>>> subscription =
+            new PausableSource<>(this::onItems);
 
     /**
      * Creates the view model, starts observing the items and makes sure the starter catalog and
@@ -76,14 +77,23 @@ public class InventoryListViewModel extends ViewModel {
         this.catalog = Objects.requireNonNull(catalog, "catalog");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.networkStatus = Objects.requireNonNull(networkStatus, "networkStatus");
-        this.source = inventory.observeItems();
-        source.observeForever(itemsObserver);
+        subscription.attach(inventory.observeItems());
         seed();
     }
 
     @Override
     protected void onCleared() {
-        source.removeObserver(itemsObserver);
+        subscription.detach();
+    }
+
+    @Override
+    public void onScreenShown() {
+        subscription.resume();
+    }
+
+    @Override
+    public void onScreenHidden() {
+        subscription.pause();
     }
 
     /** Returns the loading, error or loaded items, sorted by name. */

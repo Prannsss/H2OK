@@ -79,6 +79,15 @@
         <item name="itemTextAppearanceInactive">@style/TextAppearance.H2OK.LabelSmall</item>
     </style>
 
+    <!-- The scrolling header of a list screen: the content above the list scrolls away with it.
+         It has no surface of its own, so the screen looks the same as before. -->
+    <style name="Widget.H2OK.AppBarLayout.Header" parent="Widget.Material3.AppBarLayout">
+        <item name="android:background">@null</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="liftOnScroll">false</item>
+    </style>
+
     <style name="Widget.H2OK.Toolbar" parent="Widget.Material3.Toolbar">
         <item name="titleTextAppearance">@style/TextAppearance.H2OK.TitleLarge.Emphasized</item>
         <item name="subtitleTextAppearance">@style/TextAppearance.H2OK.BodyMedium</item>

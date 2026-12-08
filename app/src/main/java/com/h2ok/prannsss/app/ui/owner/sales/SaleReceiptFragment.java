@@ -13,11 +13,11 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentSaleReceiptBinding;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -58,7 +58,7 @@ public class SaleReceiptFragment extends Fragment implements SaleReceiptScreen.H
         SaleReceiptViewModel viewModel =
                 new ViewModelProvider(this).get(SaleReceiptViewModel.class);
         binding.saleReceiptToolbar.setNavigationOnClickListener(
-                v -> NavHostFragment.findNavController(this).navigateUp());
+                v -> SafeNavigation.navigateUp(this));
         SaleReceiptScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);
     }
 
@@ -91,7 +91,7 @@ public class SaleReceiptFragment extends Fragment implements SaleReceiptScreen.H
 
     @Override
     public void startNewSale() {
-        NavHostFragment.findNavController(this).navigateUp();
+        SafeNavigation.navigateUp(this);
     }
 
     @Override

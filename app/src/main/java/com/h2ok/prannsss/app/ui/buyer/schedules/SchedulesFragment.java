@@ -10,10 +10,10 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 import com.h2ok.prannsss.app.work.ScheduleJobs;
 import com.h2ok.prannsss.app.databinding.FragmentBuyerSchedulesBinding;
@@ -64,7 +64,7 @@ public class SchedulesFragment extends Fragment implements SchedulesScreen.Host 
     public void openEditor(@Nullable String scheduleId) {
         Bundle args = new Bundle();
         args.putString(ScheduleEditorViewModel.ARG_SCHEDULE_ID, scheduleId);
-        NavHostFragment.findNavController(this).navigate(R.id.actionBuyerSchedulesToEditor, args);
+        SafeNavigation.navigate(this, R.id.actionBuyerSchedulesToEditor, args);
     }
 
     @Override

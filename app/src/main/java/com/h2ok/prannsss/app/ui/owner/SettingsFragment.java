@@ -9,12 +9,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.core.PesoFormatter;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerSettingsBinding;
 import com.h2ok.prannsss.app.ui.LauncherActivity;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.common.settings.VibrationRow;
 import com.h2ok.prannsss.app.ui.common.settings.VibrationViewModel;
 import com.h2ok.prannsss.app.ui.components.ConfirmDialog;
@@ -49,26 +49,17 @@ public class SettingsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(SettingsViewModel.class);
-        binding.ownerSettingsProfileCard.setOnClickListener(v -> NavHostFragment.findNavController(this)
-                .navigate(R.id.actionOwnerSettingsToProfile));
+        binding.ownerSettingsProfileCard.setOnClickListener(v -> SafeNavigation.navigate(this, R.id.actionOwnerSettingsToProfile));
         viewModel.getProfile().observe(getViewLifecycleOwner(),
                 binding.ownerSettingsProfileCard::setSummary);
-        binding.ownerSettingsStationRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
-                .navigate(R.id.actionOwnerSettingsToStationDetails));
-        binding.ownerSettingsCatalogRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
-                .navigate(R.id.actionOwnerSettingsToCatalog));
-        binding.ownerSettingsInventoryRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
-                .navigate(R.id.actionOwnerSettingsToInventory));
-        binding.ownerSettingsReportsRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
-                .navigate(R.id.actionGlobalReports));
-        binding.ownerSettingsExpensesRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
-                .navigate(R.id.actionGlobalExpenses));
-        binding.ownerSettingsMaintenanceRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
-                .navigate(R.id.actionGlobalMaintenance));
-        binding.ownerSettingsAppearanceRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
-                .navigate(R.id.actionOwnerSettingsToAppearance));
-        binding.ownerSettingsNotificationsRow.setOnClickListener(v -> NavHostFragment.findNavController(this)
-                .navigate(R.id.actionOwnerSettingsToNotifications));
+        binding.ownerSettingsStationRow.setOnClickListener(v -> SafeNavigation.navigate(this, R.id.actionOwnerSettingsToStationDetails));
+        binding.ownerSettingsCatalogRow.setOnClickListener(v -> SafeNavigation.navigate(this, R.id.actionOwnerSettingsToCatalog));
+        binding.ownerSettingsInventoryRow.setOnClickListener(v -> SafeNavigation.navigate(this, R.id.actionOwnerSettingsToInventory));
+        binding.ownerSettingsReportsRow.setOnClickListener(v -> SafeNavigation.navigate(this, R.id.actionGlobalReports));
+        binding.ownerSettingsExpensesRow.setOnClickListener(v -> SafeNavigation.navigate(this, R.id.actionGlobalExpenses));
+        binding.ownerSettingsMaintenanceRow.setOnClickListener(v -> SafeNavigation.navigate(this, R.id.actionGlobalMaintenance));
+        binding.ownerSettingsAppearanceRow.setOnClickListener(v -> SafeNavigation.navigate(this, R.id.actionOwnerSettingsToAppearance));
+        binding.ownerSettingsNotificationsRow.setOnClickListener(v -> SafeNavigation.navigate(this, R.id.actionOwnerSettingsToNotifications));
         VibrationRow.bind(binding.ownerSettingsVibrationRow,
                 new ViewModelProvider(this).get(VibrationViewModel.class), getViewLifecycleOwner());
         viewModel.getLowStockCount().observe(getViewLifecycleOwner(), this::renderLowStock);

@@ -4,7 +4,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModel;
 
 import com.h2ok.prannsss.app.core.AppError;
@@ -17,6 +16,8 @@ import com.h2ok.prannsss.app.domain.text.TextNormalizer;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.DirtyTracker;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
+import com.h2ok.prannsss.app.ui.common.PausableSource;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 
@@ -35,7 +36,7 @@ import javax.inject.Inject;
  * write needs the internet.
  */
 @HiltViewModel
-public class MaintenanceViewModel extends ViewModel {
+public class MaintenanceViewModel extends ViewModel implements ScreenVisibility {
 
     private final MaintenanceRepository maintenance;
     private final NetworkStatus networkStatus;
@@ -47,9 +48,9 @@ public class MaintenanceViewModel extends ViewModel {
     private final MutableLiveData<ConsumableEvent<MaintenanceResult>> results = new MutableLiveData<>();
     private final MutableLiveData<ConsumableEvent<MaintenanceResult>> closeSheet = new MutableLiveData<>();
     private final MutableLiveData<ConsumableEvent<MaintenanceMessage>> failures = new MutableLiveData<>();
-    private final Observer<Result<List<MaintenanceTask>>> tasksObserver = this::onTasks;
+    private final PausableSource<Result<List<MaintenanceTask>>> subscription =
+            new PausableSource<>(this::onTasks);
 
-    private LiveData<Result<List<MaintenanceTask>>> source;
     @Nullable
     private List<MaintenanceTask> latest;
 
@@ -73,7 +74,17 @@ public class MaintenanceViewModel extends ViewModel {
 
     @Override
     protected void onCleared() {
-        source.removeObserver(tasksObserver);
+        subscription.detach();
+    }
+
+    @Override
+    public void onScreenShown() {
+        subscription.resume();
+    }
+
+    @Override
+    public void onScreenHidden() {
+        subscription.pause();
     }
 
     /**
@@ -144,7 +155,7 @@ public class MaintenanceViewModel extends ViewModel {
 
     /** Starts listening again after a failure. */
     public void retry() {
-        source.removeObserver(tasksObserver);
+        subscription.detach();
         state.setValue(UiState.loading(null));
         attach();
     }
@@ -368,8 +379,7 @@ public class MaintenanceViewModel extends ViewModel {
     }
 
     private void attach() {
-        source = maintenance.observeTasks();
-        source.observeForever(tasksObserver);
+        subscription.attach(maintenance.observeTasks());
     }
 
     private void seedPresets() {

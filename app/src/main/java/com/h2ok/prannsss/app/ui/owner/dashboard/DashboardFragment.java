@@ -11,7 +11,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.NavController;
 import androidx.navigation.NavGraph;
 import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
@@ -19,7 +18,10 @@ import androidx.navigation.fragment.NavHostFragment;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerDashboardBinding;
 import com.h2ok.prannsss.app.domain.order.OrderQueue;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
+import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
+import com.h2ok.prannsss.app.ui.owner.alerts.AlertCountViewModel;
 import com.h2ok.prannsss.app.ui.owner.orders.OwnerOrderDetailViewModel;
 import com.h2ok.prannsss.app.ui.owner.orders.OwnerOrdersFragment;
 
@@ -70,6 +72,12 @@ public class DashboardFragment extends Fragment implements DashboardScreen.Host 
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(DashboardViewModel.class);
         DashboardScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);
+        AlertCountViewModel alerts = new ViewModelProvider(this).get(AlertCountViewModel.class);
+        ScreenVisibility.bind(getViewLifecycleOwner(), alerts);
+        binding.dashboardBell.setDescriptions(R.string.owner_alerts_bell_description,
+                R.plurals.owner_alerts_bell_description_count);
+        binding.dashboardBell.setOnClickListener(v -> SafeNavigation.navigate(this, R.id.actionGlobalAlerts));
+        alerts.getCount().observe(getViewLifecycleOwner(), count -> binding.dashboardBell.setUnreadCount(count));
     }
 
     @Override
@@ -93,41 +101,40 @@ public class DashboardFragment extends Fragment implements DashboardScreen.Host 
 
     @Override
     public void openOrders(@NonNull OrderQueue.Segment segment) {
-        NavController controller = NavHostFragment.findNavController(this);
-        NavGraph graph = controller.getGraph();
+        NavGraph graph = NavHostFragment.findNavController(this).getGraph();
         NavOptions options = new NavOptions.Builder()
                 .setLaunchSingleTop(true)
-                .setPopUpTo(graph.getStartDestinationId(), false)
+                .setPopUpTo(graph.getStartDestinationId(), false, true)
                 .build();
         Bundle args = new Bundle();
         args.putString(OwnerOrdersFragment.ARG_SEGMENT, segment.name());
-        controller.navigate(R.id.navOwnerOrders, args, options);
+        SafeNavigation.navigate(this, R.id.navOwnerOrders, args, options);
     }
 
     @Override
     public void openInventory() {
-        NavHostFragment.findNavController(this).navigate(R.id.actionGlobalOwnerInventory);
+        SafeNavigation.navigate(this, R.id.actionGlobalOwnerInventory);
     }
 
     @Override
     public void openOrder(@NonNull String orderId) {
         Bundle args = new Bundle();
         args.putString(OwnerOrderDetailViewModel.ARG_ORDER_ID, orderId);
-        NavHostFragment.findNavController(this).navigate(R.id.actionGlobalOwnerOrderDetail, args);
+        SafeNavigation.navigate(this, R.id.actionGlobalOwnerOrderDetail, args);
     }
 
     @Override
     public void openReports() {
-        NavHostFragment.findNavController(this).navigate(R.id.actionGlobalReports);
+        SafeNavigation.navigate(this, R.id.actionGlobalReports);
     }
 
     @Override
     public void openExpenses() {
-        NavHostFragment.findNavController(this).navigate(R.id.actionGlobalExpenses);
+        SafeNavigation.navigate(this, R.id.actionGlobalExpenses);
     }
 
     @Override
     public void openMaintenance() {
-        NavHostFragment.findNavController(this).navigate(R.id.actionGlobalMaintenance);
+        SafeNavigation.navigate(this, R.id.actionGlobalMaintenance);
     }
 }

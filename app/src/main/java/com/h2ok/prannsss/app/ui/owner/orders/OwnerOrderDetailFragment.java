@@ -12,12 +12,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerOrderDetailBinding;
 import com.h2ok.prannsss.app.domain.model.PhoneNumber;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -61,7 +61,7 @@ public class OwnerOrderDetailFragment extends Fragment implements OwnerOrderDeta
         OwnerOrderDetailViewModel viewModel = new ViewModelProvider(this)
                 .get(OwnerOrderDetailViewModel.class);
         binding.orderDetailToolbar.setNavigationOnClickListener(
-                v -> NavHostFragment.findNavController(this).navigateUp());
+                v -> SafeNavigation.navigateUp(this));
         OwnerOrderDetailScreen.bind(binding, viewModel, getViewLifecycleOwner(), this, clock);
     }
 

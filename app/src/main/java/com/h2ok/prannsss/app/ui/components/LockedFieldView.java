@@ -388,7 +388,20 @@ public class LockedFieldView extends MaterialCardView {
     @NonNull
     private static String normalizedDigits(@NonNull String text) {
         PhoneNumber number = PhoneNumber.parseFlexible(text);
-        return number == null ? text.replaceAll("\\D", "") : number.nationalDigits();
+        return number == null ? asciiDigitsOf(text) : number.nationalDigits();
+    }
+
+    /** Keeps only the digits 0-9 (a loop, not a regex: Android's regex engine differs from the JVM's). */
+    @NonNull
+    private static String asciiDigitsOf(@NonNull String text) {
+        StringBuilder digits = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c >= '0' && c <= '9') {
+                digits.append(c);
+            }
+        }
+        return digits.toString();
     }
 
     /** Leaves edit mode, asking "Discard your changes?" first when text was typed. */

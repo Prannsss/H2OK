@@ -6,11 +6,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.NavController;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.ui.buyer.order.NewOrderFragment;
 import com.h2ok.prannsss.app.ui.buyer.orders.OrderTrackingViewModel;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 
 import java.util.Objects;
 
@@ -29,8 +29,8 @@ public final class BuyerNavigator {
     public static void openNewOrder(@NonNull Fragment from, @Nullable String reorderOrderId) {
         Bundle args = new Bundle();
         args.putString(NewOrderFragment.ARG_REORDER_ORDER_ID, reorderOrderId);
-        NavHostFragment.findNavController(Objects.requireNonNull(from, "from"))
-                .navigate(R.id.actionGlobalNewOrder, args);
+        SafeNavigation.navigate(Objects.requireNonNull(from, "from"),
+                R.id.actionGlobalNewOrder, args);
     }
 
     /**
@@ -40,8 +40,8 @@ public final class BuyerNavigator {
      * @param orderId the order to track, required
      */
     public static void openTracking(@NonNull Fragment from, @NonNull String orderId) {
-        NavHostFragment.findNavController(Objects.requireNonNull(from, "from"))
-                .navigate(R.id.actionGlobalTracking, trackingArgs(orderId));
+        SafeNavigation.navigate(Objects.requireNonNull(from, "from"),
+                R.id.actionGlobalTracking, trackingArgs(orderId));
     }
 
     /**
@@ -63,8 +63,8 @@ public final class BuyerNavigator {
      * @param orderId the order to track, required
      */
     public static void openTrackingAfterOrder(@NonNull Fragment from, @NonNull String orderId) {
-        NavHostFragment.findNavController(Objects.requireNonNull(from, "from"))
-                .navigate(R.id.actionGlobalTrackingAfterOrder, trackingArgs(orderId));
+        SafeNavigation.navigate(Objects.requireNonNull(from, "from"),
+                R.id.actionGlobalTrackingAfterOrder, trackingArgs(orderId));
     }
 
     private static Bundle trackingArgs(@NonNull String orderId) {

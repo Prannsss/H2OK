@@ -10,7 +10,7 @@ import java.util.Map;
 /** Package-private helpers for reading typed values out of Firestore maps. */
 final class MapReader {
 
-    static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+    static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.ROOT);
 
     private MapReader() {
     }

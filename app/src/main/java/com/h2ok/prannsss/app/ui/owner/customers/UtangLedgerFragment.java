@@ -9,11 +9,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentUtangLedgerBinding;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
+import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -41,8 +42,9 @@ public class UtangLedgerFragment extends Fragment implements UtangLedgerScreen.H
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         UtangLedgerViewModel viewModel = new ViewModelProvider(this).get(UtangLedgerViewModel.class);
+        ScreenVisibility.bind(getViewLifecycleOwner(), viewModel);
         binding.utangLedgerToolbar.setNavigationOnClickListener(
-                v -> NavHostFragment.findNavController(this).navigateUp());
+                v -> SafeNavigation.navigateUp(this));
         UtangLedgerScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);
     }
 
@@ -56,6 +58,6 @@ public class UtangLedgerFragment extends Fragment implements UtangLedgerScreen.H
     public void openProfile(@NonNull String customerId) {
         Bundle args = new Bundle();
         args.putString(CustomerProfileViewModel.ARG_CUSTOMER_ID, customerId);
-        NavHostFragment.findNavController(this).navigate(R.id.actionUtangLedgerToProfile, args);
+        SafeNavigation.navigate(this, R.id.actionUtangLedgerToProfile, args);
     }
 }

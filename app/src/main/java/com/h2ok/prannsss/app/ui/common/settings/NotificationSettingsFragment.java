@@ -11,11 +11,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentNotificationSettingsBinding;
 import com.h2ok.prannsss.app.notifications.NotificationType;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -47,7 +47,7 @@ public class NotificationSettingsFragment extends Fragment {
         NotificationType.Audience audience = NotificationType.Audience.fromArgument(
                 args == null ? null : args.getString(ARG_AUDIENCE));
         binding.notificationSettingsToolbar.setNavigationOnClickListener(
-                v -> NavHostFragment.findNavController(this).navigateUp());
+                v -> SafeNavigation.navigateUp(this));
         NotificationSettingsViewModel viewModel =
                 new ViewModelProvider(this).get(NotificationSettingsViewModel.class);
         NotificationSettingsScreen.bind(binding, viewModel, getViewLifecycleOwner(), audience,

@@ -9,10 +9,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.h2ok.prannsss.app.databinding.FragmentBuyerInboxBinding;
 import com.h2ok.prannsss.app.ui.buyer.BuyerNavigator;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -42,7 +42,7 @@ public class InboxFragment extends Fragment implements InboxScreen.Host {
         super.onViewCreated(view, savedInstanceState);
         InboxViewModel viewModel = new ViewModelProvider(this).get(InboxViewModel.class);
         binding.inboxToolbar.setNavigationOnClickListener(
-                v -> NavHostFragment.findNavController(this).navigateUp());
+                v -> SafeNavigation.navigateUp(this));
         InboxScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);
     }
 

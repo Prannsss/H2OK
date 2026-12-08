@@ -11,7 +11,6 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
-import androidx.navigation.ui.NavigationUI;
 
 import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.navigation.NavigationBarView;
@@ -20,6 +19,7 @@ import com.h2ok.prannsss.app.databinding.ActivityOwnerBinding;
 import com.h2ok.prannsss.app.notifications.NotificationIntents;
 import com.h2ok.prannsss.app.ui.common.EdgeToEdgeInsets;
 import com.h2ok.prannsss.app.ui.common.appearance.AppearanceViewModel;
+import com.h2ok.prannsss.app.ui.motion.TabSwitchTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -49,7 +49,8 @@ public class OwnerActivity extends AppCompatActivity {
         EdgeToEdgeInsets.applyToShell(binding.ownerRoot, binding.ownerBottomNav);
         Fragment host = getSupportFragmentManager().findFragmentById(R.id.ownerNavHost);
         NavController controller = ((NavHostFragment) host).getNavController();
-        NavigationUI.setupWithNavController(binding.ownerBottomNav.getNavigationView(), controller);
+        TabSwitchTransitions.setUp(binding.ownerBottomNav.getNavigationView(), controller,
+                host.getChildFragmentManager());
         new ViewModelProvider(this).get(AppearanceViewModel.class).getAppearance()
                 .observe(this, binding.ownerBottomNav::setAppearance);
         new ViewModelProvider(this).get(OwnerShellViewModel.class).getLowStockCount()

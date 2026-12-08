@@ -26,7 +26,7 @@ public final class ReportCsv {
 
     private static final String PREFIX = "H2OK-report-";
     private static final String EXTENSION = ".csv";
-    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", java.util.Locale.ROOT)
             .withZone(ReportRange.ZONE);
     private static final String YES = "Yes";
     private static final String NO = "No";

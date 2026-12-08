@@ -73,7 +73,6 @@
     <!-- Review -->
     <string name="order_review_title">Your order</string>
     <string name="order_review_line">%1$d × %2$s</string>
-    <string name="order_review_subtotal">Items</string>
     <string name="order_review_delivery_fee">Delivery fee</string>
     <string name="order_review_fetch_fee">Fetch fee</string>
     <string name="order_review_deposit">Deposit for %1$d borrowed gallon(s)</string>
@@ -82,7 +81,6 @@
     <string name="order_review_delivery">Delivery</string>
     <string name="order_review_fetch">Fetch &amp; Refill</string>
     <string name="order_review_when">%1$s, %2$s</string>
-    <string name="order_review_date_format">EEE, MMM d</string>
     <string name="order_review_paying">Paying with %1$s</string>
     <string name="order_review_summary_description">%1$d items, total %2$s</string>
 

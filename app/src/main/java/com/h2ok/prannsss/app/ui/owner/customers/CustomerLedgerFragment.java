@@ -9,9 +9,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.h2ok.prannsss.app.databinding.FragmentCustomerLedgerBinding;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -42,7 +42,7 @@ public class CustomerLedgerFragment extends Fragment {
         CustomerLedgerViewModel viewModel =
                 new ViewModelProvider(this).get(CustomerLedgerViewModel.class);
         binding.customerLedgerToolbar.setNavigationOnClickListener(
-                v -> NavHostFragment.findNavController(this).navigateUp());
+                v -> SafeNavigation.navigateUp(this));
         CustomerLedgerScreen.bind(binding, viewModel, getViewLifecycleOwner());
     }
 

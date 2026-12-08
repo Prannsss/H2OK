@@ -12,13 +12,13 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
 import androidx.navigation.NavDestination;
 import androidx.navigation.fragment.NavHostFragment;
-import androidx.navigation.ui.NavigationUI;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.ActivityBuyerBinding;
 import com.h2ok.prannsss.app.notifications.NotificationIntents;
 import com.h2ok.prannsss.app.ui.common.EdgeToEdgeInsets;
 import com.h2ok.prannsss.app.ui.common.appearance.AppearanceViewModel;
+import com.h2ok.prannsss.app.ui.motion.TabSwitchTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -42,7 +42,8 @@ public class BuyerActivity extends AppCompatActivity {
 
         Fragment host = getSupportFragmentManager().findFragmentById(binding.buyerNavHost.getId());
         navController = ((NavHostFragment) host).getNavController();
-        NavigationUI.setupWithNavController(binding.buyerBottomNav.getNavigationView(), navController);
+        TabSwitchTransitions.setUp(binding.buyerBottomNav.getNavigationView(), navController,
+                host.getChildFragmentManager());
         // The new-order flow is a focused, full-screen task: the tabs hide until it ends.
         navController.addOnDestinationChangedListener((controller, destination, args) ->
                 binding.buyerBottomNav.setSuppressed(isInOrderFlow(destination)));

@@ -9,10 +9,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentTodaySalesBinding;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -43,7 +43,7 @@ public class TodaySalesFragment extends Fragment implements TodaySalesScreen.Hos
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(TodaySalesViewModel.class);
         binding.todaySalesToolbar.setNavigationOnClickListener(
-                v -> NavHostFragment.findNavController(this).navigateUp());
+                v -> SafeNavigation.navigateUp(this));
         TodaySalesScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);
     }
 
@@ -64,6 +64,6 @@ public class TodaySalesFragment extends Fragment implements TodaySalesScreen.Hos
         Bundle args = new Bundle();
         args.putString(SaleReceiptViewModel.ARG_ORDER_ID, orderId);
         args.putBoolean(SaleReceiptViewModel.ARG_FROM_COUNTER, false);
-        NavHostFragment.findNavController(this).navigate(R.id.actionTodaySalesToReceipt, args);
+        SafeNavigation.navigate(this, R.id.actionTodaySalesToReceipt, args);
     }
 }

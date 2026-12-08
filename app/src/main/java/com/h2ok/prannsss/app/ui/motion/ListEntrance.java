@@ -3,7 +3,6 @@ package com.h2ok.prannsss.app.ui.motion;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.view.View;
-import android.view.ViewTreeObserver;
 import android.view.animation.Interpolator;
 
 import androidx.annotation.NonNull;
@@ -27,9 +26,7 @@ public final class ListEntrance {
 
     private boolean played;
     @Nullable
-    private RecyclerView pendingList;
-    @Nullable
-    private ViewTreeObserver.OnPreDrawListener pendingListener;
+    private PreDrawWatcher pending;
     private final List<View> animating = new ArrayList<>();
 
     /**
@@ -40,28 +37,24 @@ public final class ListEntrance {
      */
     public void play(@NonNull RecyclerView list) {
         Objects.requireNonNull(list, "list");
-        if (played || pendingListener != null) {
+        if (played || pending != null) {
             return;
         }
         if (!Motion.animationsEnabled(list.getContext())) {
             played = true;
             return;
         }
-        ViewTreeObserver.OnPreDrawListener listener = new ViewTreeObserver.OnPreDrawListener() {
-            @Override
-            public boolean onPreDraw() {
-                if (list.getChildCount() == 0) {
-                    return true;
-                }
-                removePending();
-                played = true;
-                start(list);
-                return true;
+        PreDrawWatcher watcher = new PreDrawWatcher(list, () -> {
+            if (list.getChildCount() == 0) {
+                return false;
             }
-        };
-        pendingList = list;
-        pendingListener = listener;
-        list.getViewTreeObserver().addOnPreDrawListener(listener);
+            pending = null;
+            played = true;
+            start(list);
+            return true;
+        });
+        pending = watcher;
+        watcher.start();
     }
 
     /**
@@ -99,15 +92,10 @@ public final class ListEntrance {
     }
 
     private void removePending() {
-        RecyclerView list = pendingList;
-        ViewTreeObserver.OnPreDrawListener listener = pendingListener;
-        pendingList = null;
-        pendingListener = null;
-        if (list != null && listener != null) {
-            ViewTreeObserver observer = list.getViewTreeObserver();
-            if (observer.isAlive()) {
-                observer.removeOnPreDrawListener(listener);
-            }
+        PreDrawWatcher watcher = pending;
+        pending = null;
+        if (watcher != null) {
+            watcher.stop();
         }
     }
 
