@@ -4,7 +4,7 @@
 **Source:** Canva deck "Water Refilling Station Proposal" (17 slides)
 **Platform:** Android, **Java only** (no Kotlin, no Jetpack Compose)
 **Application ID:** `com.h2ok.prannsss.app`
-**Backend:** Firebase **Spark (no-cost) plan** only: Firebase Authentication (Google sign-in) + Cloud Firestore. No Cloud Functions, no Cloud Storage, no paid services.
+**Backend:** Firebase **Spark (no-cost) plan** only: Firebase Authentication (Google sign-in), Cloud Firestore and Firebase Cloud Messaging (free). No Cloud Functions, no Cloud Storage, no paid services. Since Stage 8d a free Cloudflare Worker (`cloud/pushWorker`, at `h2ok.prannsss.dev`) sends push notifications and Brevo emails (§7).
 **Design target:** Material 3 Expressive look and feel, built with Android Views + Material Components for Android (MDC) 1.14
 **Language:** English only
 
@@ -42,7 +42,7 @@ Ordering, Fetch & Refill (*sundo-hatid*), recurring schedules, order tracking wi
 ### 2.2 Out of scope (v1)
 - **Real online payments.** GCash and Maya are **simulated** (see §4.3, §6.2). No payment gateway, no real money movement.
 - **Email.** No transactional email (no Brevo).
-- **Push notifications while the app is closed.** These need Cloud Functions, which require the paid Blaze plan. Planned for later; v1 uses in-app notifications (§7).
+- ~~Push notifications while the app is closed.~~ Added in Stage 8d without Cloud Functions, through a free Cloudflare Worker (§7).
 - Staff accounts, multiple stations, live rider GPS, iOS/web, non-English UI.
 
 ---
@@ -235,9 +235,9 @@ Station name, contact number, hours, open/closed override, delivery time slots, 
 
 ---
 
-## 7. Notifications (in-app only, Spark plan)
+## 7. Notifications (Spark plan plus a free Worker)
 
-No push notifications in v1. Everything below works on the free Spark plan.
+Everything below is free. Stage 8d added push notifications, the owner's live notification and buyer emails; see `docs/plans/stage8dPushNotifications.md` and `cloud/pushWorker/README.md`.
 
 | Event | Recipient | How |
 |---|---|---|
@@ -249,9 +249,12 @@ No push notifications in v1. Everything below works on the free Spark plan.
 
 - **In-app inbox:** `users/{uid}/notifications/{id}` (title, body, orderId, read, createdAt). The writer of a status change also writes the notification in the same batch. A bell icon with an unread badge sits in the top app bar.
 - **While the app is open or recently backgrounded:** a Firestore snapshot listener on the inbox posts a system notification for each new unread item.
-- **Limitation (accepted):** if the app is fully closed, buyers learn about status changes the next time they open it. Reminders and maintenance alerts still fire because they are scheduled locally.
+- **App closed (Stage 8d):** a Cloudflare Worker checks Firestore every minute (`orders.eventAt` after its cursor in `system/pushCursor`) and sends data-only FCM messages to the phones in `users/{uid}/devices/{deviceId}`: owner new order and buyer-cancelled order; buyer status updates. The buyer's phone shows them as one dismissible order-tracker notification per order with a progress bar. Delay: up to about a minute.
+- **Owner "Station is live":** while the station is open and the owner opened the app that day, a foreground service (`specialUse`) keeps an ongoing notification ("2 new orders · 1 out for delivery") and alerts new orders instantly. It has Stop for today and a Settings switch, Keep station live while open.
+- **Emails (Brevo):** "Your water is on the way" when an order goes out for delivery, and a receipt when a delivery or fetch order is completed. Sent from `noreply@h2ok.prannsss.dev`; each has a switch in Settings › Notifications › Email and in onboarding step 3. Email switches are independent of the push master switch.
+- The in-app switches are mirrored to `users/{uid}.notificationPrefs` so the Worker respects them.
 - Android 13+ `POST_NOTIFICATIONS` permission with a rationale screen. Channels: Orders, Reminders, Stock & maintenance.
-- Upgrade path: on the Blaze plan, add a Cloud Function that sends FCM for each new inbox item. No app redesign needed.
+- Channels add Station live (low importance, ongoing).
 
 ---
 
@@ -451,7 +454,7 @@ A stage is done when it builds, unit tests pass, lint is clean, and it is usable
 | D4/D5 | All prices and fees editable; container sizes can be added. Seed values in §3.2 |
 | D6 | English only |
 | D7 | Application ID `com.h2ok.prannsss.app` |
-| D10 | Notifications: in-app only for v1 (no push) |
+| D10 | Notifications: in-app only for v1 (no push). Superseded in Stage 8d: push through a free Cloudflare Worker, plus Brevo emails |
 | D11 | Payments: simulated GCash/Maya pay sheet, labelled DEMO |
 | D12 | No email (no Brevo) |
 
