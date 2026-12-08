@@ -90,7 +90,7 @@ Security Rules v9 cover devices and prefs: own only, exact keys. Tests are inclu
 | D2 | Buyer tracker | **Push-driven, dismissible, ends after delivery.** No background service on the buyer's phone, which saves battery. |
 | D3 | Which push notifications | Owner: **new order, cancelled by buyer**. Buyer: **accepted, out for delivery, delivered, declined or cancelled by the station, scheduled order booked or skipped**. Low stock and maintenance stay on-device, as they are today. |
 | D4 | Which emails | Buyer: **"On the way"** (with the illustration) and a **delivered receipt**. Owner: **none for now**, because push covers it. A daily summary email could come later. |
-| D5 | Email switches | **On by default**, one per type, in Settings › Notifications › Email. |
+| D5 | Email switches | **On by default**, one per type, in Settings › Notifications › Email. **Also asked at the end of onboarding** (new buyer step 3, "Stay in the loop": an Email notifications switch, on, plus the phone notification permission prompt). |
 | D6 | Google Play | The owner live service needs a foreground-service declaration ("special use") with a short justification when you publish. I'll write it in Stage 9. If Play rejects it, the owner still gets the 1-minute push. |
 
 ---
@@ -113,6 +113,12 @@ Security Rules v9 cover devices and prefs: own only, exact keys. Tests are inclu
 | 4 | Cloudflare Worker: Firestore REST, FCM v1, Brevo emails, cursor, tests, GitHub deploy workflow, setup guide | Sonnet |
 | — | Review, test audit, integrate, gates, previews, APK, PR | Me |
 
+## 7c. Who sets up Cloudflare
+- **You, once (about 10 minutes, with my guide):**
+  - create the free Cloudflare account and a deploy API token, and add the token to GitHub secrets;
+  - enter the Brevo key and the Firebase service-account key as Cloudflare secrets.
+- **Me:** the Worker code, its tests, and a GitHub Actions workflow that deploys it automatically on merge, like the Firestore rules.
+
 ## 8. What I need from you
-- Approve this plan (and D1–D6), or tell me what to change.
+- **Approved 2026-12-08:** D1–D6 as recommended, D5 with the onboarding email step added.
 - Then the one-time setup in §5 when the code is ready. I'll write a step-by-step guide.
