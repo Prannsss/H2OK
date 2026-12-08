@@ -4,7 +4,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModel;
 
 import com.h2ok.prannsss.app.core.AppError;
@@ -22,6 +21,8 @@ import com.h2ok.prannsss.app.domain.report.ReportRange;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.DirtyTracker;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
+import com.h2ok.prannsss.app.ui.common.PausableSource;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 
@@ -42,7 +43,7 @@ import javax.inject.Inject;
  * deletes. Writes need the internet, like the other owner forms.
  */
 @HiltViewModel
-public class ExpensesViewModel extends ViewModel {
+public class ExpensesViewModel extends ViewModel implements ScreenVisibility {
 
     private final ExpenseRepository expenses;
     private final InventoryRepository inventory;
@@ -56,13 +57,11 @@ public class ExpensesViewModel extends ViewModel {
     private final MutableLiveData<ConsumableEvent<ExpenseMessage>> messages = new MutableLiveData<>();
     private final MutableLiveData<ConsumableEvent<ExpenseMessage>> closeSheet = new MutableLiveData<>();
     private final MutableLiveData<ConsumableEvent<ExpenseMessage>> failures = new MutableLiveData<>();
-    private final Observer<Result<List<Expense>>> expensesObserver = this::onExpenses;
-    private final Observer<Result<List<StockMovement>>> stockObserver = this::onStockIns;
+    private final PausableSource<Result<List<Expense>>> expensesSubscription =
+            new PausableSource<>(this::onExpenses);
+    private final PausableSource<Result<List<StockMovement>>> stockSubscription =
+            new PausableSource<>(this::onStockIns);
 
-    @Nullable
-    private LiveData<Result<List<Expense>>> expensesSource;
-    @Nullable
-    private LiveData<Result<List<StockMovement>>> stockSource;
     @Nullable
     private List<Expense> latestExpenses;
     @Nullable
@@ -91,6 +90,18 @@ public class ExpensesViewModel extends ViewModel {
     @Override
     protected void onCleared() {
         detach();
+    }
+
+    @Override
+    public void onScreenShown() {
+        expensesSubscription.resume();
+        stockSubscription.resume();
+    }
+
+    @Override
+    public void onScreenHidden() {
+        expensesSubscription.pause();
+        stockSubscription.pause();
     }
 
     /**
@@ -374,21 +385,13 @@ public class ExpensesViewModel extends ViewModel {
         latestExpenses = null;
         latestStockIns = null;
         ReportRange range = ReportRange.month(selected);
-        expensesSource = expenses.observeExpenses(range);
-        stockSource = inventory.observeStockInsBetween(range.getStart(), range.getEnd());
-        expensesSource.observeForever(expensesObserver);
-        stockSource.observeForever(stockObserver);
+        expensesSubscription.attach(expenses.observeExpenses(range));
+        stockSubscription.attach(inventory.observeStockInsBetween(range.getStart(), range.getEnd()));
     }
 
     private void detach() {
-        if (expensesSource != null) {
-            expensesSource.removeObserver(expensesObserver);
-            expensesSource = null;
-        }
-        if (stockSource != null) {
-            stockSource.removeObserver(stockObserver);
-            stockSource = null;
-        }
+        expensesSubscription.detach();
+        stockSubscription.detach();
     }
 
     private void onExpenses(Result<List<Expense>> result) {

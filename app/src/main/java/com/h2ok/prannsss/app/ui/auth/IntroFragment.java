@@ -9,11 +9,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentAuthIntroBinding;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.components.BounceTouchHelper;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
@@ -75,7 +75,7 @@ public class IntroFragment extends Fragment {
 
     private void finishIntro() {
         viewModel.markSeen();
-        NavHostFragment.findNavController(this).navigate(R.id.action_intro_to_signIn);
+        SafeNavigation.navigate(this, R.id.action_intro_to_signIn);
     }
 
     @Override

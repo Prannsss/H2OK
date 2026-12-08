@@ -14,12 +14,12 @@ import androidx.annotation.StringRes;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentCustomerProfileBinding;
 import com.h2ok.prannsss.app.domain.model.PhoneNumber;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -56,7 +56,7 @@ public class CustomerProfileFragment extends Fragment implements CustomerProfile
         CustomerProfileViewModel viewModel =
                 new ViewModelProvider(this).get(CustomerProfileViewModel.class);
         binding.customerProfileToolbar.setNavigationOnClickListener(
-                v -> NavHostFragment.findNavController(this).navigateUp());
+                v -> SafeNavigation.navigateUp(this));
         CustomerProfileScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);
     }
 
@@ -103,7 +103,7 @@ public class CustomerProfileFragment extends Fragment implements CustomerProfile
         Bundle args = new Bundle();
         args.putString(CustomerLedgerViewModel.ARG_CUSTOMER_ID, customerId);
         args.putBoolean(CustomerLedgerViewModel.ARG_SHOW_GALLONS, gallons);
-        NavHostFragment.findNavController(this).navigate(R.id.actionCustomerProfileToLedger, args);
+        SafeNavigation.navigate(this, R.id.actionCustomerProfileToLedger, args);
     }
 
     @Override
@@ -127,7 +127,7 @@ public class CustomerProfileFragment extends Fragment implements CustomerProfile
         Bundle args = new Bundle();
         args.putString(ARG_ORDER_ID, orderId);
         args.putBoolean(ARG_FROM_COUNTER, false);
-        NavHostFragment.findNavController(this).navigate(R.id.actionGlobalSaleReceipt, args);
+        SafeNavigation.navigate(this, R.id.actionGlobalSaleReceipt, args);
     }
 
     /**
@@ -140,7 +140,7 @@ public class CustomerProfileFragment extends Fragment implements CustomerProfile
     public void openOrder(@NonNull String orderId) {
         Bundle args = new Bundle();
         args.putString(ARG_ORDER_ID, orderId);
-        NavHostFragment.findNavController(this).navigate(R.id.actionGlobalOwnerOrderDetail, args);
+        SafeNavigation.navigate(this, R.id.actionGlobalOwnerOrderDetail, args);
     }
 
     private void start(Intent intent) {

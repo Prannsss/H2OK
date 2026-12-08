@@ -23,7 +23,6 @@
     <string name="buyer_credit_utang_empty">No utang yet.</string>
     <string name="buyer_credit_gallons_empty">No station gallons borrowed yet.</string>
     <string name="buyer_credit_history_not_ready">We could not load your history. Check your connection and try again.</string>
-    <string name="buyer_credit_history_retry">Try again</string>
     <string name="buyer_credit_row_charge">Utang sale</string>
     <string name="buyer_credit_row_payment">Payment</string>
     <string name="buyer_credit_row_payment_method">Payment · %1$s</string>
@@ -38,8 +37,6 @@
     </plurals>
     <string name="buyer_credit_row_deposit_paid">Deposit %1$s</string>
     <string name="buyer_credit_row_deposit_refunded">Deposit back %1$s</string>
-    <string name="buyer_credit_row_charge_value">+%1$s</string>
-    <string name="buyer_credit_row_payment_value">-%1$s</string>
     <string name="buyer_credit_balance_summary_owed">You owe %1$s</string>
     <string name="buyer_credit_gallons_summary_held">%1$d gallons held, %2$s deposit</string>
 

@@ -9,13 +9,14 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerMaintenanceBinding;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import com.h2ok.prannsss.app.ui.motion.Haptics;
+import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
 
 import javax.inject.Inject;
 
@@ -48,8 +49,9 @@ public class MaintenanceFragment extends Fragment implements MaintenanceScreen.H
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         MaintenanceViewModel viewModel = new ViewModelProvider(this).get(MaintenanceViewModel.class);
+        ScreenVisibility.bind(getViewLifecycleOwner(), viewModel);
         binding.maintenanceToolbar.setNavigationOnClickListener(
-                v -> NavHostFragment.findNavController(this).navigateUp());
+                v -> SafeNavigation.navigateUp(this));
         MaintenanceScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);
     }
 

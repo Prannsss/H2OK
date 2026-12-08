@@ -4,6 +4,10 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.coordinatorlayout.widget.CoordinatorLayout;
+import androidx.recyclerview.widget.RecyclerView;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -32,7 +36,58 @@ public final class PreviewRenderer {
         view.measure(View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
+        RecyclerView list = scrollingList(view);
+        if (list != null) {
+            fitToList(view, list);
+        }
         return render(view, view.getMeasuredWidth(), view.getMeasuredHeight(), backgroundColor, name);
+    }
+
+    /** Tall enough for any preview list; the picture is cut back to the list's real length. */
+    private static final int TALL_PX = 20_000;
+
+    /**
+     * A list that scrolls with an app bar (a RecyclerView inside a CoordinatorLayout) fills the
+     * height it is given instead of growing with its rows, so the preview is made as tall as the
+     * rows need: lay everything out in a very tall frame, find where the last row ends, and lay
+     * out again at that height.
+     */
+    private static void fitToList(View root, RecyclerView list) {
+        int width = root.getMeasuredWidth();
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(TALL_PX, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, width, TALL_PX);
+        int rowsEnd = list.getPaddingTop();
+        int count = list.getChildCount();
+        if (count > 0) {
+            rowsEnd = list.getChildAt(count - 1).getBottom();
+        }
+        int contentHeight = rowsEnd + list.getPaddingBottom();
+        int absTop = 0;
+        for (View v = list; v != root; v = (View) v.getParent()) {
+            absTop += v.getTop();
+        }
+        int below = Math.max(0, TALL_PX - absTop - list.getHeight());
+        int height = absTop + contentHeight + below;
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, width, height);
+    }
+
+    private static RecyclerView scrollingList(View view) {
+        if (view instanceof RecyclerView && view.getParent() instanceof CoordinatorLayout) {
+            return (RecyclerView) view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                RecyclerView found = scrollingList(group.getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     /** Draws {@code view} at its current size. */

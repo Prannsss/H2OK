@@ -24,6 +24,27 @@ public class AndroidRegexGuardTest {
     private static final String[] FORBIDDEN = {
         "(?U)",
         "UNICODE_CHARACTER_CLASS",
+        // Android's regex engine throws for the flag itself.
+        "CANON_EQ",
+        // ICU has no java* property names: \\p{javaLowerCase}, \\p{javaLetter} ... fail to compile.
+        "\\\\p{java",
+        "\\\\P{java",
+        // Java's \\p{IsAlphabetic} and \\p{InGreek} spellings differ from ICU's; use a loop or Character.
+        "\\\\p{Is",
+        "\\\\P{Is",
+        "\\\\p{In",
+        "\\\\P{In",
+        // Escapes Java accepts but ICU on phones reads differently or rejects.
+        "\\\\h",
+        "\\\\H",
+        "\\\\v",
+        "\\\\R",
+        "\\\\X",
+        // Lookbehind: ICU needs a bounded length and Java's rules differ.
+        "(?<=",
+        "(?<!",
+        // Java's class intersection [a-z&&[^aeiou]] is [[a-z]&[^aeiou]] in ICU.
+        "&&[",
     };
 
     @Test

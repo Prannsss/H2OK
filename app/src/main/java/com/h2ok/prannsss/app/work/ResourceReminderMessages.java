@@ -61,13 +61,14 @@ public final class ResourceReminderMessages implements ReminderMessages {
      */
     @NonNull
     static String clockWindow(@NonNull String window) {
-        String[] parts = Objects.requireNonNull(window, "window").split(RANGE_DASH);
-        if (parts.length != 2) {
+        Objects.requireNonNull(window, "window");
+        int dash = window.indexOf(RANGE_DASH);
+        if (dash < 0 || window.indexOf(RANGE_DASH, dash + 1) >= 0) {
             return window;
         }
         try {
-            return LocalTime.parse(parts[0].trim(), PLAIN_TIME).format(CLOCK_TIME) + RANGE_DASH
-                    + LocalTime.parse(parts[1].trim(), PLAIN_TIME).format(CLOCK_TIME);
+            return LocalTime.parse(window.substring(0, dash).trim(), PLAIN_TIME).format(CLOCK_TIME) + RANGE_DASH
+                    + LocalTime.parse(window.substring(dash + 1).trim(), PLAIN_TIME).format(CLOCK_TIME);
         } catch (DateTimeParseException e) {
             return window;
         }

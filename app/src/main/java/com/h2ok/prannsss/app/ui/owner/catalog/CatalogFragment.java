@@ -10,11 +10,11 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentCatalogBinding;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -49,7 +49,7 @@ public class CatalogFragment extends Fragment
         CatalogViewModel viewModel = new ViewModelProvider(this).get(CatalogViewModel.class);
         FeesViewModel feesViewModel = new ViewModelProvider(this).get(FeesViewModel.class);
         binding.catalogToolbar.setNavigationOnClickListener(
-                v -> NavHostFragment.findNavController(this).navigateUp());
+                v -> SafeNavigation.navigateUp(this));
         CatalogScreen.bind(binding, viewModel, feesViewModel, getViewLifecycleOwner(), this);
         getParentFragmentManager().setFragmentResultListener(RecipeEditorFragment.RESULT_SAVED,
                 getViewLifecycleOwner(), (key, result) -> showMessage(R.string.catalog_saved));
@@ -93,7 +93,7 @@ public class CatalogFragment extends Fragment
     @Override
     public void openRecipe(@NonNull RecipeTargetKind kind, @NonNull String primaryId,
             @Nullable String secondaryId) {
-        NavHostFragment.findNavController(this).navigate(R.id.actionCatalogToRecipeEditor,
+        SafeNavigation.navigate(this, R.id.actionCatalogToRecipeEditor,
                 RecipeEditorFragment.args(kind, primaryId, secondaryId));
     }
 }

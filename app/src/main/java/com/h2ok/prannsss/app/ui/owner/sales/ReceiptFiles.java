@@ -18,7 +18,6 @@ public final class ReceiptFiles {
 
     private static final String PREFIX = "receipt-";
     private static final String EXTENSION = ".png";
-    private static final String UNSAFE = "[^A-Za-z0-9-]";
 
     private final File directory;
     private final int keep;
@@ -46,7 +45,12 @@ public final class ReceiptFiles {
     @NonNull
     public static String fileName(@NonNull String orderNumber) {
         Objects.requireNonNull(orderNumber, "orderNumber");
-        String safe = orderNumber.replaceAll(UNSAFE, "_");
+        StringBuilder safe = new StringBuilder(orderNumber.length());
+        for (int i = 0; i < orderNumber.length(); i++) {
+            char c = orderNumber.charAt(i);
+            boolean allowed = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
+            safe.append(allowed ? c : '_');
+        }
         return PREFIX + safe + EXTENSION;
     }
 

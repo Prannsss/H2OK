@@ -13,8 +13,8 @@ public final class PhoneNumber {
 
     private static final String COUNTRY_CODE = "63";
     private static final int NATIONAL_LENGTH = 10;
-    private static final Pattern MOBILE_NATIONAL = Pattern.compile("9\\d{9}");
-    private static final Pattern SEPARATORS = Pattern.compile("[\\s\\-().]");
+    private static final Pattern MOBILE_NATIONAL = Pattern.compile("9[0-9]{9}");
+    private static final String SEPARATORS = "-().";
 
     private final String national;
 
@@ -52,13 +52,25 @@ public final class PhoneNumber {
         return toNational(input.trim()) != null;
     }
 
+    /** Drops spaces, dashes, dots and brackets (a loop, not a regex: Android's regex engine differs from the JVM's). */
+    private static String withoutSeparators(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (!Character.isWhitespace(c) && SEPARATORS.indexOf(c) < 0) {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+
     private static String toNational(String text) {
         if (text.isEmpty()) {
             return null;
         }
         boolean plus = text.startsWith("+");
         String body = plus ? text.substring(1) : text;
-        String digits = SEPARATORS.matcher(body).replaceAll("");
+        String digits = withoutSeparators(body);
         if (plus) {
             if (!digits.startsWith(COUNTRY_CODE)) {
                 return null;

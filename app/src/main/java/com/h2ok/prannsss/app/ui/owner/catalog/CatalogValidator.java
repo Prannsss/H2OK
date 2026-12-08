@@ -16,7 +16,7 @@ public final class CatalogValidator {
     /** Longest accepted name or short name. */
     public static final int MAX_NAME_LENGTH = 40;
 
-    private static final Pattern TOO_MANY_DECIMALS = Pattern.compile("-?\\d+\\.\\d{4,}");
+    private static final Pattern TOO_MANY_DECIMALS = Pattern.compile("-?[0-9]+\\.[0-9]{4,}");
 
     private CatalogValidator() {
     }

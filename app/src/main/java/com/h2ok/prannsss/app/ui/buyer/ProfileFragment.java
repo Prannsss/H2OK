@@ -10,7 +10,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.material.snackbar.Snackbar;
@@ -22,6 +21,7 @@ import com.h2ok.prannsss.app.domain.model.UserProfile;
 import com.h2ok.prannsss.app.ui.LauncherActivity;
 import com.h2ok.prannsss.app.ui.buyer.credit.BuyerCreditViewModel;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.common.UiState;
 import com.h2ok.prannsss.app.ui.common.settings.VibrationRow;
 import com.h2ok.prannsss.app.ui.common.settings.VibrationViewModel;
@@ -92,11 +92,9 @@ public class ProfileFragment extends Fragment {
         binding.profileGallonsCard.setOnClickListener(v -> openCreditHistory());
         binding.profileAddAddress.setOnClickListener(v -> showAddressSheet(null));
         binding.profileAppearanceRow.setOnClickListener(v ->
-                NavHostFragment.findNavController(this)
-                        .navigate(R.id.actionBuyerProfileToAppearance));
+                SafeNavigation.navigate(this, R.id.actionBuyerProfileToAppearance));
         binding.profileNotificationsRow.setOnClickListener(v ->
-                NavHostFragment.findNavController(this)
-                        .navigate(R.id.actionBuyerProfileToNotifications));
+                SafeNavigation.navigate(this, R.id.actionBuyerProfileToNotifications));
         VibrationRow.bind(binding.profileVibrationRow,
                 new ViewModelProvider(this).get(VibrationViewModel.class), getViewLifecycleOwner());
         binding.profileSignOut.setOnClickListener(v -> confirmSignOut());
@@ -108,7 +106,7 @@ public class ProfileFragment extends Fragment {
      * Opens the read-only utang and gallons history.
      */
     void openCreditHistory() {
-        NavHostFragment.findNavController(this).navigate(R.id.actionGlobalCreditHistory);
+        SafeNavigation.navigate(this, R.id.actionGlobalCreditHistory);
     }
 
     private void observeViewModel() {

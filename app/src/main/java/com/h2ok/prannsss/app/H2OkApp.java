@@ -54,6 +54,10 @@ public class H2OkApp extends Application implements Configuration.Provider {
 
     @Override
     public void onCreate() {
+        if (BuildConfig.DEBUG) {
+            // Logging only: shows main-thread disk and network work and leaks in the debug build.
+            DebugStrictMode.enable();
+        }
         super.onCreate();
         themeApplier.start(this);
         NotificationChannels.createAll(this);

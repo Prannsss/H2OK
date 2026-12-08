@@ -35,7 +35,6 @@
     <string name="buyer_inbox_empty_title">No notifications yet</string>
     <string name="buyer_inbox_empty_body">When the station answers your order, you will see it here.</string>
     <string name="buyer_inbox_unread_description">Unread</string>
-    <string name="buyer_inbox_open_failed">Couldn\'t update that notification. Please try again.</string>
     <string name="buyer_inbox_back">Back</string>
 
     <!-- Relative time in the inbox -->

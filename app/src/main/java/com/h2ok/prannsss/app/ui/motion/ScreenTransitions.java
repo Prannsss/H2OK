@@ -16,6 +16,8 @@ import java.util.Objects;
 /**
  * Sets the Material transitions of a Fragment. Call once from {@code onCreate}, before the view
  * exists. Detail screens use a short shared axis (slide a few dp and fade); tabs fade through.
+ * A tab switch, from wherever the user is, fades through on both sides (see
+ * {@link #forTabSwitch}).
  */
 public final class ScreenTransitions {
 
@@ -49,6 +51,32 @@ public final class ScreenTransitions {
         fragment.setReturnTransition(fadeThrough(context));
         fragment.setExitTransition(fadeThrough(context));
         fragment.setReenterTransition(fadeThrough(context));
+    }
+
+    /**
+     * A short fade through on all four transitions of a screen, used while the user switches
+     * between bottom navigation tabs. Both the screen that leaves and the one that arrives get
+     * it, so a tab switch is one cheap fade instead of a slide on one side and a fade on the
+     * other. See {@link TabSwitchTransitions}.
+     *
+     * @param fragment a fragment that is already attached to its host
+     */
+    public static void forTabSwitch(@NonNull Fragment fragment) {
+        Objects.requireNonNull(fragment, "fragment");
+        Context context = fragment.requireContext();
+        fragment.setEnterTransition(tabSwitch(context));
+        fragment.setReturnTransition(tabSwitch(context));
+        fragment.setExitTransition(tabSwitch(context));
+        fragment.setReenterTransition(tabSwitch(context));
+    }
+
+    @NonNull
+    private static MaterialFadeThrough tabSwitch(@NonNull Context context) {
+        MaterialFadeThrough transition = new MaterialFadeThrough();
+        transition.setDuration(Motion.duration(context,
+                com.google.android.material.R.attr.motionDurationShort4,
+                context.getResources().getInteger(R.integer.motion_tab_switch_duration)));
+        return transition;
     }
 
     @NonNull

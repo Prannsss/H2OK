@@ -72,7 +72,6 @@
     <string name="counter_utang_would_be">After this sale</string>
     <string name="counter_utang_credit_off">%1$s\'s credit is turned off. Choose someone else.</string>
     <string name="counter_utang_over_limit">This sale is %2$s over %1$s\'s credit limit. Choose someone else or take items off the cart.</string>
-    <string name="counter_utang_pick_hint">Pick who is paying later.</string>
     <string name="counter_charge_action">Charge</string>
     <string name="counter_charge_amount">Charge %1$s</string>
     <string name="counter_saving_description">Saving the sale</string>
@@ -105,7 +104,6 @@
     <string name="counter_picker_credit_off">Credit off</string>
     <string name="counter_picker_row_description">%1$s, %2$s</string>
     <string name="counter_picker_loading_description">Loading the customers</string>
-    <string name="counter_picker_close_description">Close</string>
 
     <!-- New customer form -->
     <string name="counter_new_title">New customer</string>

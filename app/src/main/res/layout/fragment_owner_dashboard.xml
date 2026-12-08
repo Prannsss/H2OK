@@ -15,13 +15,27 @@
         android:paddingEnd="@dimen/screen_margin"
         android:paddingBottom="@dimen/space_xxl">
 
-        <TextView
-            android:id="@+id/dashboardGreeting"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:accessibilityHeading="true"
-            android:textAppearance="@style/TextAppearance.H2OK.HeadlineMedium.Emphasized"
-            android:textColor="?attr/colorOnSurface" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/dashboardGreeting"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:accessibilityHeading="true"
+                android:textAppearance="@style/TextAppearance.H2OK.HeadlineMedium.Emphasized"
+                android:textColor="?attr/colorOnSurface" />
+
+            <com.h2ok.prannsss.app.ui.components.BellButton
+                android:id="@+id/dashboardBell"
+                android:layout_width="@dimen/touch_target_min"
+                android:layout_height="@dimen/touch_target_min"
+                android:layout_marginStart="@dimen/space_sm" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/dashboardDate"

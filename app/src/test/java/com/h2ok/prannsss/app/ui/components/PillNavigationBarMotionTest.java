@@ -210,4 +210,49 @@ public class PillNavigationBarMotionTest {
         assertEquals(0f, bar.getActiveIndicatorView().getTranslationX(), 0f);
         advance(SETTLE_MS);
     }
+
+    @Test
+    public void anIdleFrameDoesNoLayoutWork() {
+        start(1f);
+        advance(SETTLE_MS);
+        int passes = bar.getIndicatorLayoutPasses();
+        int visibility = bar.getActiveIndicatorView().getVisibility();
+        float left = bar.getIndicatorVisualLeft();
+
+        for (int i = 0; i < 30; i++) {
+            bar.getViewTreeObserver().dispatchOnPreDraw();
+            advance(FRAME_MS);
+        }
+
+        assertEquals("frames with nothing changed must not lay the indicator out again", passes,
+                bar.getIndicatorLayoutPasses());
+        assertEquals(visibility, bar.getActiveIndicatorView().getVisibility());
+        assertEquals(left, bar.getIndicatorVisualLeft(), 0f);
+        assertTrue("no layout may be requested by an idle frame", !bar.isLayoutRequested());
+    }
+
+    @Test
+    public void aNewSelectionStillMovesTheIndicatorAfterIdleFrames() {
+        start(0f);
+        advance(FRAME_MS * 10);
+        int passes = bar.getIndicatorLayoutPasses();
+        bar.getNavigationView().setSelectedItemId(R.id.navOwnerCustomers);
+        advance(FRAME_MS * 4);
+        assertTrue("selection change is noticed on the next frame",
+                bar.getIndicatorLayoutPasses() > passes);
+        assertEquals(selectedItemLeft(), bar.getIndicatorVisualLeft(), TOLERANCE_PX);
+    }
+
+    @Test
+    public void restingStyleChangesDoNotRequestLayoutEveryFrame() {
+        start(1f);
+        advance(SETTLE_MS);
+        ViewGroup.MarginLayoutParams params =
+                (ViewGroup.MarginLayoutParams) bar.getLayoutParams();
+        int bottom = params.bottomMargin;
+        bar.setBottomSystemInset(0);
+        bar.setBottomSystemInset(0);
+        assertEquals(bottom, params.bottomMargin);
+        assertTrue(!bar.isLayoutRequested());
+    }
 }

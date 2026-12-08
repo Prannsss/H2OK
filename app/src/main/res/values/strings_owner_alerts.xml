@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dashboard bell -->
+    <string name="owner_alerts_bell_description">Alerts</string>
+    <plurals name="owner_alerts_bell_description_count">
+        <item quantity="one">Alerts, %d needs attention</item>
+        <item quantity="other">Alerts, %d need attention</item>
+    </plurals>
+
+    <!-- Alerts screen -->
+    <string name="owner_alerts_title">Alerts</string>
+    <string name="owner_alerts_back">Back</string>
+    <string name="owner_alerts_loading">Loading alerts</string>
+    <string name="owner_alerts_empty_title">You\'re all caught up</string>
+    <string name="owner_alerts_empty_body">New orders, low stock and maintenance that is due will show up here.</string>
+
+    <!-- Section headers -->
+    <string name="owner_alerts_section_new_orders">New orders waiting</string>
+    <string name="owner_alerts_section_cancelled">Cancelled today</string>
+    <string name="owner_alerts_section_low_stock">Low stock</string>
+    <string name="owner_alerts_section_maintenance">Maintenance due</string>
+
+    <!-- Rows -->
+    <string name="owner_alerts_order_title">%1$s · %2$s</string>
+    <string name="owner_alerts_customer_fallback">Customer</string>
+    <string name="owner_alerts_cancelled_subtitle">Cancelled by the buyer · %1$s</string>
+    <string name="owner_alerts_stock_title">%1$s</string>
+    <string name="owner_alerts_stock_subtitle">%1$s left · reorder at %2$s</string>
+    <string name="owner_alerts_due_today">Due today</string>
+    <plurals name="owner_alerts_due_in_days">
+        <item quantity="one">Due in %d day</item>
+        <item quantity="other">Due in %d days</item>
+    </plurals>
+    <plurals name="owner_alerts_overdue_days">
+        <item quantity="one">Overdue by %d day</item>
+        <item quantity="other">Overdue by %d days</item>
+    </plurals>
+    <string name="owner_alerts_row_description">%1$s. %2$s</string>
+</resources>

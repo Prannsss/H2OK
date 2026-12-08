@@ -4,7 +4,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModel;
 
 import com.h2ok.prannsss.app.core.AppError;
@@ -24,6 +23,8 @@ import com.h2ok.prannsss.app.domain.model.StationSettings;
 import com.h2ok.prannsss.app.domain.model.WaterType;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
+import com.h2ok.prannsss.app.ui.common.PausableSource;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 
@@ -40,7 +41,7 @@ import javax.inject.Inject;
  * cart being filled. Paying is the job of {@link PaymentViewModel}.
  */
 @HiltViewModel
-public class CounterViewModel extends ViewModel {
+public class CounterViewModel extends ViewModel implements ScreenVisibility {
 
     /** The most units of one product the cart accepts. */
     public static final int MAX_PER_LINE = 99;
@@ -53,8 +54,10 @@ public class CounterViewModel extends ViewModel {
             new MutableLiveData<>(UiState.loading(null));
     private final MutableLiveData<CartSummary> summary = new MutableLiveData<>(CartSummary.empty());
     private final MutableLiveData<ConsumableEvent<CounterMessage>> messages = new MutableLiveData<>();
-    private final Observer<Result<Catalog>> catalogObserver = this::onCatalog;
-    private final Observer<Result<StationSettings>> settingsObserver = this::onSettings;
+    private final PausableSource<Result<Catalog>> catalogSubscription =
+            new PausableSource<>(this::onCatalog);
+    private final PausableSource<Result<StationSettings>> settingsSubscription =
+            new PausableSource<>(this::onSettings);
     private final Map<String, CounterTile> tilesById = new LinkedHashMap<>();
 
     private Cart cart = Cart.empty();
@@ -81,14 +84,26 @@ public class CounterViewModel extends ViewModel {
         this.catalogSource = catalogRepository.observeCatalog();
         this.settingsSource = Objects.requireNonNull(stationRepository, "stationRepository")
                 .observeSettings();
-        settingsSource.observeForever(settingsObserver);
-        catalogSource.observeForever(catalogObserver);
+        settingsSubscription.attach(settingsSource);
+        catalogSubscription.attach(catalogSource);
     }
 
     @Override
     protected void onCleared() {
-        catalogSource.removeObserver(catalogObserver);
-        settingsSource.removeObserver(settingsObserver);
+        catalogSubscription.detach();
+        settingsSubscription.detach();
+    }
+
+    @Override
+    public void onScreenShown() {
+        settingsSubscription.resume();
+        catalogSubscription.resume();
+    }
+
+    @Override
+    public void onScreenHidden() {
+        catalogSubscription.pause();
+        settingsSubscription.pause();
     }
 
     /** Returns the product tiles: loading, failed, or the offered products (maybe none). */

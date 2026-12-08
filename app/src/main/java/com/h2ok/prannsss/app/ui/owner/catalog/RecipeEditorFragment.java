@@ -10,10 +10,10 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.databinding.FragmentCatalogRecipeEditorBinding;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.components.ScreenDiscardGuard;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
@@ -91,6 +91,6 @@ public class RecipeEditorFragment extends Fragment implements RecipeEditorScreen
     @Override
     public void closeSaved() {
         getParentFragmentManager().setFragmentResult(RESULT_SAVED, new Bundle());
-        NavHostFragment.findNavController(this).navigateUp();
+        SafeNavigation.navigateUp(this);
     }
 }

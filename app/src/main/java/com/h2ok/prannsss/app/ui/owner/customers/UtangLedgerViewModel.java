@@ -3,13 +3,14 @@ package com.h2ok.prannsss.app.ui.owner.customers;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModel;
 
 import com.h2ok.prannsss.app.core.Result;
 import com.h2ok.prannsss.app.data.repo.CustomerRepository;
 import com.h2ok.prannsss.app.domain.model.Customer;
 import com.h2ok.prannsss.app.ui.common.UiState;
+import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
+import com.h2ok.prannsss.app.ui.common.PausableSource;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 
@@ -22,15 +23,14 @@ import javax.inject.Inject;
 
 /** State of the Utang ledger: who owes, the largest balance first, and the total. */
 @HiltViewModel
-public class UtangLedgerViewModel extends ViewModel {
+public class UtangLedgerViewModel extends ViewModel implements ScreenVisibility {
 
     private final CustomerRepository customers;
     private final Clock clock;
     private final MutableLiveData<UiState<CustomersContent>> content =
             new MutableLiveData<>(UiState.loading(null));
-    private final Observer<Result<List<Customer>>> observer = this::onCustomers;
-
-    private LiveData<Result<List<Customer>>> source;
+    private final PausableSource<Result<List<Customer>>> subscription =
+            new PausableSource<>(this::onCustomers);
 
     /**
      * Creates the view model and starts observing the customers.
@@ -47,7 +47,17 @@ public class UtangLedgerViewModel extends ViewModel {
 
     @Override
     protected void onCleared() {
-        source.removeObserver(observer);
+        subscription.detach();
+    }
+
+    @Override
+    public void onScreenShown() {
+        subscription.resume();
+    }
+
+    @Override
+    public void onScreenHidden() {
+        subscription.pause();
     }
 
     /** Returns the loading, failed or loaded ledger. */
@@ -66,13 +76,12 @@ public class UtangLedgerViewModel extends ViewModel {
     public void retry() {
         UiState<CustomersContent> state = content.getValue();
         content.setValue(UiState.loading(state == null ? null : state.getData()));
-        source.removeObserver(observer);
+        subscription.detach();
         attach();
     }
 
     private void attach() {
-        source = customers.observeCustomers();
-        source.observeForever(observer);
+        subscription.attach(customers.observeCustomers());
     }
 
     private void onCustomers(Result<List<Customer>> result) {

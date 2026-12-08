@@ -9,12 +9,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentAuthSignInBinding;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.ErrorMessages;
+import com.h2ok.prannsss.app.ui.common.SafeNavigation;
 import com.h2ok.prannsss.app.ui.common.UiState;
 import com.h2ok.prannsss.app.ui.components.BounceTouchHelper;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
@@ -74,7 +74,7 @@ public class SignInFragment extends Fragment {
             return;
         }
         if (destination == AuthDestination.ONBOARDING) {
-            NavHostFragment.findNavController(this).navigate(R.id.action_signIn_to_onboarding);
+            SafeNavigation.navigate(this, R.id.action_signIn_to_onboarding);
         } else {
             AuthRouter.launch(requireContext(), destination);
             requireActivity().finish();
