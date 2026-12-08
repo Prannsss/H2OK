@@ -90,6 +90,72 @@
                 app:rowSummary="@string/notifications_delivery_reminders_summary"
                 app:rowTitle="@string/notifications_delivery_reminders_title" />
 
+            <!-- Owner only: the "Station is live" service -->
+            <LinearLayout
+                android:id="@+id/notificationLiveGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xl"
+                    android:layout_marginBottom="@dimen/space_md"
+                    android:text="@string/notifications_section_station"
+                    android:textAppearance="@style/TextAppearance.H2OK.TitleMedium.Emphasized"
+                    android:textColor="?attr/colorPrimary" />
+
+                <com.h2ok.prannsss.app.ui.components.SwitchRowView
+                    android:id="@+id/notificationLiveRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowSummary="@string/notifications_live_summary"
+                    app:rowTitle="@string/notifications_live_title" />
+            </LinearLayout>
+
+            <!-- Buyer only: email switches, independent of the master switch -->
+            <LinearLayout
+                android:id="@+id/notificationEmailGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xl"
+                    android:text="@string/notifications_section_email"
+                    android:textAppearance="@style/TextAppearance.H2OK.TitleMedium.Emphasized"
+                    android:textColor="?attr/colorPrimary" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:layout_marginBottom="@dimen/space_md"
+                    android:text="@string/notifications_email_helper"
+                    android:textAppearance="@style/TextAppearance.H2OK.BodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <com.h2ok.prannsss.app.ui.components.SwitchRowView
+                    android:id="@+id/notificationEmailOnTheWayRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/space_md"
+                    app:rowSummary="@string/notifications_email_on_the_way_summary"
+                    app:rowTitle="@string/notifications_email_on_the_way_title" />
+
+                <com.h2ok.prannsss.app.ui.components.SwitchRowView
+                    android:id="@+id/notificationEmailDeliveredRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowSummary="@string/notifications_email_delivered_summary"
+                    app:rowTitle="@string/notifications_email_delivered_title" />
+            </LinearLayout>
+
             <com.h2ok.prannsss.app.ui.components.SettingsRowView
                 android:id="@+id/notificationSystemRow"
                 android:layout_width="match_parent"

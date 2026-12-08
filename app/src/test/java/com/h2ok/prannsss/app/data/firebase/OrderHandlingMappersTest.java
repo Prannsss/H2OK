@@ -74,7 +74,9 @@ public class OrderHandlingMappersTest {
         Order declined = delivery(OrderStatus.PENDING).declined(DeclineReason.OUT_OF_STOCK, "", AT);
         Map<String, Object> fields = OrderMapper.declineFields(declined);
 
-        assertEquals(3, fields.size());
+        // Stage 8d: status, history, reason and eventAt.
+        assertEquals(4, fields.size());
+        assertTrue(fields.containsKey("eventAt"));
         assertEquals("DECLINED", fields.get("status"));
         assertEquals(declined.getStatusHistory().size(), ((List<?>) fields.get("statusHistory")).size());
         assertTrue(OrderMapper.declineFields(delivery(OrderStatus.PENDING)).isEmpty());
@@ -111,7 +113,9 @@ public class OrderHandlingMappersTest {
         Order accepted = delivery(OrderStatus.PENDING).advanced(OrderStatus.ACCEPTED, AT);
         Map<String, Object> fields = OrderMapper.advanceFields(accepted);
 
-        assertEquals(2, fields.size());
+        // Stage 8d: status, history and eventAt.
+        assertEquals(3, fields.size());
+        assertTrue(fields.containsKey("eventAt"));
         assertEquals("ACCEPTED", fields.get("status"));
         assertEquals(accepted.getStatusHistory().size(), ((List<?>) fields.get("statusHistory")).size());
         assertEquals(delivery(OrderStatus.PENDING).getStatusHistory().size() + 1,
@@ -120,7 +124,7 @@ public class OrderHandlingMappersTest {
         Order out = delivery(OrderStatus.PREPARING).withRiderNote("Kuya Jun")
                 .advanced(OrderStatus.OUT_FOR_DELIVERY, AT);
         Map<String, Object> outFields = OrderMapper.advanceFields(out);
-        assertEquals(3, outFields.size());
+        assertEquals(4, outFields.size());
         assertEquals("Kuya Jun", outFields.get("riderNote"));
     }
 
@@ -136,9 +140,10 @@ public class OrderHandlingMappersTest {
         assertEquals(out.getTotalCentavos() + 500, fields.get("cashReceived"));
         assertEquals(500L, fields.get("change"));
         assertTrue(fields.get("stockUsed") instanceof Map);
-        // Stage 8: completion also writes completedAt (the 8th field).
+        // Stage 8: completion also writes completedAt; Stage 8d adds eventAt (the 9th field).
         assertEquals(AT_TS, fields.get("completedAt"));
-        assertEquals(8, fields.size());
+        assertTrue(fields.containsKey("eventAt"));
+        assertEquals(9, fields.size());
     }
 
     @Test

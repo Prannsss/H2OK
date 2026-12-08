@@ -61,7 +61,7 @@ public class ProfileViewModelTest {
         addresses = new FakeAddressRepository();
         tokens = new FakeGoogleIdTokenProvider();
         network = new FakeNetworkStatus();
-        viewModel = new ProfileViewModel(auth, users, addresses, tokens, network);
+        viewModel = new ProfileViewModel(auth, users, addresses, tokens, network, Runnable::run);
         Observer<UiState<UserProfile>> profileObserver = state -> profileState = state;
         viewModel.getProfileState().observeForever(profileObserver);
         Observer<UiState<List<Address>>> addressObserver = state -> addressState = state;
@@ -98,7 +98,7 @@ public class ProfileViewModelTest {
     @Test
     public void signedOutUserSeesNotSignedInError() {
         FakeAuthRepository signedOut = new FakeAuthRepository();
-        ProfileViewModel vm = new ProfileViewModel(signedOut, users, addresses, tokens, network);
+        ProfileViewModel vm = new ProfileViewModel(signedOut, users, addresses, tokens, network, Runnable::run);
         List<UiState<UserProfile>> seen = new ArrayList<>();
         vm.getProfileState().observeForever(seen::add);
         assertEquals(AppError.Kind.NOT_SIGNED_IN, seen.get(seen.size() - 1).getError().getKind());
@@ -208,6 +208,28 @@ public class ProfileViewModelTest {
         assertEquals(1, auth.getDeleteCount());
         assertEquals(ProfileEvent.ACCOUNT_DELETED, events.get(0));
         assertEquals(Boolean.FALSE, viewModel.getBusy().getValue());
+    }
+
+    @Test
+    public void deleteAccountRemovesThePushRegistrationBeforeDeletingOnlyAfterReauthentication() {
+        List<String> order = new ArrayList<>();
+        ProfileViewModel vm = new ProfileViewModel(auth, users, addresses, tokens, network,
+                proceed -> {
+                    order.add("push:" + auth.getDeleteCount());
+                    proceed.run();
+                });
+        vm.deleteAccount(context);
+        assertEquals(List.of("push:0"), order);
+        assertEquals(1, auth.getDeleteCount());
+
+        tokens.setError(AppError.of(AppError.Kind.CANCELLED, "cancelled"));
+        ProfileViewModel cancelled = new ProfileViewModel(auth, users, addresses, tokens, network,
+                proceed -> {
+                    order.add("unexpected");
+                    proceed.run();
+                });
+        cancelled.deleteAccount(context);
+        assertEquals(List.of("push:0"), order);
     }
 
     @Test

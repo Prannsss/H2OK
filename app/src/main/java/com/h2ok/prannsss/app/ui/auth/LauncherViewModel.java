@@ -1,5 +1,7 @@
 package com.h2ok.prannsss.app.ui.auth;
 
+import java.util.Objects;
+import com.h2ok.prannsss.app.notifications.push.PushSignOutStep;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
@@ -24,6 +26,7 @@ public class LauncherViewModel extends ViewModel {
     private final AuthRepository authRepository;
     private final UserRepository userRepository;
     private final IntroSeenStore introSeenStore;
+    private final PushSignOutStep pushSignOut;
     private final MediatorLiveData<UiState<AuthDestination>> state = new MediatorLiveData<>();
     @Nullable private LiveData<Result<UserProfile>> profileSource;
 
@@ -33,10 +36,13 @@ public class LauncherViewModel extends ViewModel {
      * @param authRepository sign-in state
      * @param userRepository profile source
      * @param introSeenStore first-run flag
+     * @param pushSignOut removes this phone's push registration before signing out
      */
     @Inject
     public LauncherViewModel(@NonNull AuthRepository authRepository,
-            @NonNull UserRepository userRepository, @NonNull IntroSeenStore introSeenStore) {
+            @NonNull UserRepository userRepository, @NonNull IntroSeenStore introSeenStore,
+            @NonNull PushSignOutStep pushSignOut) {
+        this.pushSignOut = Objects.requireNonNull(pushSignOut, "pushSignOut");
         this.authRepository = authRepository;
         this.userRepository = userRepository;
         this.introSeenStore = introSeenStore;
@@ -70,8 +76,10 @@ public class LauncherViewModel extends ViewModel {
 
     /** Signs out (used from the error screen) and routes to sign-in. */
     public void signOut() {
-        authRepository.signOut();
-        decide();
+        pushSignOut.beforeSignOut(() -> {
+            authRepository.signOut();
+            decide();
+        });
     }
 
     private void decide() {

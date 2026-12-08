@@ -1,0 +1,26 @@
+name = "h2ok-push"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+# Served on h2ok.prannsss.dev. Cloudflare creates the DNS record and certificate on deploy;
+# prannsss.dev must be a zone in the same Cloudflare account. The workers.dev address stays on as a fallback.
+workers_dev = true
+routes = [
+  { pattern = "h2ok.prannsss.dev", custom_domain = true },
+]
+
+# Runs every minute (the free plan's smallest interval).
+[triggers]
+crons = ["* * * * *"]
+
+# Serves public/email/track.png at /email/track.png. Other paths fall through to the Worker code.
+[assets]
+directory = "./public"
+
+[vars]
+BREVO_SENDER_NAME = "H2OK"
+BREVO_SENDER_EMAIL = ""
+# Base URL where this Worker is reachable, no trailing slash (used for the email picture).
+# A repository variable PUBLIC_BASE_URL overrides it at deploy time.
+PUBLIC_BASE_URL = "https://h2ok.prannsss.dev"
+
+# Secrets (set by the deploy workflow, never in this file): FIREBASE_SERVICE_ACCOUNT, BREVO_API_KEY

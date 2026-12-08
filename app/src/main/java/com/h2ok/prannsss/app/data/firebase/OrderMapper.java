@@ -2,6 +2,7 @@ package com.h2ok.prannsss.app.data.firebase;
 
 import androidx.annotation.NonNull;
 
+import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.FieldValue;
 
 import com.h2ok.prannsss.app.domain.LineKind;
@@ -36,6 +37,8 @@ import java.util.Objects;
  * Stage 5 adds declineReason (upper-case name), declineNote and riderNote, written only when present.
  * Stage 8 adds completedAt (timestamp), written when an order is completed (and by the one-time
  * backfill for older ones).
+ * Stage 8d adds eventAt, a server timestamp set on creation and on every change of status or payment
+ * status (never by a rider-note change, a number assignment or the completedAt backfill).
  */
 public final class OrderMapper {
 
@@ -92,6 +95,7 @@ public final class OrderMapper {
             map.put(FirestorePaths.COMPLETED_AT, FieldCodec.timestamp(order.getCompletedAt()));
         }
         map.putAll(voidFields(order));
+        map.put(FirestorePaths.EVENT_AT, FieldValue.serverTimestamp());
         if (order.getChannel().isBuyerOrder()) {
             map.putAll(appFields(order));
         } else if (order.getBorrowedGallons() > 0) {
@@ -167,6 +171,7 @@ public final class OrderMapper {
         Map<String, Object> map = new HashMap<>();
         map.put(FirestorePaths.STATUS, order.getStatus().name());
         map.put(FirestorePaths.STATUS_HISTORY, historyToList(order.getStatusHistory()));
+        map.put(FirestorePaths.EVENT_AT, FieldValue.serverTimestamp());
         if (order.getRiderNote() != null) {
             map.put(FirestorePaths.RIDER_NOTE, order.getRiderNote());
         }
@@ -192,6 +197,7 @@ public final class OrderMapper {
         map.put(FirestorePaths.STATUS_HISTORY, historyToList(order.getStatusHistory()));
         map.putAll(declineExtras(order));
         putRefund(map, order);
+        map.put(FirestorePaths.EVENT_AT, FieldValue.serverTimestamp());
         return map;
     }
 
@@ -243,6 +249,7 @@ public final class OrderMapper {
         if (completedAt != null) {
             map.put(FirestorePaths.COMPLETED_AT, FieldCodec.timestamp(completedAt));
         }
+        map.put(FirestorePaths.EVENT_AT, FieldValue.serverTimestamp());
         return map;
     }
 
@@ -279,6 +286,7 @@ public final class OrderMapper {
         map.put(FirestorePaths.CANCELLED_AT, FieldCodec.timestamp(order.getCancelledAt()));
         map.put(FirestorePaths.STATUS_HISTORY, historyToList(order.getStatusHistory()));
         putRefund(map, order);
+        map.put(FirestorePaths.EVENT_AT, FieldValue.serverTimestamp());
         return map;
     }
 
@@ -308,6 +316,7 @@ public final class OrderMapper {
         map.put(FirestorePaths.VOID_NOTE, order.getVoidNote());
         map.put(FirestorePaths.VOIDED_AT, FieldCodec.timestamp(order.getVoidedAt()));
         map.put(FirestorePaths.STATUS_HISTORY, historyToList(order.getStatusHistory()));
+        map.put(FirestorePaths.EVENT_AT, FieldValue.serverTimestamp());
         return map;
     }
 
@@ -363,6 +372,7 @@ public final class OrderMapper {
                         FieldCodec.optionalInstant(data, FirestorePaths.SLOT_END_AT))
                 .cancelledAt(FieldCodec.optionalInstant(data, FirestorePaths.CANCELLED_AT))
                 .completedAt(FieldCodec.optionalInstant(data, FirestorePaths.COMPLETED_AT))
+                .eventAt(eventAtOf(data))
                 .riderNote(MapReader.optionalString(data, FirestorePaths.RIDER_NOTE));
         if (data.get(FirestorePaths.DECLINE_REASON) != null) {
             b.declineReason(FieldCodec.enumValue(data, FirestorePaths.DECLINE_REASON, DeclineReason.class))
@@ -379,6 +389,12 @@ public final class OrderMapper {
                     .build());
         }
         return b.build();
+    }
+
+    /** eventAt is written as a server timestamp; until the server answers it may be missing. */
+    private static Instant eventAtOf(Map<String, Object> data) {
+        return data.get(FirestorePaths.EVENT_AT) instanceof Timestamp
+                ? FieldCodec.optionalInstant(data, FirestorePaths.EVENT_AT) : null;
     }
 
     private static long optionalNumber(Map<String, Object> data, String key) {

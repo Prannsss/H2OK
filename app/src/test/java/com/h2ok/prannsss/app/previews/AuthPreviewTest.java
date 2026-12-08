@@ -65,7 +65,7 @@ public class AuthPreviewTest {
         FragmentAuthOnboardingBinding binding = FragmentAuthOnboardingBinding.inflate(
                 LayoutInflater.from(context));
         attach(binding.getRoot(), context);
-        binding.onboardingHeader.setStep(1, 2, context.getString(
+        binding.onboardingHeader.setStep(1, 3, context.getString(
                 R.string.auth_onboarding_about_title));
         binding.onboardingName.setText("Maria Santos");
         binding.onboardingMobileLayout.getEditText().setText("91234");
@@ -125,17 +125,17 @@ public class AuthPreviewTest {
                 LayoutInflater.from(context));
         attach(binding.getRoot(), context);
         if (!addressStep) {
-            binding.onboardingHeader.setStep(1, 2, context.getString(
+            binding.onboardingHeader.setStep(1, 3, context.getString(
                     R.string.auth_onboarding_about_title));
             binding.onboardingName.setText("Maria Santos");
             binding.onboardingMobileLayout.getEditText().setText("0917 123 4567");
         } else {
-            binding.onboardingHeader.setStep(2, 2, context.getString(
+            binding.onboardingHeader.setStep(2, 3, context.getString(
                     R.string.auth_onboarding_address_title));
             binding.onboardingAboutGroup.setVisibility(View.GONE);
             binding.onboardingAddressGroup.setVisibility(View.VISIBLE);
             binding.onboardingBack.setVisibility(View.VISIBLE);
-            binding.onboardingPrimary.setText(R.string.auth_finish);
+            binding.onboardingPrimary.setText(R.string.auth_continue);
             binding.onboardingLine.setText("12 Mabini Street");
             binding.onboardingBarangayLayout.setError(
                     context.getString(R.string.auth_error_barangay_required));

@@ -231,6 +231,51 @@
                     android:textColor="?attr/colorError"
                     android:visibility="gone" />
             </LinearLayout>
+
+            <!-- Step 3: stay in the loop -->
+            <LinearLayout
+                android:id="@+id/onboardingStayGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/onboardingStayImage"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/onboarding_step_image_height"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginBottom="@dimen/space_lg"
+                    android:adjustViewBounds="true"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/onboarding_track" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/auth_onboarding_stay_body"
+                    android:textAppearance="@style/TextAppearance.H2OK.BodyLarge"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <com.h2ok.prannsss.app.ui.components.SwitchRowView
+                    android:id="@+id/onboardingEmailRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_lg"
+                    app:rowSummary="@string/auth_onboarding_email_summary"
+                    app:rowTitle="@string/auth_onboarding_email_title" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/onboardingNotificationsButton"
+                    style="@style/Widget.H2OK.Button.Tonal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_md"
+                    android:minHeight="@dimen/touch_target_primary"
+                    android:text="@string/auth_onboarding_turn_on_notifications"
+                    android:visibility="gone" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 

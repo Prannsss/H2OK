@@ -9,6 +9,7 @@ import static org.junit.Assert.assertNotNull;
 
 import android.content.Intent;
 import android.view.View;
+import android.widget.CheckBox;
 import android.widget.EditText;
 
 import androidx.navigation.NavController;
@@ -44,7 +45,7 @@ import org.robolectric.annotation.Config;
 import javax.inject.Inject;
 
 /**
- * The first-run path on fakes: intro, then the sign-in screen, then onboarding step 1 and step 2.
+ * The first-run path on fakes: intro, then the sign-in screen, then onboarding steps 1, 2 and 3.
  * Repeated taps must not crash.
  */
 @HiltAndroidTest
@@ -130,6 +131,31 @@ public class AuthFlowSmokeTest {
         primary.performClick();
         settle();
         assertEquals(View.VISIBLE, addressGroup.getVisibility());
+
+        // Step 2 continues to the new step 3, "Stay in the loop"; Back returns and Continue goes on again.
+        View stayGroup = activity.findViewById(R.id.onboardingStayGroup);
+        assertEquals(View.GONE, stayGroup.getVisibility());
+        ((EditText) activity.findViewById(R.id.onboardingLine)).setText("12 Mabini St");
+        ((EditText) activity.findViewById(R.id.onboardingBarangay)).setText("Poblacion");
+        ((EditText) activity.findViewById(R.id.onboardingCity)).setText("Cebu City");
+        ((CheckBox) activity.findViewById(R.id.onboardingConsent)).setChecked(true);
+        primary.performClick();
+        settle();
+        assertEquals(View.VISIBLE, stayGroup.getVisibility());
+        assertEquals(View.GONE, addressGroup.getVisibility());
+        tap(activity, R.id.onboardingBack);
+        assertEquals(View.VISIBLE, addressGroup.getVisibility());
+        primary.performClick();
+        settle();
+        assertEquals(View.VISIBLE, stayGroup.getVisibility());
+        assertAt(activity, nav, R.id.onboardingFragment);
+
+        // Finish saves the profile and leaves onboarding without crashing, even when tapped twice.
+        SmokeNetwork.goOnline();
+        primary.performClick();
+        primary.performClick();
+        settle();
+        assertNotNull(((FakeUserRepository) users).getLastOnboardingAddress());
     }
 
     @Test

@@ -25,7 +25,7 @@ import java.util.Objects;
 
 import javax.inject.Inject;
 
-/** Drives the two-step buyer onboarding: validation, step state and the final save. */
+/** Drives the three-step buyer onboarding: validation, step state, the email choice and the final save. */
 @HiltViewModel
 public class OnboardingViewModel extends ViewModel {
 
@@ -33,10 +33,16 @@ public class OnboardingViewModel extends ViewModel {
     public static final int STEP_ABOUT = 1;
     /** Second step: address and consent. */
     public static final int STEP_ADDRESS = 2;
+    /** Third step: stay in the loop (email and notification choices). */
+    public static final int STEP_STAY = 3;
+    /** How many steps the sign-up meter counts. */
+    public static final int STEP_COUNT = 3;
 
     private final AuthRepository authRepository;
     private final UserRepository userRepository;
     private final NetworkStatus networkStatus;
+    private final OnboardingEmailChoice emailChoice;
+    private final MutableLiveData<Boolean> emailNotifications = new MutableLiveData<>(Boolean.TRUE);
     private final MutableLiveData<Integer> step = new MutableLiveData<>(STEP_ABOUT);
     private final MutableLiveData<OnboardingErrors> errors =
             new MutableLiveData<>(OnboardingErrors.none());
@@ -53,9 +59,34 @@ public class OnboardingViewModel extends ViewModel {
      * @param userRepository profile source and onboarding writer
      * @param networkStatus tells whether a write can complete
      */
-    @Inject
     public OnboardingViewModel(@NonNull AuthRepository authRepository,
             @NonNull UserRepository userRepository, @NonNull NetworkStatus networkStatus) {
+        this(authRepository, userRepository, networkStatus, new OnboardingEmailChoice() {
+            @Override
+            public void save(boolean enabled) {
+                // No email switches in this setup.
+            }
+
+            @Override
+            public void sync() {
+                // Nothing to copy.
+            }
+        });
+    }
+
+    /**
+     * Creates the view model.
+     *
+     * @param authRepository gives the signed-in uid
+     * @param userRepository profile source and onboarding writer
+     * @param networkStatus tells whether a write can complete
+     * @param emailChoice saves the email choice of the last step
+     */
+    @Inject
+    public OnboardingViewModel(@NonNull AuthRepository authRepository,
+            @NonNull UserRepository userRepository, @NonNull NetworkStatus networkStatus,
+            @NonNull OnboardingEmailChoice emailChoice) {
+        this.emailChoice = Objects.requireNonNull(emailChoice, "emailChoice");
         this.authRepository = Objects.requireNonNull(authRepository, "authRepository");
         this.userRepository = Objects.requireNonNull(userRepository, "userRepository");
         this.networkStatus = Objects.requireNonNull(networkStatus, "networkStatus");
@@ -68,7 +99,7 @@ public class OnboardingViewModel extends ViewModel {
     /**
      * Returns the current step.
      *
-     * @return {@link #STEP_ABOUT} or {@link #STEP_ADDRESS}
+     * @return {@link #STEP_ABOUT}, {@link #STEP_ADDRESS} or {@link #STEP_STAY}
      */
     @NonNull
     public LiveData<Integer> getStep() {
@@ -147,12 +178,53 @@ public class OnboardingViewModel extends ViewModel {
     }
 
     /**
-     * Goes back from step 2 to step 1.
+     * Returns the "Email notifications" switch of the last step.
+     *
+     * @return true (the default) when the person wants the emails
+     */
+    @NonNull
+    public LiveData<Boolean> getEmailNotifications() {
+        return emailNotifications;
+    }
+
+    /**
+     * Remembers the "Email notifications" switch; it is saved when onboarding is finished.
+     *
+     * @param enabled true to get both emails
+     */
+    public void setEmailNotifications(boolean enabled) {
+        emailNotifications.setValue(enabled);
+    }
+
+    /**
+     * Validates step 2 (address and consent) and moves to step 3 when it is fine.
+     *
+     * @param line the address line
+     * @param barangay the barangay
+     * @param city the city
+     * @param consent whether the privacy box is ticked
+     */
+    public void continueFromAddress(@NonNull String line, @NonNull String barangay, @NonNull String city,
+            boolean consent) {
+        OnboardingErrors found = OnboardingValidator.validateAddress(line, barangay, city, consent);
+        errors.setValue(found);
+        if (found.isEmpty()) {
+            step.setValue(STEP_STAY);
+        }
+    }
+
+    /**
+     * Goes back one step.
      *
      * @return true if the step changed, false when already on step 1
      */
     public boolean back() {
-        if (Integer.valueOf(STEP_ADDRESS).equals(step.getValue())) {
+        Integer current = step.getValue();
+        if (Integer.valueOf(STEP_STAY).equals(current)) {
+            step.setValue(STEP_ADDRESS);
+            return true;
+        }
+        if (Integer.valueOf(STEP_ADDRESS).equals(current)) {
             errors.setValue(OnboardingErrors.none());
             step.setValue(STEP_ABOUT);
             return true;
@@ -188,6 +260,9 @@ public class OnboardingViewModel extends ViewModel {
         }
         errors.setValue(address);
         if (!address.isEmpty()) {
+            if (Integer.valueOf(STEP_STAY).equals(step.getValue())) {
+                step.setValue(STEP_ADDRESS);
+            }
             return;
         }
         String uid = authRepository.currentUid();
@@ -206,6 +281,7 @@ public class OnboardingViewModel extends ViewModel {
                 .landmark(TextNormalizer.singleLine(landmark))
                 .isDefault(true)
                 .build();
+        emailChoice.save(!Boolean.FALSE.equals(emailNotifications.getValue()));
         submitState.setValue(UiState.loading(null));
         userRepository.completeOnboarding(uid, NameCase.title(fullName),
                 Objects.requireNonNull(PhoneNumber.parseFlexible(mobile), "mobile passed validation"),
@@ -214,6 +290,7 @@ public class OnboardingViewModel extends ViewModel {
 
     private void onSaved(@NonNull Result<Void> result) {
         if (result.isSuccess()) {
+            emailChoice.sync();
             submitState.setValue(UiState.success(AuthDestination.BUYER_HOME));
         } else {
             fail(result.getError());

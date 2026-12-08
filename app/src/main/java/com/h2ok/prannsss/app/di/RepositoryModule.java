@@ -4,11 +4,14 @@ import com.h2ok.prannsss.app.data.firebase.FirebaseAuthRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreAddressRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreCatalogRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreCustomerRepository;
+import com.h2ok.prannsss.app.data.firebase.FirestoreDeviceRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreExpenseRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreInventoryRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreMaintenanceRepository;
 import com.h2ok.prannsss.app.data.firebase.PresetSeedMarker;
+import com.h2ok.prannsss.app.data.firebase.SharedPreferencesDeviceIdProvider;
 import com.h2ok.prannsss.app.data.firebase.SharedPreferencesPresetSeedMarker;
+import com.h2ok.prannsss.app.data.firebase.FirestoreNotificationPrefsMirror;
 import com.h2ok.prannsss.app.data.firebase.FirestoreNotificationRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreOrderRepository;
 import com.h2ok.prannsss.app.data.firebase.FirestoreScheduleRepository;
@@ -18,9 +21,12 @@ import com.h2ok.prannsss.app.data.repo.AddressRepository;
 import com.h2ok.prannsss.app.data.repo.AuthRepository;
 import com.h2ok.prannsss.app.data.repo.CatalogRepository;
 import com.h2ok.prannsss.app.data.repo.CustomerRepository;
+import com.h2ok.prannsss.app.data.repo.DeviceIdProvider;
+import com.h2ok.prannsss.app.data.repo.DeviceRepository;
 import com.h2ok.prannsss.app.data.repo.ExpenseRepository;
 import com.h2ok.prannsss.app.data.repo.InventoryRepository;
 import com.h2ok.prannsss.app.data.repo.MaintenanceRepository;
+import com.h2ok.prannsss.app.data.repo.NotificationPrefsMirror;
 import com.h2ok.prannsss.app.data.repo.NotificationRepository;
 import com.h2ok.prannsss.app.data.repo.OrderRepository;
 import com.h2ok.prannsss.app.data.repo.ScheduleRepository;
@@ -98,6 +104,21 @@ public abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract MaintenanceRepository bindMaintenance(FirestoreMaintenanceRepository impl);
+
+    /** Binds the push registrations of this phone. */
+    @Binds
+    @Singleton
+    abstract DeviceRepository bindDevice(FirestoreDeviceRepository impl);
+
+    /** Binds the stable id of this app install. */
+    @Binds
+    @Singleton
+    abstract DeviceIdProvider bindDeviceId(SharedPreferencesDeviceIdProvider impl);
+
+    /** Binds the copy of the notification switches on the user's profile. */
+    @Binds
+    @Singleton
+    abstract NotificationPrefsMirror bindPrefsMirror(FirestoreNotificationPrefsMirror impl);
 
     /** Remembers that the starting maintenance tasks were added on this phone. */
     @Binds

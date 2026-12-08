@@ -1,5 +1,8 @@
 package com.h2ok.prannsss.app.ui.auth;
 
+import com.h2ok.prannsss.app.notifications.push.PushSignOutStep;
+import java.util.ArrayList;
+import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -26,6 +29,7 @@ public class LauncherViewModelTest {
 
     private FakeAuthRepository auth;
     private FakeUserRepository users;
+    private PushSignOutStep pushStep = Runnable::run;
     private final Observer<UiState<AuthDestination>> noop = s -> { };
 
     @Before
@@ -35,7 +39,7 @@ public class LauncherViewModelTest {
     }
 
     private LauncherViewModel create(boolean introSeen) {
-        LauncherViewModel vm = new LauncherViewModel(auth, users, new FakeIntroSeenStore(introSeen));
+        LauncherViewModel vm = new LauncherViewModel(auth, users, new FakeIntroSeenStore(introSeen), pushStep);
         vm.getState().observeForever(noop);
         return vm;
     }
@@ -117,6 +121,22 @@ public class LauncherViewModelTest {
         users.emitError("u", AppError.of(AppError.Kind.UNKNOWN, "boom"));
         LauncherViewModel vm = create(true);
         vm.signOut();
+        assertEquals(AuthDestination.SIGN_IN, vm.getState().getValue().getData());
+    }
+
+    @Test
+    public void signOutFromErrorRemovesThePushRegistrationWhileStillSignedIn() {
+        auth.setSignedIn("u", "m@x.com");
+        users.emitError("u", AppError.of(AppError.Kind.UNKNOWN, "boom"));
+        List<String> uidAtPushStep = new ArrayList<>();
+        pushStep = proceed -> {
+            uidAtPushStep.add(auth.currentUid());
+            proceed.run();
+        };
+        LauncherViewModel vm = create(true);
+        vm.signOut();
+        assertEquals(List.of("u"), uidAtPushStep);
+        assertNull(auth.currentUid());
         assertEquals(AuthDestination.SIGN_IN, vm.getState().getValue().getData());
     }
 }

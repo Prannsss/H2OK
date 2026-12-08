@@ -121,8 +121,10 @@ public class OrderMapperTest {
         assertEquals(voided, OrderMapper.fromMap("o1", map));
 
         Map<String, Object> fields = OrderMapper.voidFields(voided);
-        assertEquals(5, fields.size());
+        // Stage 8d: a void also stamps eventAt (the 6th field).
+        assertEquals(6, fields.size());
         assertTrue(fields.containsKey("voidedAt"));
+        assertTrue(fields.containsKey("eventAt"));
         assertTrue(OrderMapper.voidFields(walkIn(PaymentMethod.CASH, PaymentStatus.PAID).build()).isEmpty());
     }
 
@@ -250,7 +252,9 @@ public class OrderMapperTest {
                 .withNumber(OrderNumber.assigned(43)).cancelled(T1);
         Map<String, Object> fields = OrderMapper.cancelFields(cancelled);
 
-        assertEquals(3, fields.size());
+        // Stage 8d: a cancel also stamps eventAt (the 4th field).
+        assertEquals(4, fields.size());
+        assertTrue(fields.containsKey("eventAt"));
         assertEquals("CANCELLED", fields.get("status"));
         assertEquals(new Timestamp(T1.getEpochSecond(), 0), fields.get("cancelledAt"));
         assertEquals(2, ((List<?>) fields.get("statusHistory")).size());

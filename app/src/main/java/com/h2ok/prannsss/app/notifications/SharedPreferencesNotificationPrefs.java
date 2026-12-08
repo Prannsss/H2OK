@@ -24,6 +24,7 @@ public final class SharedPreferencesNotificationPrefs implements NotificationPre
     private static final String PREFS_NAME = "h2ok_notification_switches";
     private static final String KEY_MASTER = "master_enabled";
     private static final String KEY_TYPE_PREFIX = "type_enabled_";
+    private static final String KEY_EMAIL_PREFIX = "email_enabled_";
     private static final boolean DEFAULT_ENABLED = true;
 
     private final SharedPreferences preferences;
@@ -60,6 +61,13 @@ public final class SharedPreferencesNotificationPrefs implements NotificationPre
         publish();
     }
 
+    @Override
+    public void setEmailEnabled(@NonNull EmailType type, boolean enabled) {
+        Objects.requireNonNull(type, "type");
+        preferences.edit().putBoolean(KEY_EMAIL_PREFIX + type.name(), enabled).apply();
+        publish();
+    }
+
     @NonNull
     @Override
     public LiveData<NotificationSettings> observe() {
@@ -73,7 +81,14 @@ public final class SharedPreferencesNotificationPrefs implements NotificationPre
                 on.add(type);
             }
         }
-        return new NotificationSettings(preferences.getBoolean(KEY_MASTER, DEFAULT_ENABLED), on);
+        Set<EmailType> emails = EnumSet.noneOf(EmailType.class);
+        for (EmailType type : EmailType.values()) {
+            if (preferences.getBoolean(KEY_EMAIL_PREFIX + type.name(), DEFAULT_ENABLED)) {
+                emails.add(type);
+            }
+        }
+        return new NotificationSettings(preferences.getBoolean(KEY_MASTER, DEFAULT_ENABLED), on,
+                new EmailPrefs(emails));
     }
 
     private void publish() {
