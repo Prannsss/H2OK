@@ -17,6 +17,7 @@ import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentCounterBinding;
 import com.h2ok.prannsss.app.domain.model.Order;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
+import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -48,6 +49,7 @@ public class CounterFragment extends Fragment implements CounterScreen.Host, Pay
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(CounterViewModel.class);
+        ScreenVisibility.bind(getViewLifecycleOwner(), viewModel);
         CounterScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);
     }
 

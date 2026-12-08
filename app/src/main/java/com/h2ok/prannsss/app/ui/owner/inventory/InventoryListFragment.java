@@ -17,6 +17,7 @@ import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentInventoryListBinding;
 import com.h2ok.prannsss.app.domain.model.InventoryItem;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
+import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -45,6 +46,7 @@ public class InventoryListFragment extends Fragment implements InventoryListScre
         super.onViewCreated(view, savedInstanceState);
         InventoryListViewModel viewModel =
                 new ViewModelProvider(this).get(InventoryListViewModel.class);
+        ScreenVisibility.bind(getViewLifecycleOwner(), viewModel);
         binding.inventoryListToolbar.setNavigationOnClickListener(
                 v -> NavHostFragment.findNavController(this).navigateUp());
         InventoryListScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);

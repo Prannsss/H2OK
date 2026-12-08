@@ -1,7 +1,9 @@
 package com.h2ok.prannsss.app.data.firebase;
 
+import android.os.Handler;
+import android.os.Looper;
+
 import androidx.annotation.NonNull;
-import androidx.lifecycle.LiveData;
 
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.Query;
@@ -10,8 +12,15 @@ import com.h2ok.prannsss.app.core.Result;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
-/** Builds LiveData lists from Firestore queries, listening only while observed. */
+/**
+ * Builds LiveData lists from Firestore queries, listening only while observed. A snapshot is
+ * turned into model objects on a background thread and the list is delivered on the main thread,
+ * so a long list never blocks a frame. Results arrive in order and a stale one is dropped.
+ */
 final class QueryLiveData {
 
     /** Converts one document; may throw {@link RuntimeException} when the data is invalid. */
@@ -19,6 +28,13 @@ final class QueryLiveData {
     interface Converter<T> {
         T convert(String id, Map<String, Object> data);
     }
+
+    /** One thread, so snapshots are converted in the order they arrive. Created on first use. */
+    private static final ExecutorService CONVERTER = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "snapshot-converter");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     private QueryLiveData() {
     }
@@ -33,27 +49,40 @@ final class QueryLiveData {
      */
     @NonNull
     static <T> SnapshotLiveData<List<T>> of(@NonNull Query query, @NonNull Converter<T> converter) {
+        Executor main = new Handler(Looper.getMainLooper())::post;
+        OrderedDelivery delivery = new OrderedDelivery(CONVERTER, main);
         return new SnapshotLiveData<>(sink -> query.addSnapshotListener((snap, error) -> {
             if (error != null) {
-                sink.accept(Result.failure(ErrorMapper.map(error)));
+                Result<List<T>> failure = Result.failure(ErrorMapper.map(error));
+                delivery.submit(() -> failure, sink::accept);
                 return;
             }
             if (snap == null) {
-                sink.accept(Result.success(List.of()));
+                delivery.submit(() -> Result.success(List.<T>of()), sink::accept);
                 return;
             }
-            try {
-                List<T> out = new ArrayList<>();
-                for (DocumentSnapshot doc : snap.getDocuments()) {
-                    Map<String, Object> data = doc.getData();
-                    if (data != null) {
-                        out.add(converter.convert(doc.getId(), data));
-                    }
+            // The snapshot is immutable, so reading and converting it off the main thread is safe.
+            delivery.submit(() -> convert(snap.getDocuments(), converter), sink::accept);
+        }), delivery::dropPending);
+    }
+
+    /**
+     * Converts documents to a result list; a document that cannot be converted fails the result.
+     */
+    @NonNull
+    static <T> Result<List<T>> convert(@NonNull List<? extends DocumentSnapshot> documents,
+            @NonNull Converter<T> converter) {
+        try {
+            List<T> out = new ArrayList<>(documents.size());
+            for (DocumentSnapshot doc : documents) {
+                Map<String, Object> data = doc.getData();
+                if (data != null) {
+                    out.add(converter.convert(doc.getId(), data));
                 }
-                sink.accept(Result.success(List.copyOf(out)));
-            } catch (RuntimeException e) {
-                sink.accept(Result.failure(TaskResults.corrupt(e)));
             }
-        }));
+            return Result.success(List.copyOf(out));
+        } catch (RuntimeException e) {
+            return Result.failure(TaskResults.corrupt(e));
+        }
     }
 }

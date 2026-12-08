@@ -104,8 +104,20 @@ public class PillNavigationBar extends FrameLayout {
     private View indicatorItem;
     private boolean indicatorPlaced;
     private int indicatorLeft;
+    /** Where the indicator was last laid out, to skip work when nothing moved. */
+    private final Rect placedTarget = new Rect();
+    /** Counts the times the indicator was laid out again, for tests. */
+    private int indicatorLayoutPasses;
+    private int lastFillColor;
+    private boolean fillColorApplied;
+    private float lastShapeTop = -1f;
+    private float lastShapeBottom = -1f;
     private final ViewTreeObserver.OnPreDrawListener indicatorSync = () -> {
-        syncIndicator();
+        // Runs before every frame of the window, so it must be nearly free when nothing changed:
+        // the rest of the work happens in onLayout, which is called after every layout pass.
+        if (selectionMayHaveChanged()) {
+            syncIndicator();
+        }
         return true;
     };
 
@@ -176,6 +188,12 @@ public class PillNavigationBar extends FrameLayout {
     @VisibleForTesting
     float getIndicatorVisualLeft() {
         return indicator.getLeft() + indicator.getTranslationX();
+    }
+
+    /** How many times the indicator was laid out, for tests that check an idle frame is free. */
+    @VisibleForTesting
+    int getIndicatorLayoutPasses() {
+        return indicatorLayoutPasses;
     }
 
     /** How far the bar has slid out for hiding, 0 (shown) to 1 (gone), for tests. */
@@ -403,16 +421,29 @@ public class PillNavigationBar extends FrameLayout {
     }
 
     /**
+     * The cheap per-frame question: is the item the indicator sits on still the selected one? A
+     * move of the items always comes with a layout pass, which syncs the indicator itself, so a
+     * frame only needs to look for a new selection (or for the first placement).
+     */
+    private boolean selectionMayHaveChanged() {
+        View item = indicatorItem;
+        return item == null || !item.isSelected() || item.getVisibility() != VISIBLE;
+    }
+
+    /**
      * Keeps the indicator over the selected item. The indicator is laid out at the selected
      * item's spot; a new selection starts a spring that moves its translation from the old spot
-     * to zero, so the rest state is exactly where the Material indicator would be.
+     * to zero, so the rest state is exactly where the Material indicator would be. Does nothing
+     * (no layout, no visibility change) when the spot is the one it already has.
      */
     private void syncIndicator() {
         View item = selectedItemView();
         View source = item == null ? null : item.findViewById(
                 com.google.android.material.R.id.navigation_bar_item_active_indicator_view);
         if (source == null || source.getWidth() == 0 || source.getHeight() == 0) {
-            indicator.setVisibility(INVISIBLE);
+            if (indicatorPlaced || indicator.getVisibility() != INVISIBLE) {
+                indicator.setVisibility(INVISIBLE);
+            }
             indicatorPlaced = false;
             indicatorItem = null;
             return;
@@ -421,19 +452,31 @@ public class PillNavigationBar extends FrameLayout {
         target.set(0, 0, source.getWidth(), source.getHeight());
         offsetDescendantRectToMyCoords(source, target);
 
-        float visualLeft = indicatorLeft + indicator.getTranslationX();
         boolean moved = indicatorItem != item;
+        boolean springing = indicatorSpring != null && indicatorSpring.isRunning();
+        if (indicatorPlaced && !moved && target.equals(placedTarget)) {
+            if (!springing) {
+                resetIndicatorOffset();
+            }
+            return;
+        }
+
+        float visualLeft = indicatorLeft + indicator.getTranslationX();
         indicatorItem = item;
         indicator.layout(target.left, target.top, target.right, target.bottom);
+        indicatorLayoutPasses++;
+        placedTarget.set(target);
         indicatorLeft = target.left;
-        indicator.setVisibility(VISIBLE);
+        if (indicator.getVisibility() != VISIBLE) {
+            indicator.setVisibility(VISIBLE);
+        }
 
         if (!indicatorPlaced) {
             indicatorPlaced = true;
             resetIndicatorOffset();
         } else if (moved && motionAllowed() && visualLeft != target.left) {
             glideIndicator(visualLeft - target.left);
-        } else if (indicatorSpring == null || !indicatorSpring.isRunning()) {
+        } else if (!springing) {
             resetIndicatorOffset();
         }
     }
@@ -441,8 +484,12 @@ public class PillNavigationBar extends FrameLayout {
     private void resetIndicatorOffset() {
         stopSpring(indicatorSpring);
         indicatorSpring = null;
-        indicator.setTranslationX(0f);
-        indicator.setScaleX(1f);
+        if (indicator.getTranslationX() != 0f) {
+            indicator.setTranslationX(0f);
+        }
+        if (indicator.getScaleX() != 1f) {
+            indicator.setScaleX(1f);
+        }
     }
 
     /** Springs the indicator's offset from {@code offset} pixels to zero, stretching slightly. */
@@ -483,6 +530,7 @@ public class PillNavigationBar extends FrameLayout {
     @Override
     protected void onDetachedFromWindow() {
         getViewTreeObserver().removeOnPreDrawListener(indicatorSync);
+        indicatorItem = null;
         // Springs must not outlive the view: stop them and jump to the end state.
         stopSpring(styleSpring);
         styleSpring = null;
@@ -530,8 +578,12 @@ public class PillNavigationBar extends FrameLayout {
                 setLayoutParams(margins);
             }
         }
-        background.setFillColor(ColorStateList.valueOf(
-                MaterialColors.layer(compactColor, floatColor, floatProgress)));
+        int fill = MaterialColors.layer(compactColor, floatColor, floatProgress);
+        if (!fillColorApplied || fill != lastFillColor) {
+            background.setFillColor(ColorStateList.valueOf(fill));
+            lastFillColor = fill;
+            fillColorApplied = true;
+        }
         setElevation(floatElevationPx * floatProgress);
         updateShape();
     }
@@ -542,6 +594,11 @@ public class PillNavigationBar extends FrameLayout {
         float bottom = lerp(0f, halfHeight, floatProgress);
         top = Math.min(top, halfHeight);
         bottom = Math.min(bottom, halfHeight);
+        if (top == lastShapeTop && bottom == lastShapeBottom) {
+            return;
+        }
+        lastShapeTop = top;
+        lastShapeBottom = bottom;
         background.setShapeAppearanceModel(ShapeAppearanceModel.builder()
                 .setTopLeftCornerSize(top)
                 .setTopRightCornerSize(top)

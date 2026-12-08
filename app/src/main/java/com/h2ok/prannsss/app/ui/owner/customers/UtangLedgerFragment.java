@@ -14,6 +14,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentUtangLedgerBinding;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
+import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -41,6 +42,7 @@ public class UtangLedgerFragment extends Fragment implements UtangLedgerScreen.H
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         UtangLedgerViewModel viewModel = new ViewModelProvider(this).get(UtangLedgerViewModel.class);
+        ScreenVisibility.bind(getViewLifecycleOwner(), viewModel);
         binding.utangLedgerToolbar.setNavigationOnClickListener(
                 v -> NavHostFragment.findNavController(this).navigateUp());
         UtangLedgerScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);

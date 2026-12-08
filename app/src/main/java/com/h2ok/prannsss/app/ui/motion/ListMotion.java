@@ -1,7 +1,5 @@
 package com.h2ok.prannsss.app.ui.motion;
 
-import android.view.ViewTreeObserver;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.DefaultLifecycleObserver;
@@ -22,7 +20,7 @@ public final class ListMotion {
     private final ListEntrance entrance = new ListEntrance();
     private boolean itemAnimatorPending = true;
     @Nullable
-    private ViewTreeObserver.OnPreDrawListener animatorListener;
+    private PreDrawWatcher animatorWatcher;
 
     private ListMotion(RecyclerView list) {
         this.list = list;
@@ -54,21 +52,18 @@ public final class ListMotion {
     /** Call after the data was given to the adapter. Plays the entrance the first time only. */
     public void onSubmitted() {
         entrance.play(list);
-        if (itemAnimatorPending && animatorListener == null) {
-            ViewTreeObserver.OnPreDrawListener listener = new ViewTreeObserver.OnPreDrawListener() {
-                @Override
-                public boolean onPreDraw() {
-                    if (list.getChildCount() == 0) {
-                        return true;
-                    }
-                    itemAnimatorPending = false;
-                    removeAnimatorListener();
-                    ListEntrance.applyItemAnimator(list);
-                    return true;
+        if (itemAnimatorPending && animatorWatcher == null) {
+            PreDrawWatcher watcher = new PreDrawWatcher(list, () -> {
+                if (list.getChildCount() == 0) {
+                    return false;
                 }
-            };
-            animatorListener = listener;
-            list.getViewTreeObserver().addOnPreDrawListener(listener);
+                itemAnimatorPending = false;
+                animatorWatcher = null;
+                ListEntrance.applyItemAnimator(list);
+                return true;
+            });
+            animatorWatcher = watcher;
+            watcher.start();
         }
     }
 
@@ -80,13 +75,10 @@ public final class ListMotion {
     }
 
     private void removeAnimatorListener() {
-        ViewTreeObserver.OnPreDrawListener listener = animatorListener;
-        animatorListener = null;
-        if (listener != null) {
-            ViewTreeObserver observer = list.getViewTreeObserver();
-            if (observer.isAlive()) {
-                observer.removeOnPreDrawListener(listener);
-            }
+        PreDrawWatcher watcher = animatorWatcher;
+        animatorWatcher = null;
+        if (watcher != null) {
+            watcher.stop();
         }
     }
 }

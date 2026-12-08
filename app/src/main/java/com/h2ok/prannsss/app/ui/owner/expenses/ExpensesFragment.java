@@ -15,6 +15,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import com.google.android.material.snackbar.Snackbar;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerExpensesBinding;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
+import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -42,6 +43,7 @@ public class ExpensesFragment extends Fragment implements ExpensesScreen.Host {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         ExpensesViewModel viewModel = new ViewModelProvider(this).get(ExpensesViewModel.class);
+        ScreenVisibility.bind(getViewLifecycleOwner(), viewModel);
         binding.expensesToolbar.setNavigationOnClickListener(
                 v -> NavHostFragment.findNavController(this).navigateUp());
         ExpensesScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);

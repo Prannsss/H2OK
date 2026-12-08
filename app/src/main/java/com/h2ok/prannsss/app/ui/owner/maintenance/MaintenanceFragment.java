@@ -16,6 +16,7 @@ import com.h2ok.prannsss.app.databinding.FragmentOwnerMaintenanceBinding;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import com.h2ok.prannsss.app.ui.motion.Haptics;
+import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
 
 import javax.inject.Inject;
 
@@ -48,6 +49,7 @@ public class MaintenanceFragment extends Fragment implements MaintenanceScreen.H
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         MaintenanceViewModel viewModel = new ViewModelProvider(this).get(MaintenanceViewModel.class);
+        ScreenVisibility.bind(getViewLifecycleOwner(), viewModel);
         binding.maintenanceToolbar.setNavigationOnClickListener(
                 v -> NavHostFragment.findNavController(this).navigateUp());
         MaintenanceScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);

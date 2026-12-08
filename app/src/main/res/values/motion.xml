@@ -10,6 +10,8 @@
     <integer name="motion_list_stagger_step">30</integer>
     <integer name="motion_list_stagger_cap">6</integer>
     <integer name="motion_screen_transition_duration">250</integer>
+    <!-- Fallback for the short fade through used when switching tabs (theme: motionDurationShort4). -->
+    <integer name="motion_tab_switch_duration">200</integer>
 
     <!-- How far a list row rises while fading in. -->
     <dimen name="motion_list_rise_distance">8dp</dimen>

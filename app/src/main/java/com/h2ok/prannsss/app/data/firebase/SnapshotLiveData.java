@@ -33,10 +33,23 @@ final class SnapshotLiveData<T> extends LiveData<Result<T>> {
     }
 
     private final Source<T> source;
+    private final Runnable onStop;
     private ListenerRegistration registration;
 
     SnapshotLiveData(@NonNull Source<T> source) {
+        this(source, () -> { });
+    }
+
+    /**
+     * Creates the live data.
+     *
+     * @param source attaches the listener
+     * @param onStop runs on the main thread when the listener is removed, for example to drop
+     *     results that are still being prepared
+     */
+    SnapshotLiveData(@NonNull Source<T> source, @NonNull Runnable onStop) {
         this.source = source;
+        this.onStop = onStop;
     }
 
     @Override
@@ -50,5 +63,6 @@ final class SnapshotLiveData<T> extends LiveData<Result<T>> {
             registration.remove();
             registration = null;
         }
+        onStop.run();
     }
 }

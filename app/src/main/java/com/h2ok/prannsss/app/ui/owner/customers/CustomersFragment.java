@@ -14,6 +14,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerCustomersBinding;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
+import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -41,6 +42,7 @@ public class CustomersFragment extends Fragment implements CustomersScreen.Host 
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         CustomersViewModel viewModel = new ViewModelProvider(this).get(CustomersViewModel.class);
+        ScreenVisibility.bind(getViewLifecycleOwner(), viewModel);
         CustomersScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);
     }
 
