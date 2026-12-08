@@ -61,7 +61,7 @@ public class ProfileViewModelTest {
         addresses = new FakeAddressRepository();
         tokens = new FakeGoogleIdTokenProvider();
         network = new FakeNetworkStatus();
-        viewModel = new ProfileViewModel(auth, users, addresses, tokens, network);
+        viewModel = new ProfileViewModel(auth, users, addresses, tokens, network, Runnable::run);
         Observer<UiState<UserProfile>> profileObserver = state -> profileState = state;
         viewModel.getProfileState().observeForever(profileObserver);
         Observer<UiState<List<Address>>> addressObserver = state -> addressState = state;
@@ -98,7 +98,7 @@ public class ProfileViewModelTest {
     @Test
     public void signedOutUserSeesNotSignedInError() {
         FakeAuthRepository signedOut = new FakeAuthRepository();
-        ProfileViewModel vm = new ProfileViewModel(signedOut, users, addresses, tokens, network);
+        ProfileViewModel vm = new ProfileViewModel(signedOut, users, addresses, tokens, network, Runnable::run);
         List<UiState<UserProfile>> seen = new ArrayList<>();
         vm.getProfileState().observeForever(seen::add);
         assertEquals(AppError.Kind.NOT_SIGNED_IN, seen.get(seen.size() - 1).getError().getKind());

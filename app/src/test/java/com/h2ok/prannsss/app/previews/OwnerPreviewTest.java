@@ -198,7 +198,7 @@ public class OwnerPreviewTest {
         FragmentOwnerSettingsBinding binding = FragmentOwnerSettingsBinding.inflate(
                 LayoutInflater.from(activity));
         SettingsViewModel viewModel = new SettingsViewModel(authRepository, userRepository,
-                new LowStockCounter(inventoryRepository));
+                new LowStockCounter(inventoryRepository), Runnable::run);
         viewModel.getProfile().observe(startedOwner(), binding.ownerSettingsProfileCard::setSummary);
         activity.setContentView(binding.getRoot());
         shadowOf(Looper.getMainLooper()).idle();

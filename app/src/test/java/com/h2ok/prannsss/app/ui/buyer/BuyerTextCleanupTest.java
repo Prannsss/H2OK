@@ -45,7 +45,7 @@ public class BuyerTextCleanupTest {
                 .onboardingComplete(true).build());
         addresses = new FakeAddressRepository();
         FakeNetworkStatus network = new FakeNetworkStatus();
-        profile = new ProfileViewModel(auth, users, addresses, new FakeGoogleIdTokenProvider(), network);
+        profile = new ProfileViewModel(auth, users, addresses, new FakeGoogleIdTokenProvider(), network, Runnable::run);
         profile.getProfileState().observeForever(state -> current = state.getData());
         addressForm = new AddressFormViewModel(auth, addresses, network);
     }

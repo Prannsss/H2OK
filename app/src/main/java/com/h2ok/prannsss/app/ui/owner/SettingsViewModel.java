@@ -10,6 +10,7 @@ import com.h2ok.prannsss.app.core.Result;
 import com.h2ok.prannsss.app.data.repo.AuthRepository;
 import com.h2ok.prannsss.app.data.repo.UserRepository;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
+import com.h2ok.prannsss.app.notifications.push.PushSignOutStep;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.ProfileSummary;
 import com.h2ok.prannsss.app.ui.owner.inventory.LowStockCounter;
@@ -26,6 +27,7 @@ public class SettingsViewModel extends ViewModel {
 
     private final AuthRepository authRepository;
     private final LowStockCounter lowStockCounter;
+    private final PushSignOutStep pushSignOut;
     private final MutableLiveData<ConsumableEvent<Boolean>> signedOut = new MutableLiveData<>();
     private final MediatorLiveData<ProfileSummary> profile = new MediatorLiveData<>();
 
@@ -35,10 +37,13 @@ public class SettingsViewModel extends ViewModel {
      * @param authRepository the sign-in store
      * @param userRepository the profile store, for the profile card
      * @param lowStockCounter counts the inventory items under their reorder level
+     * @param pushSignOut removes the push registration before signing out
      */
     @Inject
     public SettingsViewModel(@NonNull AuthRepository authRepository,
-            @NonNull UserRepository userRepository, @NonNull LowStockCounter lowStockCounter) {
+            @NonNull UserRepository userRepository, @NonNull LowStockCounter lowStockCounter,
+            @NonNull PushSignOutStep pushSignOut) {
+        this.pushSignOut = Objects.requireNonNull(pushSignOut, "pushSignOut");
         this.authRepository = Objects.requireNonNull(authRepository, "authRepository");
         this.lowStockCounter = Objects.requireNonNull(lowStockCounter, "lowStockCounter");
         Objects.requireNonNull(userRepository, "userRepository");
@@ -83,7 +88,9 @@ public class SettingsViewModel extends ViewModel {
 
     /** Signs the owner out and tells the screen to return to the launcher. */
     public void signOut() {
-        authRepository.signOut();
-        signedOut.setValue(new ConsumableEvent<>(Boolean.TRUE));
+        pushSignOut.beforeSignOut(() -> {
+            authRepository.signOut();
+            signedOut.setValue(new ConsumableEvent<>(Boolean.TRUE));
+        });
     }
 }

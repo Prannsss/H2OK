@@ -15,6 +15,7 @@ import com.h2ok.prannsss.app.domain.model.BuyerNotification;
 import com.h2ok.prannsss.app.domain.model.Order;
 import com.h2ok.prannsss.app.domain.model.Role;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
+import com.h2ok.prannsss.app.notifications.push.BuyerOrderTracker;
 
 import java.util.List;
 import java.util.Objects;
@@ -40,6 +41,8 @@ public final class OrderAlerts {
     private final NotificationRepository notifications;
     private final OrderRepository orders;
     private final AlertEngine engine;
+    @Nullable
+    private final BuyerOrderTracker tracker;
 
     private volatile ViewingProbe probe = orderId -> false;
 
@@ -53,10 +56,13 @@ public final class OrderAlerts {
     private LiveData<Result<List<BuyerNotification>>> inboxSource;
     @Nullable
     private LiveData<Result<List<Order>>> queueSource;
+    @Nullable
+    private LiveData<Result<List<Order>>> myOrdersSource;
 
     private final Observer<Result<UserProfile>> profileObserver = this::onProfile;
     private final Observer<Result<List<BuyerNotification>>> inboxObserver = this::onInbox;
     private final Observer<Result<List<Order>>> queueObserver = this::onQueue;
+    private final Observer<Result<List<Order>>> myOrdersObserver = this::onMyOrders;
 
     /**
      * Creates the listeners holder; nothing is observed until {@link #refresh}.
@@ -69,15 +75,36 @@ public final class OrderAlerts {
      * @param permission tells whether posting is allowed
      * @param texts the owner alert words
      */
-    @Inject
     public OrderAlerts(@NonNull AuthRepository auth, @NonNull UserRepository users,
             @NonNull NotificationRepository notifications, @NonNull OrderRepository orders,
             @NonNull AlertSink sink, @NonNull PostingPermission permission, @NonNull AlertTexts texts) {
+        this(auth, users, notifications, orders, sink, permission, texts, null);
+    }
+
+    /**
+     * Creates the listeners holder with the buyer's order tracker; nothing is observed until {@link #refresh}.
+     *
+     * @param auth tells who is signed in
+     * @param users supplies the role
+     * @param notifications the buyer's inbox
+     * @param orders the owner's queue and the buyer's orders
+     * @param sink shows the alerts
+     * @param permission tells whether posting is allowed
+     * @param texts the owner alert words
+     * @param tracker the buyer's order tracker notification, or null for none
+     */
+    @Inject
+    public OrderAlerts(@NonNull AuthRepository auth, @NonNull UserRepository users,
+            @NonNull NotificationRepository notifications, @NonNull OrderRepository orders,
+            @NonNull AlertSink sink, @NonNull PostingPermission permission, @NonNull AlertTexts texts,
+            @Nullable BuyerOrderTracker tracker) {
+        this.tracker = tracker;
         this.auth = Objects.requireNonNull(auth, "auth");
         this.users = Objects.requireNonNull(users, "users");
         this.notifications = Objects.requireNonNull(notifications, "notifications");
         this.orders = Objects.requireNonNull(orders, "orders");
-        this.engine = new AlertEngine(sink, permission, texts, id -> probe.isViewingOrder(id));
+        this.engine = new AlertEngine(sink, permission, texts,
+                id -> probe.isViewingOrder(id) || (tracker != null && tracker.isTracking(id)));
     }
 
     /**
@@ -123,6 +150,9 @@ public final class OrderAlerts {
         activeUid = null;
         activeRole = null;
         engine.reset();
+        if (tracker != null) {
+            tracker.reset();
+        }
     }
 
     private void onProfile(Result<UserProfile> result) {
@@ -135,6 +165,9 @@ public final class OrderAlerts {
         }
         detachRoleSources();
         engine.reset();
+        if (tracker != null) {
+            tracker.reset();
+        }
         activeRole = role;
         if (role == Role.OWNER) {
             queueSource = orders.observeQueue();
@@ -142,6 +175,10 @@ public final class OrderAlerts {
         } else {
             inboxSource = notifications.observeInbox(activeUid);
             inboxSource.observeForever(inboxObserver);
+            if (tracker != null) {
+                myOrdersSource = orders.observeMyOrders(activeUid);
+                myOrdersSource.observeForever(myOrdersObserver);
+            }
         }
     }
 
@@ -154,11 +191,21 @@ public final class OrderAlerts {
             queueSource.removeObserver(queueObserver);
             queueSource = null;
         }
+        if (myOrdersSource != null) {
+            myOrdersSource.removeObserver(myOrdersObserver);
+            myOrdersSource = null;
+        }
     }
 
     private void onInbox(Result<List<BuyerNotification>> result) {
         if (result.isSuccess() && result.getValue() != null) {
             engine.onBuyerInbox(result.getValue());
+        }
+    }
+
+    private void onMyOrders(Result<List<Order>> result) {
+        if (tracker != null && result.isSuccess() && result.getValue() != null) {
+            tracker.onBuyerOrders(result.getValue());
         }
     }
 

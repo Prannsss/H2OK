@@ -38,7 +38,7 @@ public class SettingsViewModelTest {
         FakeAuthRepository auth = new FakeAuthRepository();
         auth.setSignedIn("owner", "owner@example.com");
         SettingsViewModel vm = new SettingsViewModel(auth, new FakeUserRepository(),
-                new LowStockCounter(new FakeInventoryRepository()));
+                new LowStockCounter(new FakeInventoryRepository()), Runnable::run);
         assertNull(vm.getSignedOut().getValue());
 
         vm.signOut();
@@ -57,7 +57,7 @@ public class SettingsViewModelTest {
         inventory.putItem(item("seals", 5, 50));
         inventory.putItem(item("filters", 9, 2));
         SettingsViewModel vm = new SettingsViewModel(new FakeAuthRepository(), new FakeUserRepository(),
-                new LowStockCounter(inventory));
+                new LowStockCounter(inventory), Runnable::run);
         int[] latest = {-1};
         Observer<Integer> observer = count -> latest[0] = count;
         vm.getLowStockCount().observeForever(observer);
@@ -74,7 +74,7 @@ public class SettingsViewModelTest {
         FakeAuthRepository auth = new FakeAuthRepository();
         auth.setSignedIn("owner", "owner@example.com");
         SettingsViewModel vm = new SettingsViewModel(auth, new FakeUserRepository(),
-                new LowStockCounter(new FakeInventoryRepository()));
+                new LowStockCounter(new FakeInventoryRepository()), Runnable::run);
         ProfileSummary[] latest = {null};
         vm.getProfile().observeForever(summary -> latest[0] = summary);
 
@@ -90,7 +90,7 @@ public class SettingsViewModelTest {
                 .fullName("ana reyes").email("owner@example.com").onboardingComplete(true)
                 .build());
         SettingsViewModel vm = new SettingsViewModel(auth, users,
-                new LowStockCounter(new FakeInventoryRepository()));
+                new LowStockCounter(new FakeInventoryRepository()), Runnable::run);
         ProfileSummary[] latest = {null};
         vm.getProfile().observeForever(summary -> latest[0] = summary);
 
@@ -104,7 +104,7 @@ public class SettingsViewModelTest {
         FakeUserRepository users = new FakeUserRepository();
         users.emitError("owner", AppError.of(AppError.Kind.UNKNOWN, "boom"));
         SettingsViewModel vm = new SettingsViewModel(auth, users,
-                new LowStockCounter(new FakeInventoryRepository()));
+                new LowStockCounter(new FakeInventoryRepository()), Runnable::run);
         ProfileSummary[] latest = {null};
         vm.getProfile().observeForever(summary -> latest[0] = summary);
 

@@ -13,6 +13,7 @@ import com.h2ok.prannsss.app.notifications.NotificationPrefsSync;
 import com.h2ok.prannsss.app.notifications.LowStockWatcher;
 import com.h2ok.prannsss.app.notifications.MaintenanceReminderWatcher;
 import com.h2ok.prannsss.app.notifications.OrderAlerts;
+import com.h2ok.prannsss.app.notifications.push.PushTokenSync;
 import com.h2ok.prannsss.app.ui.common.appearance.AppCompatThemeApplier;
 import com.h2ok.prannsss.app.work.WorkCoordinator;
 
@@ -51,6 +52,9 @@ public class H2OkApp extends Application implements Configuration.Provider {
     Lazy<NotificationPrefsMirrorSync> notificationPrefsMirrorSync;
 
     @Inject
+    Lazy<PushTokenSync> pushTokenSync;
+
+    @Inject
     AppCompatThemeApplier themeApplier;
 
     @Inject
@@ -71,6 +75,7 @@ public class H2OkApp extends Application implements Configuration.Provider {
             maintenanceReminderWatcher.get().refresh();
             notificationPrefsSync.get().start();
             notificationPrefsMirrorSync.get().start();
+            pushTokenSync.get().start();
         }).register(this);
     }
 

@@ -19,6 +19,7 @@ import com.h2ok.prannsss.app.domain.model.Address;
 import com.h2ok.prannsss.app.domain.model.PhoneNumber;
 import com.h2ok.prannsss.app.domain.model.UserProfile;
 import com.h2ok.prannsss.app.domain.text.NameCase;
+import com.h2ok.prannsss.app.notifications.push.PushSignOutStep;
 import com.h2ok.prannsss.app.ui.common.ConsumableEvent;
 import com.h2ok.prannsss.app.ui.common.UiState;
 
@@ -38,6 +39,7 @@ public class ProfileViewModel extends ViewModel {
     private final AddressRepository addressRepository;
     private final GoogleIdTokenProvider tokenProvider;
     private final NetworkStatus networkStatus;
+    private final PushSignOutStep pushSignOut;
     private final String uid;
     private final UiStateSource<UserProfile> profileSource;
     private final UiStateSource<List<Address>> addressSource;
@@ -52,11 +54,14 @@ public class ProfileViewModel extends ViewModel {
      * @param addressRepository the address store
      * @param tokenProvider source of a fresh Google ID token for re-authentication
      * @param networkStatus tells whether a write can complete
+     * @param pushSignOut removes the push registration before signing out
      */
     @Inject
     public ProfileViewModel(@NonNull AuthRepository authRepository,
             @NonNull UserRepository userRepository, @NonNull AddressRepository addressRepository,
-            @NonNull GoogleIdTokenProvider tokenProvider, @NonNull NetworkStatus networkStatus) {
+            @NonNull GoogleIdTokenProvider tokenProvider, @NonNull NetworkStatus networkStatus,
+            @NonNull PushSignOutStep pushSignOut) {
+        this.pushSignOut = Objects.requireNonNull(pushSignOut, "pushSignOut");
         this.authRepository = Objects.requireNonNull(authRepository, "authRepository");
         this.userRepository = Objects.requireNonNull(userRepository, "userRepository");
         this.addressRepository = Objects.requireNonNull(addressRepository, "addressRepository");
@@ -174,8 +179,10 @@ public class ProfileViewModel extends ViewModel {
 
     /** Signs out and asks the screen to restart routing. */
     public void signOut() {
-        authRepository.signOut();
-        events.setValue(new ConsumableEvent<>(ProfileEvent.SIGNED_OUT));
+        pushSignOut.beforeSignOut(() -> {
+            authRepository.signOut();
+            events.setValue(new ConsumableEvent<>(ProfileEvent.SIGNED_OUT));
+        });
     }
 
     /**

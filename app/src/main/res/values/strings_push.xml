@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Order tracker notification (buyer): one line per step and the final states. -->
+    <string name="push_tracker_title">%1$s · %2$s</string>
+    <string name="push_tracker_step_accepted">Order accepted</string>
+    <string name="push_tracker_step_preparing">Preparing</string>
+    <string name="push_tracker_step_out_for_delivery">Out for delivery</string>
+    <string name="push_tracker_step_ready_for_pickup">Ready for pickup</string>
+    <string name="push_tracker_step_delivered">Delivered</string>
+    <string name="push_tracker_body_accepted">The station accepted your order.</string>
+    <string name="push_tracker_body_preparing">Your water is being filled.</string>
+    <string name="push_tracker_body_out_for_delivery">Your order is on its way.</string>
+    <string name="push_tracker_body_ready_for_pickup">Your order is ready at the station.</string>
+    <string name="push_tracker_body_delivered">Thank you for ordering from H2OK.</string>
+    <string name="push_tracker_progress_description">Order progress</string>
+
+    <!-- Fallbacks when a push arrives without its own title or text. -->
+    <string name="push_fallback_new_order_title">New order %1$s</string>
+    <string name="push_fallback_new_order_body">Open the app to review it.</string>
+    <string name="push_fallback_cancelled_title">Order %1$s cancelled</string>
+    <string name="push_fallback_cancelled_body">The buyer cancelled this order.</string>
+    <string name="push_fallback_status_title">Order %1$s updated</string>
+    <string name="push_fallback_status_body">Open the app to see where your order is.</string>
+    <string name="push_fallback_order_number">your order</string>
+</resources>
