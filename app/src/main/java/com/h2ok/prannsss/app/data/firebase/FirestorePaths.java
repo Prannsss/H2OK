@@ -75,6 +75,8 @@ public final class FirestorePaths {
     public static final String STOCK_USED = "stockUsed";
     /** Order field (Stage 8): when the sale was completed; reports query by it. */
     public static final String COMPLETED_AT = "completedAt";
+    /** Server time of an order's latest event (Stage 8d); the push worker's cursor field. */
+    public static final String EVENT_AT = "eventAt";
     // orders/{id}, app orders only
     public static final String BUYER_UID = "buyerUid";
     /** Order field: the schedule that created a SCHEDULE order. */
@@ -161,6 +163,19 @@ public final class FirestorePaths {
     public static final String PRIVACY_CONSENT_AT = "privacyConsentAt";
     public static final String CREATED_AT = "createdAt";
     public static final String UPDATED_AT = "updatedAt";
+    /** users/{uid}.notificationPrefs: the mirror of the in-app switches (Stage 8d). */
+    public static final String NOTIFICATION_PREFS = "notificationPrefs";
+    public static final String PREFS_MASTER = "master";
+    public static final String PREFS_TYPES = "types";
+    public static final String PREFS_EMAIL = "email";
+
+    // users/{uid}/devices/{deviceId} (Stage 8d)
+    public static final String DEVICES = "devices";
+    public static final String DEVICE_TOKEN = "token";
+    public static final String DEVICE_PLATFORM = "platform";
+    public static final String DEVICE_ROLE = "role";
+    public static final String DEVICE_APP_VERSION = "appVersion";
+    public static final String PLATFORM_ANDROID = "android";
 
     // users/{uid}/addresses/{id}
     public static final String LINE = "line";

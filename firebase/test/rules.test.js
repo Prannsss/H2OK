@@ -89,7 +89,7 @@ function moveBatch(db, cid, {
   return b;
 }
 
-describe('H2OK Firestore rules v8', () => {
+describe('H2OK Firestore rules v9', () => {
   before(async () => {
     env = await initializeTestEnvironment({
       projectId: PROJECT,
@@ -563,7 +563,7 @@ describe('H2OK Firestore rules v8', () => {
       number: 'WR-0001', numberPending: false, channel: 'walk_in', fulfilment: 'pickup',
       status: 'COMPLETED', paymentStatus: 'PAID', paymentMethod: 'CASH', isDemoPayment: false,
       lines: [line(), cap()], subtotal: 6500, total: 6500, cashReceived: 10000, change: 3500,
-      createdAt: serverTimestamp(), statusHistory: [{ status: 'COMPLETED', at: new Date() }],
+      createdAt: serverTimestamp(), eventAt: serverTimestamp(), statusHistory: [{ status: 'COMPLETED', at: new Date() }],
       stockUsed: { water: 37800 }, ...over,
     });
     const utang = (over = {}) => sale({
@@ -822,7 +822,7 @@ describe('H2OK Firestore rules v8', () => {
 
     describe('void', () => {
       const voidPatch = (over = {}) => ({
-        status: 'VOIDED', voidReason: 'WRONG_ITEM', voidNote: '', voidedAt: new Date(),
+        status: 'VOIDED', voidReason: 'WRONG_ITEM', voidNote: '', voidedAt: new Date(), eventAt: serverTimestamp(),
         statusHistory: [{ status: 'COMPLETED', at: new Date() }, { status: 'VOIDED', at: new Date() }], ...over,
       });
       beforeEach(async () => {
@@ -995,7 +995,7 @@ describe('H2OK Firestore rules v8', () => {
       lines: [refill(3)], subtotal: 12000, total: 12000,
       customerId: 'b1', customerName: 'Maria', buyerUid: 'b1',
       deliveryFee: 0, fetchFee: 0, deposit: 0, borrowedGallons: 0,
-      createdAt: new Date(), statusHistory: [{ status: 'PENDING', at: new Date() }],
+      createdAt: new Date(), eventAt: serverTimestamp(), statusHistory: [{ status: 'PENDING', at: new Date() }],
       stockUsed: {}, ...over,
     });
     // Delivery of 3 containers: fee 3 x 1000, address and a future slot. Total 15000.
@@ -1263,7 +1263,7 @@ describe('H2OK Firestore rules v8', () => {
         });
       });
       const cancel = (db, id = 'p1', over = {}) => updateDoc(ord(db, id), {
-        status: 'CANCELLED', cancelledAt: new Date(),
+        status: 'CANCELLED', cancelledAt: new Date(), eventAt: serverTimestamp(),
         statusHistory: [...history, { status: 'CANCELLED', at: new Date() }], ...over,
       });
       it('the buyer cancels their own PENDING order', async () => {
@@ -1401,7 +1401,7 @@ describe('H2OK Firestore rules v8', () => {
       seed((db) => setDoc(ord(db, id), orderDoc(fulfilment, status, over)));
     // The fields an owner step writes: the new status and one more history entry.
     const stepPatch = (fulfilment, from, to, over = {}) => ({
-      status: to, statusHistory: [...history(fulfilment, from), { status: to, at: new Date() }], ...over,
+      status: to, eventAt: serverTimestamp(), statusHistory: [...history(fulfilment, from), { status: to, at: new Date() }], ...over,
     });
     const notice = (over = {}) => ({
       title: 'Order accepted', body: 'WR-0007 is accepted.', orderId: 'o1', read: false,
@@ -1485,7 +1485,7 @@ describe('H2OK Firestore rules v8', () => {
         await assertFails(updateDoc(ord(owner(), 'o1'), { status: 'ACCEPTED', statusHistory: [{ status: 'PENDING', at: T(9) }, { status: 'ACCEPTED', at }] }));
         await assertFails(updateDoc(ord(owner(), 'o1'), { status: 'ACCEPTED', statusHistory: [...h, { status: 'ACCEPTED', at: 'now' }] }));
         await assertFails(updateDoc(ord(owner(), 'o1'), { status: 'ACCEPTED', statusHistory: [...h, { status: 'ACCEPTED', at, by: 'me' }] }));
-        await assertSucceeds(updateDoc(ord(owner(), 'o1'), { status: 'ACCEPTED', statusHistory: [...h, { status: 'ACCEPTED', at }] }));
+        await assertSucceeds(updateDoc(ord(owner(), 'o1'), { status: 'ACCEPTED', eventAt: serverTimestamp(), statusHistory: [...h, { status: 'ACCEPTED', at }] }));
       });
       it('a step cannot change anything else', async () => {
         for (const extra of [{ total: 1 }, { paymentStatus: 'PAID' }, { buyerUid: 'b2' }, { lines: [] },
@@ -1716,7 +1716,7 @@ describe('H2OK Firestore rules v8', () => {
 
     describe('void an app order', () => {
       const voidPatch = (over = {}) => ({
-        status: 'VOIDED', voidReason: 'WRONG_ITEM', voidNote: '', voidedAt: new Date(),
+        status: 'VOIDED', voidReason: 'WRONG_ITEM', voidNote: '', voidedAt: new Date(), eventAt: serverTimestamp(),
         statusHistory: [...history('delivery', 'COMPLETED'), { status: 'VOIDED', at: new Date() }], ...over,
       });
       it('the owner voids a completed cash app order with the gallon return and a notification', async () => {
@@ -1967,7 +1967,7 @@ describe('H2OK Firestore rules v8', () => {
       isDemoPayment: false, lines: [refill()], subtotal: 12000, total: 15000,
       customerId: 'b1', customerName: 'Maria', buyerUid: 'b1',
       deliveryFee: 3000, fetchFee: 0, deposit: 0, borrowedGallons: 0,
-      createdAt: new Date(), statusHistory: [{ status: 'PENDING', at: new Date() }], stockUsed: {},
+      createdAt: new Date(), eventAt: serverTimestamp(), statusHistory: [{ status: 'PENDING', at: new Date() }], stockUsed: {},
       address: address(), slotStart: TOMORROW.at(8), slotEnd: TOMORROW.at(10), ...over,
     });
     const gcash = { paymentMethod: 'GCASH', paymentStatus: 'PROCESSING', isDemoPayment: true, paymentRef: 'GC-DEMO-4F7K2Q' };
@@ -2506,11 +2506,11 @@ describe('H2OK Firestore rules v8', () => {
         channel: 'app', scheduleId: undefined, ...over,
       });
       const cancelPatch = (over = {}) => ({
-        status: 'CANCELLED', cancelledAt: new Date(),
+        status: 'CANCELLED', cancelledAt: new Date(), eventAt: serverTimestamp(),
         statusHistory: [{ status: 'PENDING', at: T(0) }, { status: 'CANCELLED', at: new Date() }], ...over,
       });
       const declinePatch = (over = {}) => ({
-        status: 'DECLINED', declineReason: 'OUT_OF_STOCK',
+        status: 'DECLINED', declineReason: 'OUT_OF_STOCK', eventAt: serverTimestamp(),
         statusHistory: [{ status: 'PENDING', at: T(0) }, { status: 'DECLINED', at: new Date() }], ...over,
       });
       const kinds = [['one-off app order', oneOff], ['scheduled order', held]];
@@ -2583,7 +2583,7 @@ describe('H2OK Firestore rules v8', () => {
         })));
         const doneAt = ['PENDING', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY'].map((status, i) => ({ status, at: T(i) }));
         const complete = (over = {}) => ({
-          status: 'COMPLETED', statusHistory: [...doneAt, { status: 'COMPLETED', at: new Date() }],
+          status: 'COMPLETED', eventAt: serverTimestamp(), statusHistory: [...doneAt, { status: 'COMPLETED', at: new Date() }],
           paymentStatus: 'PAID', stockUsed: {}, ...over,
         });
         beforeEach(() => seed((db) => setDoc(doc(db, 'inventory', 'water'), { name: 'Water', unit: 'liters', onHandMilli: 500000 })));
@@ -2624,7 +2624,7 @@ describe('H2OK Firestore rules v8', () => {
         it('the owner moves a scheduled order along the same steps as an app order', async () => {
           await seed((db) => setDoc(ord(db, 's2'), held()));
           await assertSucceeds(updateDoc(ord(owner(), 's2'), {
-            status: 'ACCEPTED', statusHistory: [{ status: 'PENDING', at: T(0) }, { status: 'ACCEPTED', at: new Date() }],
+            status: 'ACCEPTED', eventAt: serverTimestamp(), statusHistory: [{ status: 'PENDING', at: T(0) }, { status: 'ACCEPTED', at: new Date() }],
           }));
         });
         it('the owner voids a completed scheduled order', async () => {
@@ -2633,7 +2633,7 @@ describe('H2OK Firestore rules v8', () => {
             statusHistory: [...doneAt, { status: 'COMPLETED', at: T(5) }],
           })));
           await assertSucceeds(updateDoc(ord(owner(), 's3'), {
-            status: 'VOIDED', voidReason: 'WRONG_ITEM', voidNote: '', voidedAt: new Date(),
+            status: 'VOIDED', voidReason: 'WRONG_ITEM', voidNote: '', voidedAt: new Date(), eventAt: serverTimestamp(),
             statusHistory: [...doneAt, { status: 'COMPLETED', at: T(5) }, { status: 'VOIDED', at: new Date() }],
           }));
         });
@@ -2950,7 +2950,7 @@ describe('H2OK Firestore rules v8', () => {
         number: 'WR-0001', numberPending: false, channel: 'walk_in', fulfilment: 'pickup',
         status: 'COMPLETED', paymentStatus: 'ON_CREDIT', paymentMethod: 'UTANG', isDemoPayment: false,
         lines: [line], subtotal: 2500, total: 17500, deposit: 15000, borrowedGallons: 1,
-        customerId: 'w1', customerName: 'Maria Dela Cruz', createdAt: serverTimestamp(),
+        customerId: 'w1', customerName: 'Maria Dela Cruz', createdAt: serverTimestamp(), eventAt: serverTimestamp(),
         statusHistory: [{ status: 'COMPLETED', at: new Date() }], stockUsed: { water: 18900 }, ...over,
       }).filter(([, v]) => v !== undefined));
       const lendSale = (db, { order = {}, entry = {}, patch = {} } = {}) => {
@@ -3292,7 +3292,7 @@ describe('H2OK Firestore rules v8', () => {
         number: 'WR-0001', numberPending: false, channel: 'walk_in', fulfilment: 'pickup',
         status: 'COMPLETED', paymentStatus: 'PAID', paymentMethod: 'CASH', isDemoPayment: false,
         lines: [line], subtotal: 5000, total: 5000, cashReceived: 5000, change: 0,
-        createdAt: T(0), statusHistory: [{ status: 'COMPLETED', at: T(0) }], stockUsed: {}, ...over,
+        createdAt: T(0), eventAt: serverTimestamp(), statusHistory: [{ status: 'COMPLETED', at: T(0) }], stockUsed: {}, ...over,
       });
       const PATH = ['PENDING', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'COMPLETED'];
       const history = (status) => PATH.slice(0, PATH.indexOf(status) + 1).map((st, i) => ({ status: st, at: T(i) }));
@@ -3304,12 +3304,12 @@ describe('H2OK Firestore rules v8', () => {
         createdAt: T(0), statusHistory: history(status), stockUsed: {}, ...over,
       });
       const completion = (over = {}) => ({
-        status: 'COMPLETED', statusHistory: [...history('OUT_FOR_DELIVERY'), { status: 'COMPLETED', at: T(9) }],
+        status: 'COMPLETED', eventAt: serverTimestamp(), statusHistory: [...history('OUT_FOR_DELIVERY'), { status: 'COMPLETED', at: T(9) }],
         paymentStatus: 'PAID', paymentMethod: 'CASH', stockUsed: { water: 37800 }, ...over,
       });
       const putOrder = (id, data) => seed((db) => setDoc(ord(db, id), data));
       const voidPatch = (over = {}) => ({
-        status: 'VOIDED', voidReason: 'WRONG_ITEM', voidNote: '', voidedAt: T(20),
+        status: 'VOIDED', voidReason: 'WRONG_ITEM', voidNote: '', voidedAt: T(20), eventAt: serverTimestamp(),
         statusHistory: [{ status: 'COMPLETED', at: T(0) }, { status: 'VOIDED', at: T(20) }], ...over,
       });
 
@@ -3380,7 +3380,7 @@ describe('H2OK Firestore rules v8', () => {
         it('a buyer can still cancel a pending order without completedAt', async () => {
           await putOrder('p1', appOrder('PENDING'));
           await assertSucceeds(updateDoc(ord(buyer('b1'), 'p1'), {
-            status: 'CANCELLED', cancelledAt: T(5),
+            status: 'CANCELLED', cancelledAt: T(5), eventAt: serverTimestamp(),
             statusHistory: [...history('PENDING'), { status: 'CANCELLED', at: T(5) }],
           }));
         });
@@ -3433,7 +3433,7 @@ describe('H2OK Firestore rules v8', () => {
         });
         it('a voided order that had no completedAt can be backfilled too', async () => {
           await putOrder('v1', walkIn({
-            status: 'VOIDED', voidReason: 'WRONG_ITEM', voidNote: '', voidedAt: T(20),
+            status: 'VOIDED', voidReason: 'WRONG_ITEM', voidNote: '', voidedAt: T(20), eventAt: serverTimestamp(),
             statusHistory: [{ status: 'COMPLETED', at: T(0) }, { status: 'VOIDED', at: T(20) }],
           }));
           await assertSucceeds(updateDoc(ord(owner(), 'v1'), { completedAt: T(0) }));
@@ -3512,6 +3512,222 @@ describe('H2OK Firestore rules v8', () => {
           await assertFails(getDocs(query(collection(buyer('b1'), 'creditLedger'),
             where('type', '==', 'payment'), where('at', '>=', T(0)))));
         });
+      });
+    });
+  });
+
+  describe('push notifications (Stage 8d)', () => {
+    const T = (n) => new Date(1760000000000 + n * 60000);
+    const ord = (db, id) => doc(db, 'orders', id);
+    const dev = (db, uid, id) => doc(db, 'users', uid, 'devices', id);
+    const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+    const line = { kind: 'refill', refId: 's1_t1', name: 'Round 18.9 L', qty: 2, unitPrice: 2500 };
+    const sale = (over = {}) => clean({
+      number: 'WR-0001', numberPending: false, channel: 'walk_in', fulfilment: 'pickup',
+      status: 'COMPLETED', paymentStatus: 'PAID', paymentMethod: 'CASH', isDemoPayment: false,
+      lines: [line], subtotal: 5000, total: 5000, cashReceived: 5000, change: 0,
+      createdAt: serverTimestamp(), eventAt: serverTimestamp(),
+      statusHistory: [{ status: 'COMPLETED', at: new Date() }], stockUsed: {}, ...over,
+    });
+    const appOrder = (status, over = {}) => clean({
+      number: 'WR-0007', numberPending: false, channel: 'app', fulfilment: 'delivery', status,
+      paymentStatus: 'UNPAID', paymentMethod: 'CASH', isDemoPayment: false,
+      lines: [line], subtotal: 5000, total: 5000, customerId: 'b1', customerName: 'Maria', buyerUid: 'b1',
+      deliveryFee: 0, fetchFee: 0, deposit: 0, borrowedGallons: 0,
+      createdAt: T(0), eventAt: T(0), statusHistory: [{ status: 'PENDING', at: T(0) }], stockUsed: {}, ...over,
+    });
+    const putOrder = (id, data) => seed((db) => setDoc(ord(db, id), data));
+    const accept = (over = {}) => clean({
+      status: 'ACCEPTED', eventAt: serverTimestamp(),
+      statusHistory: [{ status: 'PENDING', at: T(0) }, { status: 'ACCEPTED', at: new Date() }], ...over,
+    });
+    const device = (over = {}) => ({
+      token: 'fcm-token-abc', platform: 'android', role: 'buyer', appVersion: '1.0.0',
+      updatedAt: serverTimestamp(), ...over,
+    });
+    const prefs = (over = {}) => ({
+      master: true,
+      types: { NEW_ORDERS: true, LOW_STOCK: true, MAINTENANCE: true, ORDER_UPDATES: true, DELIVERY_REMINDERS: true },
+      email: { ON_THE_WAY: true, DELIVERED: false }, ...over,
+    });
+
+    beforeEach(seedOwnerList);
+
+    describe('orders.eventAt', () => {
+      it('a counter sale is created with eventAt == request.time', async () => {
+        await assertSucceeds(setDoc(ord(owner(), 'o1'), sale()));
+      });
+      it('a counter sale without eventAt is refused', async () => {
+        await assertFails(setDoc(ord(owner(), 'o1'), sale({ eventAt: undefined })));
+      });
+      it('a counter sale with eventAt in the past or not a timestamp is refused', async () => {
+        await assertFails(setDoc(ord(owner(), 'o1'), sale({ eventAt: T(0) })));
+        await assertFails(setDoc(ord(owner(), 'o1'), sale({ eventAt: 'now' })));
+        await assertFails(setDoc(ord(owner(), 'o1'), sale({ eventAt: null })));
+      });
+      it('an owner step with eventAt == request.time passes', async () => {
+        await putOrder('p1', appOrder('PENDING'));
+        await assertSucceeds(updateDoc(ord(owner(), 'p1'), accept()));
+      });
+      it('eventAt missing on a status change is refused', async () => {
+        await putOrder('p1', appOrder('PENDING'));
+        await assertFails(updateDoc(ord(owner(), 'p1'), accept({ eventAt: undefined })));
+      });
+      it('eventAt in the past on a status change is refused', async () => {
+        await putOrder('p1', appOrder('PENDING'));
+        await assertFails(updateDoc(ord(owner(), 'p1'), accept({ eventAt: T(5) })));
+        await assertFails(updateDoc(ord(owner(), 'p1'), accept({ eventAt: new Date(Date.now() + 3600000) })));
+      });
+      it('a buyer cancel needs eventAt == request.time too', async () => {
+        await putOrder('p1', appOrder('PENDING'));
+        const cancel = (over = {}) => clean({
+          status: 'CANCELLED', cancelledAt: new Date(), eventAt: serverTimestamp(),
+          statusHistory: [{ status: 'PENDING', at: T(0) }, { status: 'CANCELLED', at: new Date() }], ...over,
+        });
+        await assertFails(updateDoc(ord(buyer('b1'), 'p1'), cancel({ eventAt: undefined })));
+        await assertFails(updateDoc(ord(buyer('b1'), 'p1'), cancel({ eventAt: T(1) })));
+        await assertSucceeds(updateDoc(ord(buyer('b1'), 'p1'), cancel()));
+      });
+      it('an update that changes neither status nor payment cannot touch eventAt', async () => {
+        await putOrder('p1', appOrder('ACCEPTED', {
+          statusHistory: [{ status: 'PENDING', at: T(0) }, { status: 'ACCEPTED', at: T(1) }],
+        }));
+        await assertFails(updateDoc(ord(owner(), 'p1'), { riderNote: 'Gate is blue', eventAt: serverTimestamp() }));
+        await assertSucceeds(updateDoc(ord(owner(), 'p1'), { riderNote: 'Gate is blue' }));
+      });
+      it('a pending-number assignment does not stamp eventAt, and cannot', async () => {
+        await putOrder('w1', sale({ number: 'OFF-ABC123', numberPending: true, eventAt: T(0) }));
+        await assertFails(updateDoc(ord(owner(), 'w1'), { number: 'WR-0002', numberPending: false, eventAt: serverTimestamp() }));
+        await assertSucceeds(updateDoc(ord(owner(), 'w1'), { number: 'WR-0002', numberPending: false }));
+      });
+      it('eventAt cannot be set on its own by anyone', async () => {
+        await putOrder('p1', appOrder('PENDING'));
+        await assertFails(updateDoc(ord(owner(), 'p1'), { eventAt: serverTimestamp() }));
+        await assertFails(updateDoc(ord(buyer('b1'), 'p1'), { eventAt: serverTimestamp() }));
+      });
+      it('a void needs eventAt == request.time', async () => {
+        await putOrder('w1', sale({ eventAt: T(0) }));
+        const voidIt = (over = {}) => clean({
+          status: 'VOIDED', voidReason: 'WRONG_ITEM', voidNote: '', voidedAt: new Date(), eventAt: serverTimestamp(),
+          statusHistory: [{ status: 'COMPLETED', at: T(0) }, { status: 'VOIDED', at: new Date() }], ...over,
+        });
+        await assertFails(updateDoc(ord(owner(), 'w1'), voidIt({ eventAt: undefined })));
+        await assertSucceeds(updateDoc(ord(owner(), 'w1'), voidIt()));
+      });
+    });
+
+    describe('users/{uid}/devices/{deviceId}', () => {
+      beforeEach(async () => {
+        await seed(async (db) => {
+          await setDoc(doc(db, 'users', 'b1'), userDoc('b1'));
+          await setDoc(doc(db, 'users', 'o1'), userDoc('o1', { role: 'owner', email: 'boss@example.com' }));
+        });
+      });
+      it('a buyer registers, refreshes, reads and deletes their own device', async () => {
+        await assertSucceeds(setDoc(dev(buyer('b1'), 'b1', 'd1'), device()));
+        await assertSucceeds(setDoc(dev(buyer('b1'), 'b1', 'd1'), device({ token: 'fcm-token-new' })));
+        await assertSucceeds(getDoc(dev(buyer('b1'), 'b1', 'd1')));
+        await assertSucceeds(deleteDoc(dev(buyer('b1'), 'b1', 'd1')));
+      });
+      it('the owner registers a device with role owner', async () => {
+        await assertSucceeds(setDoc(dev(owner(), 'o1', 'd1'), device({ role: 'owner' })));
+      });
+      it("another user's device is refused (create, read, update, delete)", async () => {
+        await seed((db) => setDoc(dev(db, 'b1', 'd1'), { ...device(), updatedAt: T(0) }));
+        await assertFails(setDoc(dev(buyer('b2'), 'b1', 'd2'), device()));
+        await assertFails(getDoc(dev(buyer('b2'), 'b1', 'd1')));
+        await assertFails(updateDoc(dev(buyer('b2'), 'b1', 'd1'), { token: 'stolen', updatedAt: serverTimestamp() }));
+        await assertFails(deleteDoc(dev(buyer('b2'), 'b1', 'd1')));
+        await assertFails(getDoc(dev(owner(), 'b1', 'd1')));
+        await assertFails(getDoc(dev(anon(), 'b1', 'd1')));
+        await assertFails(setDoc(dev(anon(), 'b1', 'd1'), device()));
+      });
+      it('role spoofing is refused', async () => {
+        await assertFails(setDoc(dev(buyer('b1'), 'b1', 'd1'), device({ role: 'owner' })));
+        await assertFails(setDoc(dev(owner(), 'o1', 'd1'), device({ role: 'buyer' })));
+        await assertFails(setDoc(dev(buyer('b1'), 'b1', 'd1'), device({ role: 'admin' })));
+      });
+      it('without a profile yet the role follows the owner list', async () => {
+        await assertSucceeds(setDoc(dev(buyer('b9'), 'b9', 'd1'), device()));
+        await assertFails(setDoc(dev(buyer('b8'), 'b8', 'd1'), device({ role: 'owner' })));
+      });
+      it('exact keys: missing or extra keys are refused', async () => {
+        for (const k of ['token', 'platform', 'role', 'appVersion', 'updatedAt']) {
+          await assertFails(setDoc(dev(buyer('b1'), 'b1', 'd1'), clean(device({ [k]: undefined }))));
+        }
+        await assertFails(setDoc(dev(buyer('b1'), 'b1', 'd1'), device({ extra: 1 })));
+      });
+      it('token must be a string of 1..4096 characters', async () => {
+        await assertFails(setDoc(dev(buyer('b1'), 'b1', 'd1'), device({ token: '' })));
+        await assertFails(setDoc(dev(buyer('b1'), 'b1', 'd1'), device({ token: 5 })));
+        await assertFails(setDoc(dev(buyer('b1'), 'b1', 'd1'), device({ token: 'x'.repeat(4097) })));
+        await assertSucceeds(setDoc(dev(buyer('b1'), 'b1', 'd1'), device({ token: 'x'.repeat(4096) })));
+      });
+      it("platform must be 'android'", async () => {
+        await assertFails(setDoc(dev(buyer('b1'), 'b1', 'd1'), device({ platform: 'ios' })));
+      });
+      it('updatedAt must be the server time', async () => {
+        await assertFails(setDoc(dev(buyer('b1'), 'b1', 'd1'), device({ updatedAt: T(0) })));
+      });
+      it('appVersion must be a short string', async () => {
+        await assertFails(setDoc(dev(buyer('b1'), 'b1', 'd1'), device({ appVersion: 1 })));
+        await assertFails(setDoc(dev(buyer('b1'), 'b1', 'd1'), device({ appVersion: 'v'.repeat(65) })));
+      });
+    });
+
+    describe('users/{uid}.notificationPrefs', () => {
+      beforeEach(() => seed((db) => setDoc(doc(db, 'users', 'b1'), userDoc('b1'))));
+      it('the owner of the doc sets and updates only notificationPrefs', async () => {
+        await assertSucceeds(updateDoc(doc(buyer('b1'), 'users', 'b1'), { notificationPrefs: prefs() }));
+        await assertSucceeds(updateDoc(doc(buyer('b1'), 'users', 'b1'), {
+          notificationPrefs: prefs({ master: false, email: { ON_THE_WAY: false, DELIVERED: false } }),
+        }));
+      });
+      it('it can be part of the first users doc too', async () => {
+        await assertSucceeds(setDoc(doc(buyer('b2'), 'users', 'b2'), userDoc('b2', { notificationPrefs: prefs() })));
+      });
+      it("nobody else sets another user's prefs", async () => {
+        await assertFails(updateDoc(doc(buyer('b2'), 'users', 'b1'), { notificationPrefs: prefs() }));
+        await assertFails(updateDoc(doc(anon(), 'users', 'b1'), { notificationPrefs: prefs() }));
+      });
+      it('the shape is exact: bool master, five bool types, two bool email keys', async () => {
+        const bad = [
+          prefs({ master: 'yes' }),
+          prefs({ extra: true }),
+          { master: true, types: prefs().types },
+          prefs({ types: { NEW_ORDERS: true } }),
+          prefs({ types: { ...prefs().types, EXTRA: true } }),
+          prefs({ types: { ...prefs().types, LOW_STOCK: 'on' } }),
+          prefs({ email: { ON_THE_WAY: true } }),
+          prefs({ email: { ON_THE_WAY: true, DELIVERED: 1 } }),
+          prefs({ email: { ON_THE_WAY: true, DELIVERED: true, PROMO: true } }),
+          'all on',
+        ];
+        for (const p of bad) {
+          await assertFails(updateDoc(doc(buyer('b1'), 'users', 'b1'), { notificationPrefs: p }));
+        }
+      });
+      it('the existing rules still hold: role cannot change, email must match', async () => {
+        await assertFails(updateDoc(doc(buyer('b1'), 'users', 'b1'), { role: 'owner', notificationPrefs: prefs() }));
+        await assertFails(updateDoc(doc(buyer('b1'), 'users', 'b1'), { email: 'evil@example.com', notificationPrefs: prefs() }));
+        await assertFails(updateDoc(doc(buyer('b1'), 'users', 'b1'), { isAdmin: true }));
+      });
+    });
+
+    describe('system/*', () => {
+      beforeEach(() => seed((db) => setDoc(doc(db, 'system', 'pushCursor'), { eventAt: T(0), orderId: 'o1', updatedAt: T(0) })));
+      it("a client can't read system/pushCursor", async () => {
+        for (const db of [buyer('b1'), owner(), anon()]) {
+          await assertFails(getDoc(doc(db, 'system', 'pushCursor')));
+        }
+      });
+      it('no client writes or deletes system docs', async () => {
+        for (const db of [buyer('b1'), owner(), anon()]) {
+          await assertFails(setDoc(doc(db, 'system', 'pushCursor'), { eventAt: new Date(), orderId: 'x', updatedAt: new Date() }));
+          await assertFails(updateDoc(doc(db, 'system', 'pushCursor'), { orderId: 'x' }));
+          await assertFails(deleteDoc(doc(db, 'system', 'pushCursor')));
+          await assertFails(setDoc(doc(db, 'system', 'other'), { a: 1 }));
+        }
       });
     });
   });

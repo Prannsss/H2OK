@@ -60,7 +60,7 @@ public class HeldPaymentMappersTest {
 
         assertEquals("REFUNDED", fields.get("paymentStatus"));
         assertEquals("CANCELLED", fields.get("status"));
-        assertEquals(Set.of("status", "cancelledAt", "statusHistory", "paymentStatus"), fields.keySet());
+        assertEquals(Set.of("status", "cancelledAt", "statusHistory", "paymentStatus", "eventAt"), fields.keySet());
     }
 
     @Test
@@ -75,7 +75,7 @@ public class HeldPaymentMappersTest {
                 HandlingFixtures.pending(Fulfilment.DELIVERY).cancelled(AT));
 
         assertFalse(fields.containsKey("paymentStatus"));
-        assertEquals(Set.of("status", "cancelledAt", "statusHistory"), fields.keySet());
+        assertEquals(Set.of("status", "cancelledAt", "statusHistory", "eventAt"), fields.keySet());
     }
 
     @Test
@@ -95,7 +95,8 @@ public class HeldPaymentMappersTest {
 
         assertEquals("REFUNDED", fields.get("paymentStatus"));
         assertEquals("DECLINED", fields.get("status"));
-        assertEquals(Set.of("status", "statusHistory", "declineReason", "paymentStatus"), fields.keySet());
+        assertEquals(Set.of("status", "statusHistory", "declineReason", "paymentStatus", "eventAt"),
+                fields.keySet());
     }
 
     @Test

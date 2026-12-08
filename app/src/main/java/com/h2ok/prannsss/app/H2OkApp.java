@@ -8,6 +8,7 @@ import androidx.work.Configuration;
 
 import com.h2ok.prannsss.app.notifications.AppAlertCoordinator;
 import com.h2ok.prannsss.app.notifications.NotificationChannels;
+import com.h2ok.prannsss.app.notifications.NotificationPrefsMirrorSync;
 import com.h2ok.prannsss.app.notifications.NotificationPrefsSync;
 import com.h2ok.prannsss.app.notifications.LowStockWatcher;
 import com.h2ok.prannsss.app.notifications.MaintenanceReminderWatcher;
@@ -47,6 +48,9 @@ public class H2OkApp extends Application implements Configuration.Provider {
     Lazy<NotificationPrefsSync> notificationPrefsSync;
 
     @Inject
+    Lazy<NotificationPrefsMirrorSync> notificationPrefsMirrorSync;
+
+    @Inject
     AppCompatThemeApplier themeApplier;
 
     @Inject
@@ -66,6 +70,7 @@ public class H2OkApp extends Application implements Configuration.Provider {
             lowStockWatcher.get().refresh();
             maintenanceReminderWatcher.get().refresh();
             notificationPrefsSync.get().start();
+            notificationPrefsMirrorSync.get().start();
         }).register(this);
     }
 

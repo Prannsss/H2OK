@@ -1,4 +1,4 @@
-# Firestore schema (Stages 1 to 8)
+# Firestore schema (Stages 1 to 8d)
 
 Names live in `data/firebase/FirestorePaths.java`. Money is integer centavos (Java `long`). Times are `"HH:mm"` strings. `Timestamp` fields are written with `FieldValue.serverTimestamp()` (except where noted).
 
@@ -20,6 +20,7 @@ Created at first sign-in by `FirebaseAuthRepository`.
 | email | string | lowercased, equals the verified token email |
 | onboardingComplete | bool | `true` for owner on create; buyer sets true at onboarding |
 | privacyConsentAt | timestamp | absent until onboarding (serverTimestamp) |
+| notificationPrefs | map | Stage 8d, see below; optional, absent means every switch is on |
 | createdAt, updatedAt | timestamp | server timestamps |
 
 ## users/{uid}/addresses/{id}
@@ -503,3 +504,59 @@ Exactly these seven keys (`lastDone` and `note` are always written, `null` when 
 - `completedAt` is optional so apps from before Stage 8 keep working; an order completed by such an app is found by the next backfill.
 - An expense `OTHER` without a note is refused by the app (`ExpenseDraftValidator`), not by the rules.
 - Dates are checked by pattern (month 01 to 12, day 01 to 31), not for the real calendar.
+
+# Stage 8d: push notifications and email
+
+A free Cloudflare Worker (`cloud/pushWorker`) reads new order events and sends Firebase push messages and Brevo emails. It uses a service account, which bypasses the Security Rules; the app never reads what the worker writes. Rules are **v9**.
+
+## orders/{id}: `eventAt`
+
+| Field | Type | Notes |
+|---|---|---|
+| eventAt | timestamp | the server time of the order's latest event: creation, and every change of `status` or `paymentStatus` (accept, prepare, out for delivery, ready, decline, complete, buyer cancel, void). Always `FieldValue.serverTimestamp()` |
+
+- The worker queries `orders where eventAt > cursor order by eventAt asc limit 100` (a single-field range, so the automatic index is enough). Orders from before Stage 8d have no `eventAt` and are never notified.
+- Written by `OrderMapper.toMap` (counter sale, `placeOrder`, scheduled order) and by `advanceFields`, `declineFields`, `completeFields`, `cancelFields` and `voidFields` (owner actions, buyer cancel, void). **Not** written by a pending-number assignment (`numberFields`), a rider-note change (`riderNoteFields`) or the `completedAt` backfill: those are not events.
+- Domain: `Order.getEventAt()` (nullable `Instant`). It is null on an order just built in the app and while a local write waits for the server time.
+
+## users/{uid}/devices/{deviceId}
+
+One document per app install. `deviceId` is a random UUID kept in SharedPreferences (`DeviceIdProvider`), not the push token.
+
+| Field | Type | Notes |
+|---|---|---|
+| token | string | Firebase Cloud Messaging registration token, 1 to 4096 characters |
+| platform | string | always `"android"` |
+| role | string | `"owner"` or `"buyer"`; must equal the user's real role (`users/{uid}.role`, or the owners list while the profile does not exist yet) |
+| appVersion | string | the app version name, at most 64 characters |
+| updatedAt | timestamp | server time of the last write |
+
+Exactly these five keys. Only the user can read, create, update and delete their own devices. Written by `DeviceRepository.register`, deleted by `unregister` (before sign-out).
+
+## users/{uid}.notificationPrefs
+
+A mirror of the in-app switches (`NotificationSettings`), written by `NotificationPrefsMirror` whenever a switch changes and after sign-in. Absent means everything is on.
+
+| Field | Type | Notes |
+|---|---|---|
+| master | bool | the master switch |
+| types | map of bool | exactly `NEW_ORDERS`, `LOW_STOCK`, `MAINTENANCE`, `ORDER_UPDATES`, `DELIVERY_REMINDERS` |
+| email | map of bool | exactly `ON_THE_WAY`, `DELIVERED` |
+
+The user may set or update this key on their own document (the rest of the `users` rules still apply: the role cannot change, the email must match the token).
+
+## system/pushCursor
+
+`{ eventAt: timestamp, orderId: string, updatedAt: timestamp }`, the worker's progress marker. The rules deny every client read and write on `system/*`.
+
+## Rules v9 summary
+- `orders`: `eventAt` must equal `request.time` on every create (counter sale, app order, scheduled order) and on every update that changes `status` or `paymentStatus`; on any other update it may not change. Implemented as `eventOk` on the whole `allow update`, and `coreKeys` (the changed keys without `eventAt`) in the per-action functions, so each of those keeps its exact key list. `validScheduledOrder` reads `statusHistory[0]` once (`let`) to stay inside the 1000-expression budget with the extra check.
+- `users/{uid}/devices/{deviceId}`: own only, exact keys, `platform == "android"`, `role` equal to the real role, `updatedAt == request.time`, token 1 to 4096 characters.
+- `users`: `notificationPrefs` is an optional key with the exact shape above (`validPrefs`).
+- `system/{doc}`: read and write denied.
+- Every earlier rule behaves as before.
+
+## What the rules cannot enforce (Stage 8d)
+- `eventAt` only proves the write time; it does not prove the status really changed in a way that deserves a push (the owner could stamp it without a meaningful step; the status rules still limit what a step can be).
+- The `role` of a device is checked against the profile, but nothing stops one phone from holding a registration under an old account until it signs out (the app deletes it before sign-out; a failed delete leaves a stale token the push service drops when it stops working).
+- `notificationPrefs` are preferences the worker trusts; a user can only change their own.

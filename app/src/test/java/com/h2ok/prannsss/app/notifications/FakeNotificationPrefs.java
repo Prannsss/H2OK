@@ -26,6 +26,11 @@ public final class FakeNotificationPrefs implements NotificationPrefs {
         settings.setValue(getSettings().withType(type, enabled));
     }
 
+    @Override
+    public void setEmailEnabled(@NonNull EmailType type, boolean enabled) {
+        settings.setValue(getSettings().withEmail(type, enabled));
+    }
+
     @NonNull
     @Override
     public LiveData<NotificationSettings> observe() {

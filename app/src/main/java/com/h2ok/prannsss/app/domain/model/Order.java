@@ -79,6 +79,7 @@ public final class Order {
     private final String riderNote;
     private final String scheduleId;
     private final Instant completedAt;
+    private final Instant eventAt;
 
     private Order(Builder b) {
         this.id = ModelValidation.id(b.id, "id");
@@ -118,6 +119,7 @@ public final class Order {
         this.riderNote = b.riderNote == null || b.riderNote.isBlank() ? null : b.riderNote.trim();
         this.scheduleId = b.scheduleId == null || b.scheduleId.isBlank() ? null : b.scheduleId.trim();
         this.completedAt = b.completedAt;
+        this.eventAt = b.eventAt;
         validate();
     }
 
@@ -560,7 +562,7 @@ public final class Order {
                 .fetchFeeCentavos(fetchFeeCentavos).depositCentavos(depositCentavos)
                 .borrowedGallons(borrowedGallons).slot(slotStart, slotEnd).deliveryAddress(deliveryAddress)
                 .cancelledAt(cancelledAt).declineReason(declineReason).declineNote(declineNote)
-                .riderNote(riderNote).scheduleId(scheduleId).completedAt(completedAt);
+                .riderNote(riderNote).scheduleId(scheduleId).completedAt(completedAt).eventAt(eventAt);
     }
 
     /**
@@ -574,6 +576,19 @@ public final class Order {
     @Nullable
     public Instant getCompletedAt() {
         return completedAt;
+    }
+
+    /**
+     * Returns the server time of this order's latest event: its creation or its last change of
+     * status or payment status. The push worker reads it to know what is new. It is stamped by the
+     * server on every such write, so it is null on an order that was just built here, on one whose
+     * server time has not come back yet, and on orders older than Stage 8d.
+     *
+     * @return the instant, or null when unknown
+     */
+    @Nullable
+    public Instant getEventAt() {
+        return eventAt;
     }
 
     /**
@@ -967,7 +982,7 @@ public final class Order {
                 && Objects.equals(cancelledAt, other.cancelledAt) && declineReason == other.declineReason
                 && Objects.equals(declineNote, other.declineNote) && Objects.equals(riderNote, other.riderNote)
                 && Objects.equals(scheduleId, other.scheduleId)
-                && Objects.equals(completedAt, other.completedAt);
+                && Objects.equals(completedAt, other.completedAt) && Objects.equals(eventAt, other.eventAt);
     }
 
     @Override
@@ -976,7 +991,7 @@ public final class Order {
                 cashReceivedCentavos, changeCentavos, lines, subtotalCentavos, totalCentavos, customerId,
                 customerName, createdAt, voidReason, voidNote, voidedAt, statusHistory, stockUsed, buyerUid,
                 deliveryFeeCentavos, fetchFeeCentavos, depositCentavos, borrowedGallons, slotStart, slotEnd,
-                deliveryAddress, cancelledAt, declineReason, declineNote, riderNote, scheduleId, completedAt);
+                deliveryAddress, cancelledAt, declineReason, declineNote, riderNote, scheduleId, completedAt, eventAt);
     }
 
     @Override
@@ -1024,6 +1039,7 @@ public final class Order {
         private String declineNote;
         private String riderNote;
         private Instant completedAt;
+        private Instant eventAt;
 
         /** Creates an empty builder; the id defaults to {@link Order#NEW_ID}. */
         public Builder() {
@@ -1417,6 +1433,18 @@ public final class Order {
         @NonNull
         public Builder completedAt(@Nullable Instant value) {
             this.completedAt = value;
+            return this;
+        }
+
+        /**
+         * Sets the server time of the order's latest event.
+         *
+         * @param value the instant, or null when unknown
+         * @return this builder
+         */
+        @NonNull
+        public Builder eventAt(@Nullable Instant value) {
+            this.eventAt = value;
             return this;
         }
 

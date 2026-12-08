@@ -1,11 +1,12 @@
 rules_version = '2';
 
-// H2OK Firestore security rules v8 (Stage 1: accounts and profiles; Stage 2: catalog and stock;
+// H2OK Firestore security rules v9 (Stage 1: accounts and profiles; Stage 2: catalog and stock;
 // Stage 3: counter sales, customers, credit ledger, order counter; Stage 4: buyer app orders,
 // buyer counter transactions, delivery slots; Stage 5: owner order handling, buyer notifications,
 // container ledger; Stage 6: schedules, scheduled orders, held demo e-wallet payments, skip notes;
 // Stage 7: customers and credit: walk-in customers, payments, adjustments, gallons, close, link;
-// Stage 8: owner expenses and maintenance tasks, orders.completedAt for reports).
+// Stage 8: owner expenses and maintenance tasks, orders.completedAt for reports;
+// Stage 8d: orders.eventAt, push devices, notification prefs, system/* closed to clients).
 // Spark plan: no Cloud Functions, so these rules are the only server-side protection.
 // Anything not matched below is denied by default.
 service cloud.firestore {
@@ -118,9 +119,26 @@ service cloud.firestore {
 
     // ---------- users/{uid} ----------
     match /users/{uid} {
+      // Stage 8d: a copy of the in-app notification switches, so the push worker respects them.
+      function boolMapOf(m, ks) {
+        return m is map && m.keys().hasOnly(ks) && m.keys().hasAll(ks)
+          && m[ks[0]] is bool && m[ks[1]] is bool
+          && (ks.size() < 3 || (m[ks[2]] is bool && m[ks[3]] is bool && m[ks[4]] is bool));
+      }
+
+      function validPrefs(p) {
+        return p is map && p.keys().hasOnly(['master', 'types', 'email'])
+          && p.keys().hasAll(['master', 'types', 'email'])
+          && p.master is bool
+          && boolMapOf(p.types, ['NEW_ORDERS', 'LOW_STOCK', 'MAINTENANCE', 'ORDER_UPDATES',
+                                 'DELIVERY_REMINDERS'])
+          && boolMapOf(p.email, ['ON_THE_WAY', 'DELIVERED']);
+      }
+
       function validUser(d) {
         return d.keys().hasOnly(['role', 'fullName', 'mobile', 'email', 'onboardingComplete',
-                                 'privacyConsentAt', 'createdAt', 'updatedAt'])
+                                 'privacyConsentAt', 'createdAt', 'updatedAt', 'notificationPrefs'])
+          && (!('notificationPrefs' in d) || validPrefs(d.notificationPrefs))
           && d.keys().hasAll(['role', 'fullName', 'email', 'onboardingComplete'])
           && d.role in ['buyer', 'owner']
           && d.fullName is string && d.fullName.size() <= 100
@@ -145,6 +163,34 @@ service cloud.firestore {
         && request.resource.data.role == resource.data.role;
 
       allow delete: if isSelf(uid);
+
+      // ---------- users/{uid}/devices (Stage 8d) ----------
+      // One push registration per app install (the id is a random per-install id, not the token).
+      // Own only, exact keys; the role must be the user's real role (users/{uid}.role, or the
+      // owner list while the profile does not exist yet). The push worker reads these with a
+      // service account, which bypasses the rules.
+      match /devices/{deviceId} {
+        function actualRole() {
+          return exists(/databases/$(database)/documents/users/$(uid))
+            ? get(/databases/$(database)/documents/users/$(uid)).data.role
+            : (isOwner() ? 'owner' : 'buyer');
+        }
+
+        function validDevice(d) {
+          return d.keys().hasOnly(['token', 'platform', 'role', 'appVersion', 'updatedAt'])
+            && d.keys().hasAll(['token', 'platform', 'role', 'appVersion', 'updatedAt'])
+            && d.token is string && d.token.size() >= 1 && d.token.size() <= 4096
+            && d.platform == 'android'
+            && d.role in ['owner', 'buyer'] && d.role == actualRole()
+            && d.appVersion is string && d.appVersion.size() <= 64
+            && d.updatedAt == request.time;
+        }
+
+        allow read: if isSelf(uid);
+        allow create, update: if isSelf(uid) && deviceId.size() >= 1 && deviceId.size() <= 128
+          && validDevice(request.resource.data);
+        allow delete: if isSelf(uid);
+      }
 
       // ---------- users/{uid}/notifications (Stage 5, Stage 6) ----------
       // The owner writes a buyer's notification in the same commit that changes that buyer's order
@@ -639,7 +685,7 @@ service cloud.firestore {
                                  'paymentMethod', 'paymentRef', 'isDemoPayment', 'lines', 'subtotal',
                                  'total', 'customerId', 'customerName', 'createdAt', 'statusHistory',
                                  'stockUsed', 'voidNote', 'numberPending', 'cashReceived', 'change',
-                                 'deposit', 'borrowedGallons', 'completedAt'])
+                                 'deposit', 'borrowedGallons', 'completedAt', 'eventAt'])
           && d.channel == 'walk_in'
           && d.fulfilment == 'pickup'
           && d.status == 'COMPLETED'
@@ -655,6 +701,7 @@ service cloud.firestore {
           && d.total is int && d.total == d.subtotal + d.get('deposit', 0) && d.total > 0
           && borrowedOk(oid, d)
           && d.createdAt is timestamp
+          && d.eventAt == request.time
           && d.statusHistory is list && d.statusHistory.size() == 1
           && d.statusHistory[0].status == 'COMPLETED' && d.statusHistory[0].at is timestamp
           && d.get('completedAt', d.createdAt) is timestamp
@@ -680,7 +727,7 @@ service cloud.firestore {
       function validVoid(o, n) {
         return o.status == 'COMPLETED' && o.channel in ['walk_in', 'app', 'schedule']
           && n.status == 'VOIDED'
-          && n.diff(o).affectedKeys()
+          && coreKeys(o, n)
                .hasOnly(['status', 'voidReason', 'voidNote', 'voidedAt', 'statusHistory'])
           && n.voidReason in ['WRONG_ITEM', 'WRONG_AMOUNT', 'CUSTOMER_RETURNED', 'OTHER']
           && n.voidNote is string && n.voidNote.size() <= 200
@@ -691,6 +738,21 @@ service cloud.firestore {
           && (o.paymentStatus != 'ON_CREDIT'
               || getAfter(customerPath(o.customerId)).data.balance
                    == get(customerPath(o.customerId)).data.balance - o.total);
+      }
+
+      // Stage 8d: eventAt is the time of the order's latest event. The keys an update changes,
+      // not counting eventAt itself (eventOk checks that for every update).
+      function coreKeys(o, n) {
+        return n.diff(o).affectedKeys().difference(['eventAt'].toSet());
+      }
+
+      // Stage 8d: an update that changes status or paymentStatus must stamp eventAt with the
+      // commit time; any other update leaves eventAt alone. (The push worker reads eventAt.)
+      function eventOk(o, n) {
+        let changed = n.diff(o).affectedKeys();
+        return changed.hasAny(['status', 'paymentStatus'])
+          ? n.eventAt == request.time
+          : !changed.hasAny(['eventAt']);
       }
 
       // ----- Stage 4: buyer app orders -----
@@ -765,7 +827,7 @@ service cloud.firestore {
                                  'lines', 'subtotal', 'total', 'customerId', 'customerName',
                                  'createdAt', 'statusHistory', 'stockUsed', 'buyerUid',
                                  'deliveryFee', 'fetchFee', 'deposit', 'borrowedGallons',
-                                 'slotStart', 'slotEnd', 'address'])
+                                 'slotStart', 'slotEnd', 'address', 'eventAt'])
           // (No hasAll: every required field is read below, and reading a missing one denies.)
           && d.buyerUid == request.auth.uid
           && d.customerId == request.auth.uid
@@ -777,6 +839,7 @@ service cloud.firestore {
           && validAppLines(d.lines)
           && validAppPlace(d)
           && d.createdAt is timestamp
+          && d.eventAt == request.time
           && d.statusHistory is list && d.statusHistory.size() == 1
           && d.statusHistory[0].status == 'PENDING' && d.statusHistory[0].at is timestamp
           && (!('customerName' in d) || (d.customerName is string && d.customerName.size() <= 100))
@@ -872,13 +935,14 @@ service cloud.firestore {
       // deposit (no borrowed gallons on a schedule); fees, total and the counter as for app orders
       // (the counters rule checks the money against the order of the same commit).
       function validScheduledOrder(d) {
+        let h0 = d.statusHistory[0];
         return d.channel == 'schedule'
           && d.keys().hasOnly(['number', 'numberPending', 'channel', 'fulfilment', 'status',
                                  'paymentStatus', 'paymentMethod', 'paymentRef', 'isDemoPayment',
                                  'lines', 'subtotal', 'total', 'customerId', 'customerName',
                                  'createdAt', 'statusHistory', 'stockUsed', 'buyerUid', 'scheduleId',
                                  'deliveryFee', 'fetchFee', 'deposit', 'borrowedGallons',
-                                 'slotStart', 'slotEnd', 'address'])
+                                 'slotStart', 'slotEnd', 'address', 'eventAt'])
           && d.scheduleId is string
           && d.customerId == d.buyerUid
           && d.status == 'PENDING'
@@ -887,8 +951,9 @@ service cloud.firestore {
           && d.deposit == 0
           && validAppPayment(d)
           && d.createdAt is timestamp
+          && d.eventAt == request.time
           && d.statusHistory is list && d.statusHistory.size() == 1
-          && d.statusHistory[0].status == 'PENDING' && d.statusHistory[0].at is timestamp
+          && h0.status == 'PENDING' && h0.at is timestamp
           && (!('customerName' in d) || (d.customerName is string && d.customerName.size() <= 100))
           && (!('stockUsed' in d) || d.stockUsed == {})
           && (d.buyerUid == request.auth.uid || isOwner())
@@ -906,7 +971,7 @@ service cloud.firestore {
       function paymentReleased(o, n) {
         return o.paymentStatus == 'PROCESSING'
           ? n.paymentStatus == 'REFUNDED'
-          : !n.diff(o).affectedKeys().hasAny(['paymentStatus']);
+          : !coreKeys(o, n).hasAny(['paymentStatus']);
       }
 
       function validBuyerCancel(o, n) {
@@ -914,7 +979,7 @@ service cloud.firestore {
           && o.channel in ['app', 'schedule']
           && o.status == 'PENDING'
           && n.status == 'CANCELLED'
-          && n.diff(o).affectedKeys().hasOnly(['status', 'cancelledAt', 'statusHistory', 'paymentStatus'])
+          && coreKeys(o, n).hasOnly(['status', 'cancelledAt', 'statusHistory', 'paymentStatus'])
           && paymentReleased(o, n)
           && n.cancelledAt is timestamp
           && n.statusHistory is list && n.statusHistory.size() == o.statusHistory.size() + 1
@@ -956,8 +1021,8 @@ service cloud.firestore {
       function validOwnerStep(o, n) {
         return o.channel in ['app', 'schedule']
           && stepAllowed(o, n)
-          && n.diff(o).affectedKeys().hasOnly(['status', 'statusHistory', 'riderNote'])
-          && (!n.diff(o).affectedKeys().hasAny(['riderNote'])
+          && coreKeys(o, n).hasOnly(['status', 'statusHistory', 'riderNote'])
+          && (!coreKeys(o, n).hasAny(['riderNote'])
               || (n.status == 'OUT_FOR_DELIVERY' && riderNoteOk(n)))
           && historyAppendedWith(o, n, n.status);
       }
@@ -965,7 +1030,7 @@ service cloud.firestore {
       // PENDING -> DECLINED with a reason (and a note, required for OTHER).
       function validDecline(o, n) {
         return o.channel in ['app', 'schedule'] && o.status == 'PENDING' && n.status == 'DECLINED'
-          && n.diff(o).affectedKeys()
+          && coreKeys(o, n)
                .hasOnly(['status', 'statusHistory', 'declineReason', 'declineNote', 'paymentStatus'])
           && paymentReleased(o, n)
           && n.declineReason in ['OUT_OF_STOCK', 'NO_RIDER', 'OUTSIDE_AREA', 'STATION_CLOSED', 'OTHER']
@@ -978,7 +1043,7 @@ service cloud.firestore {
       function validRiderNote(o, n) {
         return o.channel in ['app', 'schedule'] && o.fulfilment != 'pickup'
           && o.status in ['ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY']
-          && n.diff(o).affectedKeys().hasOnly(['riderNote'])
+          && coreKeys(o, n).hasOnly(['riderNote'])
           && riderNoteOk(n);
       }
 
@@ -987,7 +1052,7 @@ service cloud.firestore {
       function settledDemo(o, n) {
         return o.paymentStatus in ['PAID', 'PROCESSING'] && n.paymentStatus == 'PAID'
           && n.paymentMethod == o.paymentMethod
-          && !n.diff(o).affectedKeys().hasAny(['cashReceived', 'change']);
+          && !coreKeys(o, n).hasAny(['cashReceived', 'change']);
       }
 
       // Cash: PAID, method CASH, and the optional cash received minus change equals the total.
@@ -1013,7 +1078,7 @@ service cloud.firestore {
         return o.channel in ['app', 'schedule']
           && o.status == (o.fulfilment == 'pickup' ? 'READY_FOR_PICKUP' : 'OUT_FOR_DELIVERY')
           && n.status == 'COMPLETED'
-          && n.diff(o).affectedKeys().hasOnly(['status', 'statusHistory', 'paymentStatus',
+          && coreKeys(o, n).hasOnly(['status', 'statusHistory', 'paymentStatus',
                'paymentMethod', 'cashReceived', 'change', 'stockUsed', 'completedAt'])
           && !('completedAt' in o)
           && (!('completedAt' in n) || n.completedAt is timestamp)
@@ -1030,7 +1095,7 @@ service cloud.firestore {
       function validCompletedAtBackfill(o, n) {
         return o.status in ['COMPLETED', 'VOIDED']
           && !('completedAt' in o)
-          && n.diff(o).affectedKeys().hasOnly(['completedAt'])
+          && coreKeys(o, n).hasOnly(['completedAt'])
           && n.completedAt is timestamp;
       }
 
@@ -1038,7 +1103,7 @@ service cloud.firestore {
       function validNumberAssign(o, n) {
         return o.numberPending == true
           && n.numberPending == false
-          && n.diff(o).affectedKeys().hasOnly(['number', 'numberPending'])
+          && coreKeys(o, n).hasOnly(['number', 'numberPending'])
           && n.number is string && n.number.matches('^WR-[0-9]{4,9}$');
       }
 
@@ -1051,7 +1116,7 @@ service cloud.firestore {
       allow create: if (signedIn() && validAppOrder(request.resource.data))
         || (signedIn() && validScheduledOrder(request.resource.data))
         || (isOwner() && validWalkInSale(request.resource.data));
-      allow update: if (isOwner()
+      allow update: if ((isOwner()
           && (validVoid(resource.data, request.resource.data)
               || validNumberAssign(resource.data, request.resource.data)
               || validOwnerStep(resource.data, request.resource.data)
@@ -1059,8 +1124,16 @@ service cloud.firestore {
               || validAppComplete(resource.data, request.resource.data)
               || validCompletedAtBackfill(resource.data, request.resource.data)
               || validRiderNote(resource.data, request.resource.data)))
-        || (signedIn() && validBuyerCancel(resource.data, request.resource.data));
+        || (signedIn() && validBuyerCancel(resource.data, request.resource.data)))
+        && eventOk(resource.data, request.resource.data);
       allow delete: if false;
+    }
+
+    // ---------- system/* (Stage 8d) ----------
+    // The push worker's own state (system/pushCursor). Written with a service account, which
+    // bypasses the rules; no app access at all.
+    match /system/{docId} {
+      allow read, write: if false;
     }
 
     // ---------- schedules (Stage 6) ----------
