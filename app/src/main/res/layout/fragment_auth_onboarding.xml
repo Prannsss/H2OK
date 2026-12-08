@@ -34,6 +34,17 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
+                <ImageView
+                    android:id="@+id/onboardingAboutImage"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/onboarding_step_image_height"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginBottom="@dimen/space_lg"
+                    android:adjustViewBounds="true"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/onboarding_about" />
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -83,6 +94,17 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/onboardingAddressImage"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/onboarding_step_image_height"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginBottom="@dimen/space_lg"
+                    android:adjustViewBounds="true"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/onboarding_address" />
 
                 <TextView
                     android:layout_width="match_parent"

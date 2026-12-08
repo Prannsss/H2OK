@@ -13,21 +13,15 @@
         android:paddingHorizontal="@dimen/space_xl"
         android:paddingVertical="@dimen/space_lg">
 
-        <com.google.android.material.card.MaterialCardView
-            style="@style/Widget.H2OK.Card.Hero"
+        <!-- Transparent illustration straight on the screen background, like sign-in. -->
+        <ImageView
+            android:id="@+id/slideImage"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <ImageView
-                android:id="@+id/slideImage"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:adjustViewBounds="true"
-                android:importantForAccessibility="no"
-                android:maxHeight="280dp"
-                android:padding="@dimen/space_lg"
-                android:scaleType="fitCenter" />
-        </com.google.android.material.card.MaterialCardView>
+            android:layout_height="wrap_content"
+            android:adjustViewBounds="true"
+            android:importantForAccessibility="no"
+            android:maxHeight="300dp"
+            android:scaleType="fitCenter" />
 
         <TextView
             android:id="@+id/slideTitle"

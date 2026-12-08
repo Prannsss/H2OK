@@ -17,4 +17,6 @@
     <dimen name="hero_corner">32dp</dimen>
     <dimen name="nav_float_margin">16dp</dimen>
     <dimen name="nav_float_elevation">6dp</dimen>
+    <!-- Illustration above each onboarding form step; small enough to keep the fields in view. -->
+    <dimen name="onboarding_step_image_height">180dp</dimen>
 </resources>
