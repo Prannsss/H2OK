@@ -157,6 +157,30 @@ describe('email', () => {
   });
 });
 
+describe('skip reasons are logged without personal data', () => {
+  it('names why an email was not sent', async () => {
+    const fs = new FakeFs();
+    fs.users.buyer1.data.email = '';
+    const noAddress = setup([[orderDoc('o1', { status: 'OUT_FOR_DELIVERY' })]], { fs });
+    await noAddress.processor.run();
+    expect(noAddress.logs.join(' | ')).toContain('order o1: OUT_FOR_DELIVERY, 1 push, 1 email');
+    expect(noAddress.logs.join(' | ')).toContain('order o1: email skipped, buyer has no valid email address');
+
+    const fs2 = new FakeFs();
+    fs2.users.buyer1.data.notificationPrefs = { email: { ON_THE_WAY: false } };
+    const off = setup([[orderDoc('o1', { status: 'OUT_FOR_DELIVERY' })]], { fs: fs2 });
+    await off.processor.run();
+    expect(off.logs.join(' | ')).toContain('order o1: email ON_THE_WAY off in buyer settings');
+    expect(JSON.stringify([noAddress.logs, off.logs])).not.toContain('@');
+  });
+
+  it('names an event that was too old', async () => {
+    const old = setup([[orderDoc('o1', {}, iso(-MAX_EVENT_AGE_MS - 1000))]]);
+    await old.processor.run();
+    expect(old.logs).toContain('order o1: skipped, event too old');
+  });
+});
+
 describe('idempotency and failures', () => {
   it('does not resend the same order at the same eventAt', async () => {
     const doc = orderDoc('o1', {}, iso(-2000));

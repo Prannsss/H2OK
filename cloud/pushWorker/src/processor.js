@@ -83,14 +83,21 @@ export class OrderProcessor {
     if (this.handled.has(key)) return 'done';
     this.handled.add(key);
     const age = this.nowMs() - Date.parse(eventAt);
-    if (!Number.isFinite(age) || age > MAX_EVENT_AGE_MS) return 'done';
+    if (!Number.isFinite(age) || age > MAX_EVENT_AGE_MS) {
+      this.log(`order ${doc.id}: skipped, event too old`);
+      return 'done';
+    }
 
     const decision = decideEvents(doc.id, doc.data);
+    this.log(`order ${doc.id}: ${decision.status || '?'}, ${decision.pushes.length} push, ${decision.emails.length} email`);
     if (decision.pushes.length === 0 && decision.emails.length === 0) return 'done';
 
     try {
       const sent = await this.fs.getSent(doc.id);
-      if (sent && (sent.eventAt === eventAt || sent.status === decision.status)) return 'done';
+      if (sent && (sent.eventAt === eventAt || sent.status === decision.status)) {
+        this.log(`order ${doc.id}: already announced`);
+        return 'done';
+      }
 
       let transient = false;
       for (const push of decision.pushes) {
@@ -128,8 +135,12 @@ export class OrderProcessor {
     const data = buildPushData(doc.id, decision, push, doc.data);
     let transient = false;
     for (const recipient of recipients) {
-      if (!allowsPush(recipient.prefs, push.kind)) continue;
+      if (!allowsPush(recipient.prefs, push.kind)) {
+        this.log(`order ${doc.id}: push off in ${push.audience} settings`);
+        continue;
+      }
       const devices = await this.fs.listDevices(recipient.uid);
+      if (devices.length === 0) this.log(`order ${doc.id}: ${push.audience} has no registered phone`);
       for (const device of devices) {
         const token = device.data.token;
         if (typeof token !== 'string' || !token) continue;
@@ -155,9 +166,19 @@ export class OrderProcessor {
       return false;
     }
     const user = await this.fs.getUser(doc.data.buyerUid);
-    if (!user) return false;
+    if (!user) {
+      this.log(`order ${doc.id}: email skipped, buyer profile not found`);
+      return false;
+    }
     const address = typeof user.data.email === 'string' ? user.data.email.trim() : '';
-    if (!EMAIL_PATTERN.test(address) || !allowsEmail(user.data.notificationPrefs, type)) return false;
+    if (!EMAIL_PATTERN.test(address)) {
+      this.log(`order ${doc.id}: email skipped, buyer has no valid email address`);
+      return false;
+    }
+    if (!allowsEmail(user.data.notificationPrefs, type)) {
+      this.log(`order ${doc.id}: email ${type} off in buyer settings`);
+      return false;
+    }
     const fullName = user.data.fullName || '';
     const content =
       type === EmailType.ON_THE_WAY
