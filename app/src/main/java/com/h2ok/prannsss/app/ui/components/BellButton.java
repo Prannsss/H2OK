@@ -9,6 +9,8 @@ import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.PluralsRes;
+import androidx.annotation.StringRes;
 
 import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.ViewBellButtonBinding;
@@ -23,6 +25,10 @@ public class BellButton extends FrameLayout {
 
     private final ViewBellButtonBinding binding;
     private int unreadCount;
+    @StringRes
+    private int noneDescription = R.string.bell_description;
+    @PluralsRes
+    private int countDescription = R.plurals.bell_description_unread;
 
     /**
      * Creates the button.
@@ -62,6 +68,18 @@ public class BellButton extends FrameLayout {
     }
 
     /**
+     * Changes the spoken description, for a bell that is not about notifications.
+     *
+     * @param none the description at zero
+     * @param withCount the description with a count, as a plural taking the count
+     */
+    public void setDescriptions(@StringRes int none, @PluralsRes int withCount) {
+        this.noneDescription = none;
+        this.countDescription = withCount;
+        render();
+    }
+
+    /**
      * Returns the unread count shown.
      *
      * @return the count, 0 when the badge is hidden
@@ -73,14 +91,14 @@ public class BellButton extends FrameLayout {
     private void render() {
         if (unreadCount == 0) {
             binding.bellBadge.setVisibility(View.GONE);
-            setContentDescription(getContext().getString(R.string.bell_description));
+            setContentDescription(getContext().getString(noneDescription));
             return;
         }
         binding.bellBadge.setText(unreadCount > MAX_SHOWN
                 ? getContext().getString(R.string.bell_badge_overflow, MAX_SHOWN)
                 : String.valueOf(unreadCount));
         binding.bellBadge.setVisibility(View.VISIBLE);
-        setContentDescription(getResources().getQuantityString(R.plurals.bell_description_unread,
+        setContentDescription(getResources().getQuantityString(countDescription,
                 unreadCount, unreadCount));
     }
 }

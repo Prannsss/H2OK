@@ -69,6 +69,16 @@ public class DashboardPreviewTest {
     }
 
     @Test
+    public void busyBellBadgeLight() throws Exception {
+        render("", busy(), "owner_dashboard_bell_badge_light", 3);
+    }
+
+    @Test
+    public void busyBellOverflowDark() throws Exception {
+        render("+night", busy(), "owner_dashboard_bell_badge_dark", 12);
+    }
+
+    @Test
     public void quietLight() throws Exception {
         render("", quiet(), "owner_dashboard_quiet_light");
     }
@@ -148,9 +158,17 @@ public class DashboardPreviewTest {
     // ---- Rendering ----
 
     private void render(String qualifiers, DashboardViewModel viewModel, String name) throws Exception {
+        render(qualifiers, viewModel, name, 0);
+    }
+
+    private void render(String qualifiers, DashboardViewModel viewModel, String name, int bellCount)
+            throws Exception {
         applyQualifiers(qualifiers);
         Activity context = attached();
         FragmentOwnerDashboardBinding binding = FragmentOwnerDashboardBinding.inflate(LayoutInflater.from(context));
+        binding.dashboardBell.setDescriptions(R.string.owner_alerts_bell_description,
+                R.plurals.owner_alerts_bell_description_count);
+        binding.dashboardBell.setUnreadCount(bellCount);
         DashboardScreen.bind(binding, viewModel, startedOwner(), new IdleHost());
         show(context, binding.getRoot());
         save(binding.getRoot(), context, name);

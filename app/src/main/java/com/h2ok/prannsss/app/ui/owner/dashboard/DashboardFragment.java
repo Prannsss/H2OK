@@ -19,7 +19,9 @@ import com.h2ok.prannsss.app.R;
 import com.h2ok.prannsss.app.databinding.FragmentOwnerDashboardBinding;
 import com.h2ok.prannsss.app.domain.order.OrderQueue;
 import com.h2ok.prannsss.app.ui.common.SafeNavigation;
+import com.h2ok.prannsss.app.ui.common.ScreenVisibility;
 import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
+import com.h2ok.prannsss.app.ui.owner.alerts.AlertCountViewModel;
 import com.h2ok.prannsss.app.ui.owner.orders.OwnerOrderDetailViewModel;
 import com.h2ok.prannsss.app.ui.owner.orders.OwnerOrdersFragment;
 
@@ -70,6 +72,12 @@ public class DashboardFragment extends Fragment implements DashboardScreen.Host 
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(DashboardViewModel.class);
         DashboardScreen.bind(binding, viewModel, getViewLifecycleOwner(), this);
+        AlertCountViewModel alerts = new ViewModelProvider(this).get(AlertCountViewModel.class);
+        ScreenVisibility.bind(getViewLifecycleOwner(), alerts);
+        binding.dashboardBell.setDescriptions(R.string.owner_alerts_bell_description,
+                R.plurals.owner_alerts_bell_description_count);
+        binding.dashboardBell.setOnClickListener(v -> SafeNavigation.navigate(this, R.id.actionGlobalAlerts));
+        alerts.getCount().observe(getViewLifecycleOwner(), count -> binding.dashboardBell.setUnreadCount(count));
     }
 
     @Override

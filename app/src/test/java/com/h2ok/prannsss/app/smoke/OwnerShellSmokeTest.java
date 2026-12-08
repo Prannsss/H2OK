@@ -9,6 +9,7 @@ import static com.h2ok.prannsss.app.smoke.SmokeSupport.tapFirstRow;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import android.view.View;
 
@@ -32,7 +33,12 @@ import com.h2ok.prannsss.app.ui.owner.counter.CounterFragment;
 import com.h2ok.prannsss.app.ui.owner.customers.CustomerScreenFixtures;
 import com.h2ok.prannsss.app.ui.owner.orders.OrderScreenFixtures;
 import com.h2ok.prannsss.app.ui.owner.sales.SalesFixtures;
+import com.h2ok.prannsss.app.domain.maintenance.MaintenanceTask;
+import com.h2ok.prannsss.app.domain.model.InventoryItem;
+import com.h2ok.prannsss.app.domain.model.Quantity;
+import com.h2ok.prannsss.app.domain.model.QuantityUnit;
 import com.h2ok.prannsss.app.domain.model.Fulfilment;
+import com.h2ok.prannsss.app.ui.components.BellButton;
 import com.h2ok.prannsss.app.domain.model.PaymentMethod;
 
 import dagger.hilt.android.testing.HiltAndroidRule;
@@ -49,6 +55,8 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 
 import javax.inject.Inject;
 
@@ -300,5 +308,86 @@ public class OwnerShellSmokeTest {
         SmokeSupport.tapNavigationIconTwice(toolbar);
         assertAt(activity, nav, R.id.ownerDashboardFragment);
         assertFalse("a second tap on the back arrow closed the owner shell", activity.isFinishing());
+    }
+
+    @Test
+    public void theAlertsBellOpensAlertsAndEveryRowOpensItsScreenAndComesBack() {
+        FakeOrderRepository fake = (FakeOrderRepository) orders;
+        fake.putOrder(OrderScreenFixtures.pending("order-cancelled", 44, Fulfilment.DELIVERY,
+                PaymentMethod.CASH, Instant.now().minusSeconds(600)).cancelled(Instant.now()));
+        ((FakeMaintenanceRepository) maintenance).putTask(new MaintenanceTask.Builder().id("overdue-1")
+                .name("Filter change").intervalDays(30)
+                .nextDue(LocalDate.now(ZoneId.of("Asia/Manila")).minusDays(2))
+                .createdAt(Instant.now()).updatedAt(Instant.now()).build());
+        ((FakeInventoryRepository) inventory).putItem(InventoryItem.of("low-caps", "Caps", QuantityUnit.PIECES,
+                Quantity.ofUnits(2), Quantity.ofUnits(20), null));
+        settle();
+        BellButton bell = activity.findViewById(R.id.dashboardBell);
+        assertEquals("the bell counts the new order, the low item and the overdue task", 3,
+                bell.getUnreadCount());
+
+        tap(activity, R.id.dashboardBell);
+        assertAt(activity, nav, R.id.ownerAlertsFragment);
+        RecyclerView list = activity.findViewById(R.id.alertsList);
+        layOut(list);
+        int rows = list.getAdapter().getItemCount();
+        assertTrue("expected headers and alert rows, got " + rows, rows >= 7);
+
+        int tapped = 0;
+        for (int position = 0; position < rows; position++) {
+            layOut(list);
+            RecyclerView.ViewHolder holder = list.findViewHolderForAdapterPosition(position);
+            assertNotNull("row " + position + " is not laid out", holder);
+            if (!holder.itemView.isClickable()) {
+                continue;
+            }
+            holder.itemView.performClick();
+            settle();
+            int destination = nav.getCurrentDestination().getId();
+            assertTrue("an alert row stayed on Alerts", destination != R.id.ownerAlertsFragment);
+            back(activity);
+            assertAt(activity, nav, R.id.ownerAlertsFragment);
+            list = activity.findViewById(R.id.alertsList);
+            tapped++;
+        }
+        assertTrue("no alert rows were tapped", tapped >= 4);
+
+        back(activity);
+        assertAt(activity, nav, R.id.ownerDashboardFragment);
+    }
+
+    @Test
+    public void aDoubleTapOnTheBellOrAnAlertRowOpensTheScreenOnce() {
+        View bell = activity.findViewById(R.id.dashboardBell);
+        bell.performClick();
+        bell.performClick();
+        assertAt(activity, nav, R.id.ownerAlertsFragment);
+        RecyclerView list = activity.findViewById(R.id.alertsList);
+        layOut(list);
+        RecyclerView.ViewHolder order = null;
+        for (int position = 0; position < list.getAdapter().getItemCount() && order == null; position++) {
+            RecyclerView.ViewHolder holder = list.findViewHolderForAdapterPosition(position);
+            if (holder != null && holder.itemView.isClickable()) {
+                order = holder;
+            }
+        }
+        assertNotNull("no alert row to tap", order);
+        order.itemView.performClick();
+        order.itemView.performClick();
+        settle();
+        back(activity);
+        assertAt(activity, nav, R.id.ownerAlertsFragment);
+        back(activity);
+        assertAt(activity, nav, R.id.ownerDashboardFragment);
+        assertFalse(activity.isFinishing());
+    }
+
+    private void layOut(RecyclerView list) {
+        int width = list.getWidth() > 0 ? list.getWidth() : activity.getResources().getDisplayMetrics().widthPixels;
+        int height = list.getHeight() > 0 ? list.getHeight()
+                : activity.getResources().getDisplayMetrics().heightPixels;
+        list.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        list.layout(0, 0, width, height);
     }
 }

@@ -15,6 +15,11 @@
         android:label="@string/dashboard_link_reports" />
 
     <fragment
+        android:id="@+id/ownerAlertsFragment"
+        android:name="com.h2ok.prannsss.app.ui.owner.alerts.OwnerAlertsFragment"
+        android:label="@string/owner_alerts_title" />
+
+    <fragment
         android:id="@+id/ownerExpensesFragment"
         android:name="com.h2ok.prannsss.app.ui.owner.expenses.ExpensesFragment"
         android:label="@string/dashboard_link_expenses" />
@@ -29,6 +34,10 @@
     <action
         android:id="@+id/actionGlobalReports"
         app:destination="@id/ownerReportsFragment" />
+
+    <action
+        android:id="@+id/actionGlobalAlerts"
+        app:destination="@id/ownerAlertsFragment" />
 
     <action
         android:id="@+id/actionGlobalExpenses"
