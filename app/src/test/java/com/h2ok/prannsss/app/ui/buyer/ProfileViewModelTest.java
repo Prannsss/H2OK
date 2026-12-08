@@ -211,6 +211,28 @@ public class ProfileViewModelTest {
     }
 
     @Test
+    public void deleteAccountRemovesThePushRegistrationBeforeDeletingOnlyAfterReauthentication() {
+        List<String> order = new ArrayList<>();
+        ProfileViewModel vm = new ProfileViewModel(auth, users, addresses, tokens, network,
+                proceed -> {
+                    order.add("push:" + auth.getDeleteCount());
+                    proceed.run();
+                });
+        vm.deleteAccount(context);
+        assertEquals(List.of("push:0"), order);
+        assertEquals(1, auth.getDeleteCount());
+
+        tokens.setError(AppError.of(AppError.Kind.CANCELLED, "cancelled"));
+        ProfileViewModel cancelled = new ProfileViewModel(auth, users, addresses, tokens, network,
+                proceed -> {
+                    order.add("unexpected");
+                    proceed.run();
+                });
+        cancelled.deleteAccount(context);
+        assertEquals(List.of("push:0"), order);
+    }
+
+    @Test
     public void cancellingReauthenticationIsSilentAndDeletesNothing() {
         tokens.setError(AppError.of(AppError.Kind.CANCELLED, "cancelled"));
         viewModel.deleteAccount(context);

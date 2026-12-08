@@ -1,11 +1,14 @@
 package com.h2ok.prannsss.app;
 
 import android.app.Application;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.hilt.work.HiltWorkerFactory;
 import androidx.work.Configuration;
 
+import com.h2ok.prannsss.app.live.StationLiveController;
 import com.h2ok.prannsss.app.notifications.AppAlertCoordinator;
 import com.h2ok.prannsss.app.notifications.NotificationChannels;
 import com.h2ok.prannsss.app.notifications.NotificationPrefsMirrorSync;
@@ -55,6 +58,9 @@ public class H2OkApp extends Application implements Configuration.Provider {
     Lazy<PushTokenSync> pushTokenSync;
 
     @Inject
+    Lazy<StationLiveController> stationLiveController;
+
+    @Inject
     AppCompatThemeApplier themeApplier;
 
     @Inject
@@ -76,6 +82,8 @@ public class H2OkApp extends Application implements Configuration.Provider {
             notificationPrefsSync.get().start();
             notificationPrefsMirrorSync.get().start();
             pushTokenSync.get().start();
+            // Posted: the process counts as "on screen" only once this screen start is fully dispatched.
+            new Handler(Looper.getMainLooper()).post(() -> stationLiveController.get().refresh());
         }).register(this);
     }
 

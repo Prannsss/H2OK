@@ -4,6 +4,8 @@
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <application
         android:name=".H2OkApp"
@@ -39,6 +41,20 @@
 
         <activity
             android:name=".ui.owner.OwnerActivity"
+            android:exported="false" />
+
+        <!-- Owner "Station is live" notification. Started only while the app is on screen (Android 12+ forbids it from the background). -->
+        <service
+            android:name=".live.StationLiveService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Shows new water orders to the station owner instantly while the station is open" />
+        </service>
+
+        <receiver
+            android:name=".live.StationLiveStopReceiver"
             android:exported="false" />
 
         <!-- WorkManager starts on demand with the Hilt worker factory (H2OkApp), so its default initializer is removed. -->

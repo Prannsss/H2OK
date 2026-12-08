@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.LifecycleOwner;
 
 import com.h2ok.prannsss.app.databinding.FragmentNotificationSettingsBinding;
+import com.h2ok.prannsss.app.notifications.EmailType;
 import com.h2ok.prannsss.app.notifications.NotificationSettings;
 import com.h2ok.prannsss.app.notifications.NotificationType;
 import com.h2ok.prannsss.app.ui.components.SwitchRowView;
@@ -50,6 +51,18 @@ public final class NotificationSettingsScreen {
             row.setVisibility(type.getAudience() == audience ? View.VISIBLE : View.GONE);
             row.setOnSwitchChangeListener((view, checked) -> viewModel.setTypeEnabled(type, checked));
         }
+        boolean isOwner = audience == NotificationType.Audience.OWNER;
+        binding.notificationLiveGroup.setVisibility(isOwner ? View.VISIBLE : View.GONE);
+        // Owners get no email (the push message covers them); buyers choose which emails they get.
+        binding.notificationEmailGroup.setVisibility(isOwner ? View.GONE : View.VISIBLE);
+        binding.notificationLiveRow.setOnSwitchChangeListener(
+                (view, checked) -> viewModel.setLiveEnabled(checked));
+        binding.notificationEmailOnTheWayRow.setOnSwitchChangeListener(
+                (view, checked) -> viewModel.setEmailEnabled(EmailType.ON_THE_WAY, checked));
+        binding.notificationEmailDeliveredRow.setOnSwitchChangeListener(
+                (view, checked) -> viewModel.setEmailEnabled(EmailType.DELIVERED, checked));
+        viewModel.getLiveEnabled().observe(owner, enabled ->
+                binding.notificationLiveRow.setSwitchChecked(Boolean.TRUE.equals(enabled)));
         binding.notificationMasterRow.setOnSwitchChangeListener(
                 (view, checked) -> viewModel.setMasterEnabled(checked));
         binding.notificationSystemRow.setOnClickListener(v -> onOpenSystemSettings.run());
@@ -64,5 +77,8 @@ public final class NotificationSettingsScreen {
             row.setSwitchChecked(settings.isTypeEnabled(type));
             row.setEnabled(settings.isMasterEnabled());
         }
+        // Emails are independent of the master switch: they are never greyed by it.
+        binding.notificationEmailOnTheWayRow.setSwitchChecked(settings.isEmailEnabled(EmailType.ON_THE_WAY));
+        binding.notificationEmailDeliveredRow.setSwitchChecked(settings.isEmailEnabled(EmailType.DELIVERED));
     }
 }

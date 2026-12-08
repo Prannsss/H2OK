@@ -1,5 +1,6 @@
 package com.h2ok.prannsss.app.notifications.push;
 
+import com.h2ok.prannsss.app.notifications.OrderNotificationIds;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -71,7 +72,7 @@ public final class PushHandler {
      * @return the same id the in-app new-order alert uses
      */
     public static int ownerNotificationId(@NonNull String orderId) {
-        return ("order:" + Objects.requireNonNull(orderId, "orderId")).hashCode();
+        return OrderNotificationIds.forOwnerOrder(orderId);
     }
 
     /**

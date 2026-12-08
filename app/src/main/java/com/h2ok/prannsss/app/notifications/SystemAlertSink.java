@@ -57,6 +57,7 @@ public final class SystemAlertSink implements AlertSink {
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setDefaults(NotificationCompat.DEFAULT_SOUND)
                 .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
                 .setContentIntent(open);
         NotificationManagerCompat.from(context).notify(message.getNotificationId(), builder.build());
     }

@@ -124,6 +124,6 @@ public final class AlertEngine {
         String hours = SlotHours.of(order.getSlotStart(), order.getSlotEnd());
         String body = SlotHours.body(items, texts.fulfilmentLabel(order.getFulfilment()), hours);
         sink.post(new AlertMessage(NotificationChannelId.ORDERS, AlertTarget.OWNER_ORDERS, order.getId(),
-                texts.newOrderTitle(order.getNumber().getValue()), body, ("order:" + order.getId()).hashCode()));
+                texts.newOrderTitle(order.getNumber().getValue()), body, OrderNotificationIds.forOwnerOrder(order.getId())));
     }
 }

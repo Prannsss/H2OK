@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Owner "Station is live" notification -->
+    <string name="channel_station_live_name">Station live</string>
+    <string name="channel_station_live_description">A quiet ongoing notification while your station is open, with the number of orders waiting</string>
+    <string name="live_title">Station is live</string>
+    <string name="live_nothing_open">No open orders</string>
+    <string name="live_summary_both">%1$s · %2$s</string>
+    <string name="live_action_open">Open</string>
+    <string name="live_action_stop_today">Stop for today</string>
+    <plurals name="live_new_orders">
+        <item quantity="one">%d new order</item>
+        <item quantity="other">%d new orders</item>
+    </plurals>
+    <plurals name="live_out_for_delivery">
+        <item quantity="one">%d out for delivery</item>
+        <item quantity="other">%d out for delivery</item>
+    </plurals>
+
+    <!-- Settings > Notifications: owner live switch -->
+    <string name="notifications_section_station">Station</string>
+    <string name="notifications_live_title">Keep station live while open</string>
+    <string name="notifications_live_summary">Shows a notification with your open orders, and alerts you to new ones at once, while the station is open</string>
+
+    <!-- Settings > Notifications: buyer email switches -->
+    <string name="notifications_section_email">Email</string>
+    <string name="notifications_email_helper">Emails are separate from the notifications above, so they stay on even when notifications are off.</string>
+    <string name="notifications_email_on_the_way_title">Your water is on the way</string>
+    <string name="notifications_email_on_the_way_summary">An email when your order goes out for delivery</string>
+    <string name="notifications_email_delivered_title">Delivery receipt</string>
+    <string name="notifications_email_delivered_summary">An email receipt when your order is delivered</string>
+
+    <!-- Onboarding step 3 -->
+    <string name="auth_onboarding_stay_title">Stay in the loop</string>
+    <string name="auth_onboarding_stay_body">Get a heads-up when your water is accepted, on the way and delivered. You can change this any time in Settings.</string>
+    <string name="auth_onboarding_email_title">Email notifications</string>
+    <string name="auth_onboarding_email_summary">Emails when your water is on the way and when it is delivered</string>
+    <string name="auth_onboarding_turn_on_notifications">Turn on notifications</string>
+</resources>

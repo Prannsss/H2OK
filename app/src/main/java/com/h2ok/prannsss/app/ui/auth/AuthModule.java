@@ -16,4 +16,8 @@ public abstract class AuthModule {
     @Binds
     @Singleton
     abstract IntroSeenStore bindIntroSeenStore(SharedPreferencesIntroSeenStore impl);
+
+    /** Binds the onboarding email choice to the notification switches. */
+    @Binds
+    abstract OnboardingEmailChoice bindOnboardingEmailChoice(NotificationOnboardingEmailChoice impl);
 }

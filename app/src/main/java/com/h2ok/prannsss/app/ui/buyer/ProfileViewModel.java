@@ -202,8 +202,10 @@ public class ProfileViewModel extends ViewModel {
 
     private void onReauthToken(Result<String> result) {
         if (result.isSuccess()) {
-            authRepository.reauthenticateAndDeleteAccount(
-                    Objects.requireNonNull(result.getValue(), "idToken"), this::onDeleteDone);
+            String idToken = Objects.requireNonNull(result.getValue(), "idToken");
+            // The device registration must go while still signed in; rules only let the owner delete it.
+            pushSignOut.beforeSignOut(() ->
+                    authRepository.reauthenticateAndDeleteAccount(idToken, this::onDeleteDone));
             return;
         }
         busy.setValue(false);

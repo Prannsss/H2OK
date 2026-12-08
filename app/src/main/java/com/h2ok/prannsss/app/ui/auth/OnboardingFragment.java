@@ -1,5 +1,8 @@
 package com.h2ok.prannsss.app.ui.auth;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.view.LayoutInflater;
@@ -7,9 +10,12 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -28,7 +34,7 @@ import com.h2ok.prannsss.app.ui.motion.ScreenTransitions;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
-/** Two-step buyer onboarding: about you, then your address and privacy consent. */
+/** Three-step buyer onboarding: about you, your address and privacy consent, then staying in the loop. */
 @AndroidEntryPoint
 public class OnboardingFragment extends Fragment {
 
@@ -37,10 +43,14 @@ public class OnboardingFragment extends Fragment {
     private boolean nameTouched;
     @Nullable
     private Snackbar errorSnackbar;
+    private ActivityResultLauncher<String> notificationPermission;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Registered before the fragment starts, as the result API requires.
+        notificationPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(),
+                granted -> renderNotificationsButton());
         ScreenTransitions.forDetail(this);
     }
 
@@ -60,6 +70,11 @@ public class OnboardingFragment extends Fragment {
         binding.onboardingPrimary.setOnClickListener(v -> onPrimary());
         binding.onboardingBack.setOnClickListener(v -> viewModel.back());
         binding.onboardingSwitchAccount.setOnClickListener(v -> viewModel.useDifferentAccount());
+        binding.onboardingEmailRow.setOnSwitchChangeListener(
+                (row, checked) -> viewModel.setEmailNotifications(checked));
+        binding.onboardingNotificationsButton.setOnClickListener(
+                v -> notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS));
+        BounceTouchHelper.attach(binding.onboardingNotificationsButton);
         binding.onboardingName.addTextChangedListener(new SimpleTextWatcher() {
             @Override
             public void afterTextChanged(Editable s) {
@@ -79,8 +94,10 @@ public class OnboardingFragment extends Fragment {
 
         viewModel.getStep().observe(getViewLifecycleOwner(), step -> {
             renderStep(step);
-            backCallback.setEnabled(step == OnboardingViewModel.STEP_ADDRESS);
+            backCallback.setEnabled(step != OnboardingViewModel.STEP_ABOUT);
         });
+        viewModel.getEmailNotifications().observe(getViewLifecycleOwner(),
+                enabled -> binding.onboardingEmailRow.setSwitchChecked(Boolean.TRUE.equals(enabled)));
         viewModel.getErrors().observe(getViewLifecycleOwner(), this::renderErrors);
         viewModel.getSubmitState().observe(getViewLifecycleOwner(), this::renderSubmit);
         viewModel.getSubmitErrors().observe(getViewLifecycleOwner(), this::showSubmitError);
@@ -97,9 +114,13 @@ public class OnboardingFragment extends Fragment {
     }
 
     private void onPrimary() {
-        if (Integer.valueOf(OnboardingViewModel.STEP_ABOUT).equals(viewModel.getStep().getValue())) {
+        Integer step = viewModel.getStep().getValue();
+        if (Integer.valueOf(OnboardingViewModel.STEP_ABOUT).equals(step)) {
             viewModel.continueFromAbout(textOf(binding.onboardingName),
                     mobileText());
+        } else if (Integer.valueOf(OnboardingViewModel.STEP_ADDRESS).equals(step)) {
+            viewModel.continueFromAddress(textOf(binding.onboardingLine), textOf(binding.onboardingBarangay),
+                    textOf(binding.onboardingCity), binding.onboardingConsent.isChecked());
         } else {
             viewModel.submit(textOf(binding.onboardingName), mobileText(),
                     textOf(binding.onboardingLine), textOf(binding.onboardingBarangay),
@@ -116,13 +137,36 @@ public class OnboardingFragment extends Fragment {
 
     private void renderStep(int step) {
         boolean about = step == OnboardingViewModel.STEP_ABOUT;
+        boolean address = step == OnboardingViewModel.STEP_ADDRESS;
+        boolean stay = step == OnboardingViewModel.STEP_STAY;
         binding.onboardingAboutGroup.setVisibility(about ? View.VISIBLE : View.GONE);
-        binding.onboardingAddressGroup.setVisibility(about ? View.GONE : View.VISIBLE);
+        binding.onboardingAddressGroup.setVisibility(address ? View.VISIBLE : View.GONE);
+        binding.onboardingStayGroup.setVisibility(stay ? View.VISIBLE : View.GONE);
         binding.onboardingBack.setVisibility(about ? View.GONE : View.VISIBLE);
-        binding.onboardingPrimary.setText(about ? R.string.auth_continue : R.string.auth_finish);
-        binding.onboardingHeader.setStep(step, 2, getString(about
-                ? R.string.auth_onboarding_about_title : R.string.auth_onboarding_address_title));
+        binding.onboardingPrimary.setText(stay ? R.string.auth_finish : R.string.auth_continue);
+        binding.onboardingHeader.setStep(step, OnboardingViewModel.STEP_COUNT, getString(titleFor(step)));
+        renderNotificationsButton();
         binding.onboardingScroll.scrollTo(0, 0);
+    }
+
+    @StringRes
+    private static int titleFor(int step) {
+        if (step == OnboardingViewModel.STEP_ABOUT) {
+            return R.string.auth_onboarding_about_title;
+        }
+        return step == OnboardingViewModel.STEP_ADDRESS ? R.string.auth_onboarding_address_title
+                : R.string.auth_onboarding_stay_title;
+    }
+
+    /** The permission button exists only where the permission does (Android 13+) and until it is granted. */
+    private void renderNotificationsButton() {
+        if (binding == null) {
+            return;
+        }
+        boolean ask = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED;
+        binding.onboardingNotificationsButton.setVisibility(ask ? View.VISIBLE : View.GONE);
     }
 
     private void renderErrors(@NonNull OnboardingErrors errors) {
@@ -164,6 +208,8 @@ public class OnboardingFragment extends Fragment {
         binding.onboardingPrimary.setEnabled(!loading);
         binding.onboardingBack.setEnabled(!loading);
         binding.onboardingSwitchAccount.setEnabled(!loading);
+        binding.onboardingEmailRow.setEnabled(!loading);
+        binding.onboardingNotificationsButton.setEnabled(!loading);
         if (loading) {
             dismissErrorSnackbar();
             return;
